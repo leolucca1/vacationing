@@ -45,7 +45,7 @@ export function Dock({ inert }) {
         </div>
         <button className={`visa-filter${visaFilter ? ' visa-filter--active' : ''}`} id="visa-free-filter" type="button" aria-pressed={visaFilter}
           title={`${visaFilter ? 'Desativar filtro de' : 'Mostrar'} destinos sem visto prévio nem autorização eletrônica`}
-          aria-label={`Sem visto ${VISA_FREE_KEYS.length}: destacar destinos sem visto prévio nem autorização eletrônica para brasileiros`}
+          aria-label={`Sem visto: ${VISA_FREE_KEYS.length} destinos para brasileiros`}
           onClick={toggleVisaFilter}>
           <Icon name="shield" />
           <span className="visa-filter__label">Sem visto</span>{' '}
