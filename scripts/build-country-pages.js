@@ -274,6 +274,7 @@ ${faq.map(([question, answer]) => `      <h3>${escapeHtml(question)}</h3>
     <ul class="partners">
       <li><a href="${escapeHtml(PARTNERS.aviasales.home)}" rel="noopener sponsored">Comparar passagens no Aviasales ↗</a></li>
       <li><a href="${escapeHtml(klookUrl(country.namePt))}" rel="noopener sponsored">Passeios em ${escapeHtml(country.namePt)} no Klook ↗</a></li>
+      <li><a href="${escapeHtml(PARTNERS.tiqets.home)}" rel="noopener sponsored">Ingressos de museus e atrações no Tiqets ↗</a></li>
       <li><a href="${escapeHtml(PARTNERS.yesim.home)}" rel="noopener sponsored">Internet no destino: eSIM no Yesim ↗</a></li>
     </ul>
     <p class="muted"><small>Links de parceiro: o Vacationing pode receber comissão, sem custo extra para você. <a href="../../parceiros.html">Saiba mais</a></small></p>
@@ -430,6 +431,8 @@ ${faq.map(([question, answer]) => `      <h3>${escapeHtml(question)}</h3>
     <h2>Planeje com parceiros</h2>
     <ul class="partners">
       <li><a href="${escapeHtml(klookUrl(name))}" rel="noopener sponsored">Passeios em ${escapeHtml(name)} no Klook ↗</a></li>
+      <li><a href="${escapeHtml(PARTNERS.tiqets.home)}" rel="noopener sponsored">Ingressos de museus e atrações no Tiqets ↗</a></li>
+      <li><a href="${escapeHtml(PARTNERS.radicalstorage.home)}" rel="noopener sponsored">Onde deixar a mala em ${escapeHtml(name)}: guarda-volumes no Radical Storage ↗</a></li>
       <li><a href="${escapeHtml(PARTNERS.aviasales.home)}" rel="noopener sponsored">Comparar passagens no Aviasales ↗</a></li>
       <li><a href="${escapeHtml(PARTNERS.yesim.home)}" rel="noopener sponsored">Internet no destino: eSIM no Yesim ↗</a></li>
     </ul>

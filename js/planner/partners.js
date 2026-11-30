@@ -13,7 +13,9 @@ export const PARTNERS = Object.freeze({
   yesim: { name: 'Yesim', home: 'https://yesim.tpm.lv/q8EBVN9W' },
   gocity: { name: 'Go City', home: 'https://gocity.tpm.lv/2QJBoDDe' },
   klook: { name: 'Klook', home: 'https://klook.tpm.lv/4Qabt2g9' },
-  kiwitaxi: { name: 'Kiwitaxi', home: 'https://kiwitaxi.tpm.lv/TltcqdfY' }
+  kiwitaxi: { name: 'Kiwitaxi', home: 'https://kiwitaxi.tpm.lv/TltcqdfY' },
+  tiqets: { name: 'Tiqets', home: 'https://tiqets.tpm.lv/75M0ZNHQ' },
+  radicalstorage: { name: 'Radical Storage', home: 'https://radicalstorage.tpm.lv/Q1l5ZR1b' }
 });
 
 const IATA = /^[A-Z]{3}$/;
