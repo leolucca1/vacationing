@@ -55,6 +55,7 @@ export function PartnerStyle({ trip }) {
         {car && <PartnerLink href={PARTNERS.getrentacar.home}>Alugar carro no GetRentacar</PartnerLink>}
         <PartnerLink href={klookUrl(place)}>{place ? `Passeios em ${place} no Klook` : 'Passeios no Klook'}</PartnerLink>
         <PartnerLink href={PARTNERS.gocity.home}>Passes de atrações no Go City</PartnerLink>
+        <PartnerLink href={PARTNERS.kiwitaxi.home}>Transfer do aeroporto no Kiwitaxi</PartnerLink>
       </div>
       <p className="live-hotel__external">{!car && <small>Escolheu carro alugado? O link de aluguel aparece aqui.</small>}<Note /></p>
     </section>

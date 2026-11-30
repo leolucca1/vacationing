@@ -8,11 +8,12 @@
 export const PARTNER_MARKER = '806253';
 
 export const PARTNERS = Object.freeze({
-  aviasales: { name: 'Aviasales', home: 'https://aviasales.tpm.lv/YqesGlPB' },
-  getrentacar: { name: 'GetRentacar', home: 'https://getrentacar.tpm.lv/nAFLYO3y' },
-  yesim: { name: 'Yesim', home: 'https://yesim.tpm.lv/oOPtfYpz' },
+  aviasales: { name: 'Aviasales', home: 'https://aviasales.tpm.lv/Eg0icasT' },
+  getrentacar: { name: 'GetRentacar', home: 'https://getrentacar.tpm.lv/G75hgOpK' },
+  yesim: { name: 'Yesim', home: 'https://yesim.tpm.lv/q8EBVN9W' },
   gocity: { name: 'Go City', home: 'https://gocity.tpm.lv/AUS85rkb' },
-  klook: { name: 'Klook', home: 'https://klook.tpm.lv/cRw8FTug' }
+  klook: { name: 'Klook', home: 'https://klook.tpm.lv/4Qabt2g9' },
+  kiwitaxi: { name: 'Kiwitaxi', home: 'https://kiwitaxi.tpm.lv/TltcqdfY' }
 });
 
 const IATA = /^[A-Z]{3}$/;
