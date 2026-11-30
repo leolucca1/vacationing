@@ -26,7 +26,7 @@ for (const country of countries) {
   assert.ok(html.includes(`<link rel="canonical" href="${SITE_URL}paises/${countrySlug(country.namePt)}/">`), `${country.namePt}: canonical`);
   // Scripts externos permitidos: estatísticas sem cookies da Cloudflare e o Travelpayouts Drive.
   const scripts = html.match(/<script[^>]*src="[^"]*"/g) ?? [];
-  assert.ok(scripts.every(tag => (tag.includes('src="https://static.cloudflareinsights.com/beacon.min.js"') || tag.includes('src="https://tpembars.com/NjAxNDM5.js?t=601439"'))), `${country.namePt}: script externo fora da lista`);
+  assert.ok(scripts.every(tag => (tag.includes('src="https://static.cloudflareinsights.com/beacon.min.js"') || tag.includes('src="https://tpembars.com/NjA4ODkw.js?t=608890"'))), `${country.namePt}: script externo fora da lista`);
 }
 // Páginas das capitais: link para a cidade no globo, canonical e volta para o país.
 const capitalPages = Object.keys(files).filter(path => path.startsWith('cidades/'));
@@ -40,7 +40,7 @@ for (const path of capitalPages) {
   assert.match(html, /href="\.\.\/\.\.\/paises\/[a-z0-9-]+\/"/, `${path}: volta para o país`);
   assert.match(html, /property="og:image" content="https:\/\//, `${path}: imagem https`);
   const scripts = html.match(/<script[^>]*src="[^"]*"/g) ?? [];
-  assert.ok(scripts.every(tag => (tag.includes('src="https://static.cloudflareinsights.com/beacon.min.js"') || tag.includes('src="https://tpembars.com/NjAxNDM5.js?t=601439"'))), `${path}: script externo fora da lista`);
+  assert.ok(scripts.every(tag => (tag.includes('src="https://static.cloudflareinsights.com/beacon.min.js"') || tag.includes('src="https://tpembars.com/NjA4ODkw.js?t=608890"'))), `${path}: script externo fora da lista`);
 }
 const sitemap = files['sitemap.xml'];
 assert.equal((sitemap.match(/<loc>/g) ?? []).length, countries.length + capitalPages.length + 4, 'sitemap: início, índice, países, capitais, parceiros e privacidade');
