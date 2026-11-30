@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DRIVE_ORIGINS } from './csp.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.xml': 'application/xml' };
@@ -89,6 +90,10 @@ export async function openChrome({ width = 1400, height = 900 } = {}) {
   await send('Runtime.enable');
   await send('Log.enable');
   await send('Page.enable');
+  // Os testes checam o site, não o Travelpayouts Drive: ele não roda em http://127.0.0.1
+  // (carrega o resto por //host, cai em http e a CSP barra) e o projeto só vale no domínio real.
+  await send('Network.enable');
+  await send('Network.setBlockedURLs', { urls: DRIVE_ORIGINS.map(origin => `${origin}/*`) });
 
   return {
     send, evaluate, waitFor, errors, base,
