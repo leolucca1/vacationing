@@ -50,7 +50,7 @@ export function klookUrl(place) {
 // Cupons do painel de parceiros: só aparecem dentro da validade (até o fim do
 // dia `until`, horário de Brasília), para o site nunca anunciar cupom vencido.
 export const PROMOS = Object.freeze({
-  yesim: { url: 'https://yesim.tpm.lv/2AikNy4L', discount: '20%', until: '2027-02-28' }
+  yesim: { url: 'https://yesim.tpm.lv/UXcEZPli', discount: '20%', until: '2027-02-28' }
 });
 
 export function activePromo(id, now = new Date()) {
