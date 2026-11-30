@@ -283,7 +283,7 @@ ${faq.map(([question, answer]) => `      <h3>${escapeHtml(question)}</h3>
 
     <footer>
       Informações editoriais do Vacationing, revisadas em fontes públicas; preços e regras mudam. Atualizado em ${PAGES_UPDATED.split('-').reverse().join('/')}.
-      <br><a href="../">Todos os países</a> · <a href="../../parceiros.html">Parceiros</a> · <a href="../../privacidade.html">Privacidade</a>
+      <br><a href="../">Todos os países</a> · <a href="../../cupons.html">Cupons</a> · <a href="../../parceiros.html">Parceiros</a> · <a href="../../privacidade.html">Privacidade</a>
     </footer>
   </main>
 </body>
@@ -321,7 +321,7 @@ ${[...capitals].sort((a, b) => a.country.capital.localeCompare(b.country.capital
     </ul>
 ` : ''}
     <footer>
-      Atualizado em ${PAGES_UPDATED.split('-').reverse().join('/')}. <a href="../parceiros.html">Parceiros</a> · <a href="../privacidade.html">Privacidade</a>
+      Atualizado em ${PAGES_UPDATED.split('-').reverse().join('/')}. <a href="../cupons.html">Cupons</a> · <a href="../parceiros.html">Parceiros</a> · <a href="../privacidade.html">Privacidade</a>
     </footer>
   </main>
 </body>
@@ -442,7 +442,7 @@ ${faq.map(([question, answer]) => `      <h3>${escapeHtml(question)}</h3>
 
     <footer>
       Informações editoriais do Vacationing, revisadas em fontes públicas; preços e regras mudam. Atualizado em ${PAGES_UPDATED.split('-').reverse().join('/')}.
-      <br><a href="${countryPath}">Guia de ${escapeHtml(country.namePt)}</a> · <a href="../../${COUNTRY_PAGES_DIR}/">Todos os países</a> · <a href="../../parceiros.html">Parceiros</a> · <a href="../../privacidade.html">Privacidade</a>
+      <br><a href="${countryPath}">Guia de ${escapeHtml(country.namePt)}</a> · <a href="../../${COUNTRY_PAGES_DIR}/">Todos os países</a> · <a href="../../cupons.html">Cupons</a> · <a href="../../parceiros.html">Parceiros</a> · <a href="../../privacidade.html">Privacidade</a>
     </footer>
   </main>
 </body>
@@ -560,6 +560,7 @@ ${[
     entry(`${COUNTRY_PAGES_DIR}/`, 'monthly', '0.8'),
     ...countries.map(country => entry(`${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/`, 'monthly', '0.7')),
     ...capitals.map(({ country }) => entry(`${CITY_PAGES_DIR}/${capitalSlug(country)}/`, 'monthly', '0.6')),
+    entry('cupons.html', 'weekly', '0.6'),
     entry('parceiros.html', 'monthly', '0.3'),
     entry('privacidade.html', 'monthly', '0.3')
   ].join('\n')}

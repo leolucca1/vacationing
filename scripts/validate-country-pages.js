@@ -43,5 +43,5 @@ for (const path of capitalPages) {
   assert.ok(scripts.every(tag => (tag.includes('src="https://static.cloudflareinsights.com/beacon.min.js"') || tag.includes('src="https://tpembars.com/NjA4ODkw.js?t=608890"'))), `${path}: script externo fora da lista`);
 }
 const sitemap = files['sitemap.xml'];
-assert.equal((sitemap.match(/<loc>/g) ?? []).length, countries.length + capitalPages.length + 4, 'sitemap: início, índice, países, capitais, parceiros e privacidade');
+assert.equal((sitemap.match(/<loc>/g) ?? []).length, countries.length + capitalPages.length + 5, 'sitemap: início, índice, países, capitais, cupons, parceiros e privacidade');
 console.log(`Páginas de país: ${countries.length} páginas, ${capitalPages.length} de capitais, índice e sitemap em dia com os dados.`);

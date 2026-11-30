@@ -286,7 +286,7 @@ try {
   await axe('guia (celular)');
 
   // ---------- Páginas estáticas ----------
-  for (const path of ['paises/', 'paises/japao/', 'cidades/lisboa-portugal/', 'privacidade.html', 'parceiros.html', '404.html']) {
+  for (const path of ['paises/', 'paises/japao/', 'cidades/lisboa-portugal/', 'privacidade.html', 'parceiros.html', 'cupons.html', '404.html']) {
     await page.goto(path);
     await waitFor("document.readyState === 'complete' && Boolean(document.querySelector('h1'))", 10000);
     await axe(path);
