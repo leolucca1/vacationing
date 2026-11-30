@@ -30,6 +30,16 @@ export const CSP_DIRECTIVES = Object.freeze({
   'form-action': ["'none'"]
 });
 
+// Travelpayouts Drive (links de afiliado e ofertas): só nas páginas de guia
+// (países e capitais), nunca no globo/planejador, porque o script reescreve
+// funções do DOM e envia uma cópia do HTML da página para a Travelpayouts.
+// Os domínios extras entram na CSP apenas da página que carrega o script.
+export const DRIVE_SCRIPT_SRC = 'https://tpembars.com/NjAxNDM5.js?t=601439';
+export const DRIVE_SCRIPT_TAG = `<script async data-cmp-ab="2" src="${DRIVE_SCRIPT_SRC}"></script>`;
+// Espelhos que o próprio script usa para carregar o resto e falar com a API.
+export const DRIVE_ORIGINS = Object.freeze(['https://tpembars.com', 'https://tpembar.com', 'https://tp-em.cc', 'https://emrld.cc', 'https://mn-tz.ltd', 'https://mn-tz.com', 'https://mntzco.com', 'https://tp.media']);
+const DRIVE_DIRECTIVES = ['script-src', 'connect-src', 'img-src'];
+
 export const HAND_WRITTEN_PAGES = ['index.html', 'parceiros.html', 'privacidade.html'];
 
 const SCRIPT = /<script(\s[^>]*)?>([\s\S]*?)<\/script>/g;
@@ -49,8 +59,9 @@ export function scriptHash(content) {
 
 export function cspFor(html) {
   const hashes = [...new Set(inlineScripts(html).map(script => scriptHash(script.content)))];
+  const drive = html.includes(DRIVE_SCRIPT_SRC);
   return Object.entries(CSP_DIRECTIVES)
-    .map(([name, values]) => [name, ...values, ...(name === 'script-src' ? hashes : [])].join(' '))
+    .map(([name, values]) => [name, ...values, ...(drive && DRIVE_DIRECTIVES.includes(name) ? DRIVE_ORIGINS : []), ...(name === 'script-src' ? hashes : [])].join(' '))
     .join('; ');
 }
 

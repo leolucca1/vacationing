@@ -15,7 +15,7 @@ import { pathToFileURL } from 'node:url';
 import { COUNTRIES, CONTINENT_LABELS } from '../js/countries.dataset.js';
 import { CITY_PAGES_DIR, COUNTRY_PAGES_DIR, capitalLandmarks, capitalPagePath, countrySlug } from '../js/country.slug.js';
 import { PARTNERS, klookUrl } from '../js/planner/partners.js';
-import { withCsp } from './csp.js';
+import { withCsp, DRIVE_SCRIPT_TAG } from './csp.js';
 
 // Endereço público do site. Ao trocar de domínio, mude aqui e rode o gerador.
 export const SITE_URL = 'https://vacationing.com.br/';
@@ -158,6 +158,7 @@ function head({ title, description, url, image, imageAlt, jsonLd }) {
   <script type="application/ld+json">${JSON.stringify(jsonLd).replaceAll('<', '\\u003c')}</script>
   ${THEME_SCRIPT}
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "bfcf66c2cb9f4a45ad35f88e629235c6"}'></script>
+  ${DRIVE_SCRIPT_TAG}
   <style>${STYLE}
   </style>
 </head>`;
