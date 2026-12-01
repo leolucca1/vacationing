@@ -5,7 +5,7 @@
   <!-- CSP: de onde a página pode carregar código, estilos, imagens e dados (fonte única:
        scripts/csp.js). Os sha256 são dos scripts inline (tema, guarda de carregamento,
        import map): ao editar um deles, rode npm run build:csp. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/three@0.160.1/ https://static.cloudflareinsights.com https://tpembars.com https://tpembar.com https://tp-em.cc https://emrld.cc https://mn-tz.ltd https://mn-tz.com https://mntzco.com https://tp.media 'sha256-7vGUu5CYMyusxOfqTadujsrx4BDsNsAuG2j3k0pV270=' 'sha256-xrTq9HGQMmxz4eqVST9OQYL4vJet/0FymxKBYfNYg1c=' 'sha256-1wfWe6z05KTAknDEl1ggi+3UGEqVPzcSDpiJBZLh2cE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://flagcdn.com https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://tpembars.com https://tpembar.com https://tp-em.cc https://emrld.cc https://mn-tz.ltd https://mn-tz.com https://mntzco.com https://tp.media; connect-src 'self' https://cdn.jsdelivr.net/npm/ https://olinda.bcb.gov.br https://traveling-api.travelingorgsenac.workers.dev https://cloudflareinsights.com https://tpembars.com https://tpembar.com https://tp-em.cc https://emrld.cc https://mn-tz.ltd https://mn-tz.com https://mntzco.com https://tp.media; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/three@0.160.1/ https://static.cloudflareinsights.com https://tpembars.com https://tpembar.com https://tp-em.cc https://emrld.cc https://mn-tz.ltd https://mn-tz.com https://mntzco.com https://tp.media 'sha256-7vGUu5CYMyusxOfqTadujsrx4BDsNsAuG2j3k0pV270=' 'sha256-6V6A96/nSSgJwva+V7lLepvTtRdW26Yp4mssdn7F5Rw=' 'sha256-1wfWe6z05KTAknDEl1ggi+3UGEqVPzcSDpiJBZLh2cE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://flagcdn.com https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://tpembars.com https://tpembar.com https://tp-em.cc https://emrld.cc https://mn-tz.ltd https://mn-tz.com https://mntzco.com https://tp.media; connect-src 'self' https://cdn.jsdelivr.net/npm/ https://olinda.bcb.gov.br https://traveling-api.travelingorgsenac.workers.dev https://cloudflareinsights.com https://tpembars.com https://tpembar.com https://tp-em.cc https://emrld.cc https://mn-tz.ltd https://mn-tz.com https://mntzco.com https://tp.media; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="Explore o mundo num globo 3D: guias de 196 países, cidades, vistos para brasileiros, estimativa de voos e milhas e um planejador de viagem passo a passo.">
   <meta name="theme-color" content="#05070c">
@@ -100,21 +100,32 @@
   <div id="root"></div>
 
   <!-- Só aparece se a interface não carregar (sem rede, navegador antigo ou sem JavaScript). -->
-  <div class="boot-error" id="boot-error" role="alert" hidden>
-    <h1>O Vacationing não carregou</h1>
-    <p>Verifique a conexão e recarregue a página. Os guias também estão em páginas simples: <a href="paises/">lista de países</a>.</p>
+  <div class="boot-error" id="boot-error" role="status" hidden>
+    <h1 id="boot-error-title">Carregando o Vacationing…</h1>
+    <p id="boot-error-text">A conexão está lenta, aguarde mais um pouco. Os guias também estão em páginas simples: <a href="paises/">lista de países</a>.</p>
   </div>
   <noscript><p class="boot-error">O globo precisa de JavaScript. Os guias também estão em páginas simples: <a href="paises/">lista de países</a>.</p></noscript>
 
   <script>
+  // Conexão lenta (VPN, 3G) pode passar de 8 s na primeira visita: primeiro um
+  // aviso de "carregando"; erro só aos 25 s. Se o app abrir depois, main.jsx esconde o aviso.
   window.__travelingBoot = { interactive: false };
   window.setTimeout(function () {
     if (window.__travelingBoot && window.__travelingBoot.interactive) return;
-    var splash = document.getElementById('splash-screen');
-    var error = document.getElementById('boot-error');
-    if (error) error.hidden = false;
-    if (splash) splash.classList.add('splash-screen--exit');
+    var notice = document.getElementById('boot-error');
+    if (notice) notice.hidden = false;
   }, 8000);
+  window.setTimeout(function () {
+    if (window.__travelingBoot && window.__travelingBoot.interactive) return;
+    var splash = document.getElementById('splash-screen');
+    var notice = document.getElementById('boot-error');
+    var title = document.getElementById('boot-error-title');
+    var text = document.getElementById('boot-error-text');
+    if (title) title.textContent = 'O Vacationing não carregou';
+    if (text) text.firstChild.textContent = 'Verifique a conexão e recarregue a página. Os guias também estão em páginas simples: ';
+    if (notice) { notice.setAttribute('role', 'alert'); notice.hidden = false; }
+    if (splash) splash.classList.add('splash-screen--exit');
+  }, 25000);
   </script>
 
   <script type="importmap">

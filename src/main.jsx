@@ -32,6 +32,9 @@ if (framedByOther()) {
 // Só depois da primeira pintura do React: some a tela de abertura.
 function markReady() {
   window.__travelingBoot = { ...window.__travelingBoot, interactive: true };
+  // Abriu depois do aviso de conexão lenta: o aviso some.
+  const notice = document.getElementById('boot-error');
+  if (notice) notice.hidden = true;
   requestAnimationFrame(() => splash.play());
 }
 
