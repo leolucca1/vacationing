@@ -46,7 +46,7 @@ export function App({ onReady }) {
 
   // O título da aba acompanha o país: é a primeira coisa que o leitor de tela diz.
   useEffect(() => {
-    document.title = countryKey ? `${COUNTRIES[countryKey].namePt} — Vacationing` : 'Vacationing — Explore o mundo';
+    document.title = countryKey ? `${COUNTRIES[countryKey].namePt} — Vacationing` : 'Planeje sua viagem barata e organizada, grátis | Vacationing';
   }, [countryKey]);
 
   useGlobalKeys();
