@@ -1,6 +1,8 @@
 // Passo a passo de uma viagem: cabeçalho, etapas e navegação.
 import { COUNTRIES } from '../../js/countries.dataset.js';
-import { PLANNER_STEPS, tripProgress, updateTrip } from '../../js/planner/trip.model.js';
+import { PLANNER_STEPS, stepNumber, tripProgress, updateTrip } from '../../js/planner/trip.model.js';
+import { BUDGET_TEXT, costRange } from '../../js/planner/cost.model.js';
+import { formatBRL } from '../../js/planner/money.js';
 import { tripStore } from '../state/services.js';
 import { focusSoon } from '../state/focus.js';
 import { Flag } from '../components/ui.jsx';
@@ -8,21 +10,24 @@ import { setView } from './Planner.jsx';
 import { countryName, tripMeta } from './labels.js';
 import { DestinationStep } from './steps/DestinationStep.jsx';
 import { DatesStep } from './steps/DatesStep.jsx';
+import { StayStep } from './steps/StayStep.jsx';
 import { FlightStep } from './steps/FlightStep.jsx';
 import { StyleStep } from './steps/StyleStep.jsx';
 import { PrepStep } from './steps/PrepStep.jsx';
 import { SummaryStep } from './steps/SummaryStep.jsx';
+import { useTripCost } from './sections/TripCost.jsx';
 
 export const STEP_LEADS = {
   destination: 'Escolha o país e, se quiser, a cidade. Você pode trocar depois.',
   dates: 'Toque nas opções. Não precisa ter datas exatas agora.',
+  stay: 'Hotel, aluguel, casa de amigos ou a sua própria casa: a conta muda conforme a escolha.',
   flight: 'Escolha como prefere voar. A estimativa abaixo acompanha suas escolhas.',
-  budget: 'Escolha o jeito de viajar. Dá para mudar quando quiser.',
+  budget: 'O jeito de aproveitar o destino e quanto quer gastar. Dá para mudar quando quiser.',
   prep: 'Documentos, regras de entrada e o checklist do destino.',
   summary: 'Tudo o que você escolheu, num só lugar.'
 };
 
-const STEPS = { destination: DestinationStep, dates: DatesStep, flight: FlightStep, budget: StyleStep, prep: PrepStep, summary: SummaryStep };
+const STEPS = { destination: DestinationStep, dates: DatesStep, stay: StayStep, flight: FlightStep, budget: StyleStep, prep: PrepStep, summary: SummaryStep };
 
 /** Salva mudanças na viagem. */
 export const save = (trip, changes) => tripStore.save(updateTrip(trip, changes));
@@ -61,12 +66,31 @@ export function Wizard({ trip, onDelete }) {
         <Body trip={trip} onDelete={onDelete} />
       </section>
       <footer className="wizard__nav">
+        {step.id !== 'summary' && step.id !== 'destination' && <CostPeek trip={trip} />}
         {trip.step > 1 ? <button className="secondary-button" type="button" data-planner-action="prev" onClick={() => goToStep(trip, trip.step - 1)}>Voltar</button> : <span />}
         {next
           ? <button className="primary-button" type="button" data-planner-action="next" onClick={() => goToStep(trip, trip.step + 1)}>Continuar <span className="wizard__nav-next">· {next.label}</span></button>
           : <button className="primary-button" type="button" onClick={toList}>Concluir</button>}
       </footer>
     </div>
+  );
+}
+
+// Estimativa sempre à vista no rodapé: cada escolha mostra na hora quanto a
+// viagem passa a custar. Tocar abre o resumo com a conta detalhada.
+function CostPeek({ trip }) {
+  const { summary, loading } = useTripCost(trip);
+  const has = summary.rows.length > 0;
+  const total = has ? costRange(summary.low, summary.high) : loading ? 'calculando…' : 'sem estimativa ainda';
+  const perPerson = has && summary.perPersonHigh !== summary.high ? `${costRange(summary.perPersonLow, summary.perPersonHigh)} por pessoa` : null;
+  const budget = summary.budget ? BUDGET_TEXT[summary.budget.status](formatBRL(summary.budget.amountBRL)) : null;
+  return (
+    <button className={`wizard__cost ${summary.budget ? `wizard__cost--${summary.budget.status}` : ''}`} type="button" data-planner-action="cost" onClick={() => goToStep(trip, stepNumber('summary'))}>
+      <span className="wizard__cost-label">Custo estimado</span>
+      <strong className="wizard__cost-total">{total}</strong>
+      {(perPerson || budget) && <small className="wizard__cost-meta">{[perPerson, budget].filter(Boolean).join(' · ')}</small>}
+      <span className="sr-only">. Ver a conta detalhada no resumo.</span>
+    </button>
   );
 }
 

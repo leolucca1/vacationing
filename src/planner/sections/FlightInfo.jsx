@@ -42,7 +42,7 @@ function Info({ trip, route }) {
     <>
       <div className="planner-fare">
         <span className="planner-fare__label">Passagem ida e volta, por pessoa</span>
-        <strong className="planner-fare__value">{formatBRL(suggestion.perLegLow * 2)} – {formatBRL(suggestion.perLegHigh * 2)}</strong>
+        <strong className="planner-fare__value">{formatBRL(suggestion.roundTripLow)} – {formatBRL(suggestion.roundTripHigh)}</strong>
         <small>{codeOf(route.origin)} ⇄ {codeOf(route.destination)} · {CABINS[trip.cabin]}{trip.city && ` · aeroporto que atende ${trip.city.name}`}</small>
       </div>
       {comparison && (

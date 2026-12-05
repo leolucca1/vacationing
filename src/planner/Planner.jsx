@@ -1,5 +1,5 @@
 // Planejador: lista de viagens, confirmação de uma viagem nova e o passo a passo
-// de seis etapas. As viagens ficam no navegador (trip.store); nada sai do aparelho.
+// de sete etapas. As viagens ficam no navegador (trip.store); nada sai do aparelho.
 import { useEffect, useRef, useState } from 'react';
 import { COUNTRIES } from '../../js/countries.dataset.js';
 import { PLANNER_STEPS, TRAVEL_STYLES, tripProgress, tripStatus, updateTrip } from '../../js/planner/trip.model.js';
@@ -104,7 +104,7 @@ function Welcome() {
   return (
     <div className="planner-welcome">
       <h3 className="planner-welcome__title">Planeje sua próxima viagem</h3>
-      <p className="planner-welcome__lead">Seis etapas rápidas, só tocando nas opções. Tudo fica salvo neste navegador.</p>
+      <p className="planner-welcome__lead">Sete etapas rápidas, só tocando nas opções. A estimativa de custo acompanha cada escolha. Tudo fica salvo neste navegador.</p>
       <ol className="planner-welcome__steps">
         {PLANNER_STEPS.map((step, index) => <li key={step.id}><span aria-hidden="true">{index + 1}</span><div><strong>{step.label}</strong></div></li>)}
       </ol>

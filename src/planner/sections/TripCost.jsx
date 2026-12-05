@@ -3,6 +3,7 @@ import { DESTINATION_PROFILES } from '../../../js/destination.profiles.js';
 import { BUDGET_TEXT, COST_EMPTY, costAssumptions, costRange, costRowProvenance, costRowRefreshStep, localCostRange, tripCostSummary } from '../../../js/planner/cost.model.js';
 import { flightSuggestion } from '../../../js/planner/planner.estimates.js';
 import { formatBRL } from '../../../js/planner/money.js';
+import { pricePeriod } from '../../../js/api/prices.client.js';
 import { usdRate } from '../../state/services.js';
 import { useRecentFare, useRoute } from '../../hooks/useRoute.js';
 import { Provenance } from '../../components/ui.jsx';
@@ -15,8 +16,9 @@ export function useTripCost(trip) {
   const local = localCostRange(DESTINATION_PROFILES, trip);
   const summary = tripCostSummary({
     trip, local,
-    flight: suggestion ? { low: suggestion.perLegLow * 2, high: suggestion.perLegHigh * 2 } : null,
-    seen: offer ? { amount: Number(offer.price.amount), foundOn: offer.foundOn } : null
+    flight: suggestion ? { low: suggestion.roundTripLow, high: suggestion.roundTripHigh } : null,
+    // Sem data de volta, o preço visto é só de ida.
+    seen: offer ? { amount: Number(offer.price.amount), foundOn: offer.foundOn, oneWay: !pricePeriod(trip)?.return } : null
   });
   return { summary, local, loading: !route || route.status === 'loading' };
 }
