@@ -119,10 +119,10 @@ assert.deepEqual(withMiles.miles, { fareBRL: 9300, points: 70000, taxesBRL: 450 
 assert.equal(updateTrip(trip, { miles: { fareBRL: '' } }).miles, undefined);
 
 // Sugestões e comparação (planner.estimates.js).
-assert.deepEqual(flightSuggestion({ cash: { brl: { low: 4630, high: 8160 } } }, { travelers: 2 }), { amountBRL: 25580, perLegLow: 4630, perLegHigh: 8160, basis: { brlLow: 4630, brlHigh: 8160 } }, 'média × 2 trechos × 2 pessoas');
+assert.deepEqual(flightSuggestion({ cash: { brl: { low: 4630, high: 8160 } } }, { travelers: 2 }), { amountBRL: 15350, perLegLow: 4630, perLegHigh: 8160, roundTripLow: 5560, roundTripHigh: 9790, basis: { brlLow: 4630, brlHigh: 8160 } }, 'média × ida e volta (1,2 × trecho) × 2 pessoas');
 assert.equal(flightSuggestion({ cash: { brl: null, usd: { low: 1, high: 2 } } }), null, 'sem câmbio, sem sugestão em reais');
 assert.equal(flightSuggestion(null), null);
-assert.equal(flightSuggestion({ cash: { usd: { low: 800, high: 1400 }, brl: { low: 1, high: 1 } } }, { travelers: 2, brlPerUsd: 5.5 }).amountBRL, 24200, 'converte do dólar uma vez: 1.100 × 5,5 × 2 trechos × 2');
+assert.equal(flightSuggestion({ cash: { usd: { low: 800, high: 1400 }, brl: { low: 1, high: 1 } } }, { travelers: 2, brlPerUsd: 5.5 }).amountBRL, 14520, 'converte do dólar uma vez: 1.100 × 5,5 × 1,2 (ida e volta) × 2');
 
 // Gastos no destino: referência = 1 pessoa, 7 dias/7 noites, quarto simples.
 const week = [{ localWeekBRL: [7000, 7000] }];
@@ -170,16 +170,16 @@ assert.equal(normalizeTrip({ countryKey: 'Japan', lodging: 'palacio' }, { idFact
   base = addLine(base, localLine(localCostSuggestion(week, { trip: base }).basis, base));
   base = addLine(base, flightLine({ usdLow: 800, usdHigh: 1400, route: 'GRU ⇄ LIS', cabin: 'economy' }, base, { rate: 5.5, date: '2026-11-13', label: 'PTAX' }));
   base = addLine(base, { category: 'lodging', amountBRL: 3000, status: 'quote', note: 'Hotel' });
-  assert.deepEqual(base.lines.map(line => line.amountBRL), [21250, 24200, 3000]);
+  assert.deepEqual(base.lines.map(line => line.amountBRL), [21250, 14520, 3000]);
   const usd = { USD: { rate: 5.5, date: '2026-11-13', kind: 'live', label: 'PTAX' } };
   assert.equal(repriceLines(base, usd), null, 'sem mudança, nada a salvar');
   const three = updateTrip(base, { travelers: 3 });
-  assert.deepEqual(repriceLines(three, usd).map(line => line.amountBRL), [34800, 36300, 3000], 'viajantes: quartos e passagens; cotação do usuário intacta');
+  assert.deepEqual(repriceLines(three, usd).map(line => line.amountBRL), [34800, 21780, 3000], 'viajantes: quartos e passagens; cotação do usuário intacta');
   assert.match(repriceLines(three, usd)[0].note, /3 pessoas/);
   assert.equal(repriceLines(updateTrip(base, { lodging: 'comfort' }), usd)[0].amountBRL > 21250, true, 'hospedagem melhor custa mais');
   assert.equal(repriceLines(updateTrip(base, { endDate: '2027-05-07' }), usd)[0].amountBRL, 10400, '7 dias/6 noites, 2 pessoas');
-  assert.equal(repriceLines(base, { USD: { rate: 6, date: '2026-11-14', kind: 'live' } })[1].amountBRL, 26400, 'câmbio novo recalcula a partir do dólar');
-  assert.equal(repriceLines(base, {})?.[1]?.amountBRL ?? 24200, 24200, 'sem cotação do dólar, a passagem fica como está');
+  assert.equal(repriceLines(base, { USD: { rate: 6, date: '2026-11-14', kind: 'live' } })[1].amountBRL, 15840, 'câmbio novo recalcula a partir do dólar');
+  assert.equal(repriceLines(base, {})?.[1]?.amountBRL ?? 14520, 14520, 'sem cotação do dólar, a passagem fica como está');
   assert.equal(isEstimateLine(base.lines[0]), true);
   assert.equal(isEstimateLine(base.lines[2]), false);
 }
@@ -219,7 +219,7 @@ assert.equal(normalizeTrip({ countryKey: 'Japan', lodging: 'palacio' }, { idFact
 {
   const estimate = { distanceKm: 8000, cash: { usd: { low: 800, high: 1400 } }, awards: { 'LATAM Pass': { low: 30000, high: 50000 }, Smiles: { low: 32000, high: 54000 }, Azul: { low: 31000, high: 52000 } } };
   const auto = awardComparison({ estimate, travelers: 1, brlPerUsd: 5 });
-  assert.equal(auto.cashBRL, 11000, 'US$ 1.100 × 5 × 2 trechos');
+  assert.equal(auto.cashBRL, 6600, 'US$ 1.100 × 5 × 1,2 (bilhete de ida e volta)');
   assert.equal(auto.cashSource, 'estimate');
   assert.deepEqual(auto.options.map(option => [option.name, option.miles, option.feesBRL, option.effectiveBRL]), [
     ['Azul Fidelidade', 83000, 850, 2180],
@@ -227,7 +227,7 @@ assert.equal(normalizeTrip({ countryKey: 'Japan', lodging: 'palacio' }, { idFact
     ['LATAM Pass', 80000, 850, 3090]
   ], 'milhas × milheiro de referência + taxas, do menor custo efetivo ao maior');
   assert.equal(auto.best.name, 'Azul Fidelidade');
-  assert.equal(auto.best.savingBRL, 8820);
+  assert.equal(auto.best.savingBRL, 4420);
   assert.equal(auto.recommendation, 'miles');
   assert.equal(awardComparison({ estimate, travelers: 2, brlPerUsd: 5 }).options[0].miles, 166000, '2 pessoas: dobro de milhas');
   const own = awardComparison({ estimate, travelers: 1, brlPerUsd: 5, myCostPer1000BRL: 200 });
@@ -253,24 +253,25 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
 // Passo a passo: etapa salva e progresso.
 {
   const { PLANNER_STEPS, tripProgress } = await import('../js/planner/trip.model.js');
-  assert.equal(PLANNER_STEPS.length, 6);
+  assert.equal(PLANNER_STEPS.length, 7);
+  assert.deepEqual(PLANNER_STEPS.map(step => step.id), ['destination', 'dates', 'stay', 'flight', 'budget', 'prep', 'summary']);
   const fresh = createTrip({ countryKey: 'Japan', idFactory });
   assert.equal(fresh.step, 1);
   assert.equal(fresh.entryReviewed, false);
-  assert.equal(normalizeTrip({ countryKey: 'Japan', step: 99 }, { idFactory }).step, 6);
+  assert.equal(normalizeTrip({ countryKey: 'Japan', step: 99 }, { idFactory }).step, 7);
   assert.equal(normalizeTrip({ countryKey: 'Japan', step: 'x' }, { idFactory }).step, 1);
   assert.equal(normalizeTrip({ countryKey: 'Japan', entryReviewed: 'yes' }, { idFactory }).entryReviewed, false);
   let progress = tripProgress(fresh);
-  assert.deepEqual(progress.done, [true, false, false, false, false, false]);
+  assert.deepEqual(progress.done, [true, false, false, false, false, false, false]);
   assert.equal(progress.next, 2);
   assert.equal(progress.completed, 1);
-  let planned = updateTrip(fresh, { startDate: '2027-04-02', endDate: '2027-04-10', budgetBRL: 20000, entryReviewed: true, step: 4 });
+  let planned = updateTrip(fresh, { startDate: '2027-04-02', endDate: '2027-04-10', budgetBRL: 20000, entryReviewed: true, stay: 'hosted', step: 4 });
   planned = addLine(planned, { category: 'flights', amountBRL: 9000 });
   progress = tripProgress(planned);
-  assert.deepEqual(progress.done, [true, true, true, true, true, true]);
+  assert.deepEqual(progress.done, [true, true, true, true, true, true, true]);
   assert.equal(progress.next, null);
   assert.equal(planned.step, 4);
-  assert.equal(tripProgress(updateTrip(planned, { budgetBRL: null })).done[3], false, 'sem orçamento nem outros gastos');
+  assert.equal(tripProgress(updateTrip(planned, { budgetBRL: null })).done[4], false, 'sem orçamento nem outros gastos');
   console.log('Planner: passo a passo (etapas, progresso e etapa salva) verificado.');
 }
 
@@ -284,7 +285,9 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
   assert.equal(tripMonth(chosen), 4, 'mês escolhido vale sem datas');
   assert.equal(tripDays(chosen), 10, 'duração escolhida vale sem datas');
   assert.deepEqual(chosen.interests, ['food', 'culture'], 'interesses sem repetição nem valores desconhecidos');
-  assert.deepEqual(tripProgress(chosen).done.slice(0, 4), [true, true, true, true]);
+  assert.deepEqual([0, 1, 3, 4].map(index => tripProgress(chosen).done[index]), [true, true, true, true]);
+  assert.equal(tripProgress(chosen).done[2], false, 'hospedagem ainda não escolhida');
+  assert.equal(tripProgress(updateTrip(chosen, { stay: 'own' })).done[2], true);
   const invalid = updateTrip(base, { month: 12, duration: 4, group: 'x', payWith: 'x', style: 'x', transport: 'x' });
   assert.deepEqual([invalid.month, invalid.duration, invalid.group, invalid.payWith, invalid.style, invalid.transport], [null, null, null, null, null, null]);
   const exact = updateTrip(chosen, { startDate: '2027-09-01', endDate: '2027-09-05' });
@@ -458,7 +461,7 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
   assert.equal(byId.own.detail, 'Seguro e documentos');
   assert.ok(withQuotes.high < 99999, 'estimativas antigas guardadas não entram (o cálculo é refeito)');
   assert.equal(costRowProvenance(byId.flights).options.label, 'Preço expirado');
-  assert.equal(costRowRefreshStep(byId.flights), 3, 'cotação vencida oferece atualizar na etapa Voo');
+  assert.equal(costRowRefreshStep(byId.flights), 4, 'cotação vencida oferece atualizar na etapa Voo');
   assert.equal(costRowProvenance(byId.lodging).kind, 'test', 'dados de teste declarados');
   assert.equal(costRowRefreshStep(byId.lodging), null);
   assert.ok(costSummaryText(withQuotes)[0].startsWith('Custo estimado: '));
@@ -529,5 +532,54 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
   assert.equal(flights.low, 9216, 'preço visto × viajantes');
   const estimateOnly = tripCostSummary({ trip: base, flight: { low: 4000, high: 6000 } });
   assert.equal(estimateOnly.rows.find(row => row.id === 'flights').kind, 'estimate', 'sem preço visto, estimativa');
+  const business = tripCostSummary({ trip: { ...base, cabin: 'business' }, flight: { low: 12000, high: 18000 }, seen: { amount: 4608 } });
+  assert.equal(business.rows.find(row => row.id === 'flights').kind, 'estimate', 'preço visto é de econômica: não vale para executiva');
+  const oneWay = tripCostSummary({ trip: base, flight: { low: 4000, high: 6000 }, seen: { amount: 3000, oneWay: true } });
+  assert.equal(oneWay.rows.find(row => row.id === 'flights').low, 7200, 'só ida vira ida e volta: 3.000 × 1,2 × 2');
   console.log('Planner: custo com passagem vista recentemente verificado.');
+}
+
+// Hospedagem: casa própria, casa de amigos, aluguel; estilo e locomoção na conta.
+{
+  const { tripCostSummary, localCostRange, costProfile, nightlyPrices, dailyPrices } = await import('../js/planner/cost.model.js');
+  const { DESTINATION_PROFILES } = await import('../js/destination.profiles.js');
+  const { localCostBreakdown } = await import('../js/planner/planner.estimates.js');
+  const { normalizeStore } = await import('../js/planner/trip.model.js');
+  const opts = extra => ({ days: 7, nights: 7, travelers: 2, ...extra });
+  const hotel = localCostBreakdown(7000, opts({}));
+  assert.equal(localCostBreakdown(7000, opts({ stay: 'own' })).lodging, 0, 'casa própria: sem diária');
+  assert.equal(localCostBreakdown(7000, opts({ stay: 'hosted' })).lodging, 0, 'casa de amigos: sem diária');
+  assert.ok(localCostBreakdown(7000, opts({ stay: 'own' })).food < hotel.food, 'quem tem cozinha gasta menos com comida');
+  const four = { days: 7, nights: 7, travelers: 4 };
+  assert.ok(localCostBreakdown(7000, { ...four, stay: 'rental' }).lodging < localCostBreakdown(7000, four).lodging, '4 pessoas: um apartamento sai mais barato que 2 quartos');
+  assert.ok(localCostBreakdown(7000, opts({ stay: 'rental' })).lodging > hotel.lodging, 'casal: apartamento inteiro custa mais que um quarto');
+  assert.ok(localCostBreakdown(7000, opts({ style: 'economic' })).total < hotel.total && hotel.total < localCostBreakdown(7000, opts({ style: 'comfort' })).total, 'estilo pesa na conta');
+  assert.equal(localCostBreakdown(7000, { ...four, transport: 'car' }).transport, localCostBreakdown(7000, { ...four, travelers: 1, transport: 'car' }).transport, 'carro é por carro, não por pessoa');
+
+  const trip = createTrip({ countryKey: 'Portugal', travelers: 2, startDate: '2027-04-03', endDate: '2027-04-10', idFactory });
+  const free = { ...trip, stay: 'hosted' };
+  const summary = tripCostSummary({ trip: free, flight: { low: 4000, high: 6000 }, local: localCostRange(DESTINATION_PROFILES, free) });
+  const lodging = summary.rows.find(row => row.id === 'lodging');
+  assert.deepEqual([lodging.kind, lodging.low, lodging.high], ['free', 0, 0]);
+  const paid = tripCostSummary({ trip, flight: { low: 4000, high: 6000 }, local: localCostRange(DESTINATION_PROFILES, trip) });
+  assert.ok(summary.high < paid.high, 'ficar com amigos baixa o total');
+  const noProfile = tripCostSummary({ trip: { ...trip, countryKey: 'Nowhere', stay: 'own' }, local: null });
+  assert.equal(noProfile.rows.find(row => row.id === 'lodging').low, 0, 'sem perfil, casa própria ainda é zero');
+
+  // Uma região por vez: a Argentina não mistura Buenos Aires com Bariloche.
+  const ar = createTrip({ countryKey: 'Argentina', idFactory });
+  assert.equal(costProfile(DESTINATION_PROFILES, ar).id, 'ar-buenos-aires', 'sem cidade: região principal');
+  const bariloche = { ...ar, city: { id: 'AR-1', name: 'Bariloche', lat: -41.1, lng: -71.3 } };
+  assert.equal(costProfile(DESTINATION_PROFILES, bariloche).id, 'ar-bariloche', 'cidade escolhida: região dela');
+  const range = localCostRange(DESTINATION_PROFILES, ar);
+  assert.ok(range.high.total / range.low.total < 2, 'faixa de uma região só, não do mais barato ao mais caro do país');
+  assert.ok(nightlyPrices(DESTINATION_PROFILES, trip, ['simple', 'comfort']).simple.high < nightlyPrices(DESTINATION_PROFILES, trip, ['simple', 'comfort']).comfort.low * 2);
+  assert.ok(dailyPrices(DESTINATION_PROFILES, trip, ['economic', 'comfort']).economic.high < dailyPrices(DESTINATION_PROFILES, trip, ['economic', 'comfort']).comfort.high);
+
+  // Viagens salvas antes da etapa Hospedagem: a etapa salva anda uma casa.
+  const migrated = normalizeStore({ version: 2, trips: [{ ...trip, id: 't_old1', step: 3 }, { ...trip, id: 't_old2', step: 2 }] });
+  assert.deepEqual(migrated.trips.map(item => item.step), [4, 2]);
+  assert.deepEqual(normalizeStore({ version: 3, trips: [{ ...trip, id: 't_new1', step: 3 }] }).trips[0].step, 3, 'versão 3 não muda');
+  assert.equal(normalizeTrip({ countryKey: 'Japan', stay: 'castle' }, { idFactory }).stay, null);
+  console.log('Planner: hospedagem (casa própria, amigos, aluguel), estilo, locomoção e região de custo verificados.');
 }

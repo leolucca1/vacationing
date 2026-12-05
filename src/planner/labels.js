@@ -1,6 +1,6 @@
 // Textos das viagens (nome, quando, quem, resumo). Puro, sem DOM.
 import { COUNTRIES } from '../../js/countries.dataset.js';
-import { LOCAL_TRANSPORT, LODGING_LEVELS, ORIGIN_AIRPORTS, PAY_OPTIONS, TRAVEL_GROUPS, TRAVEL_STYLES, TRIP_DURATIONS, tripDays, tripMonth } from '../../js/planner/trip.model.js';
+import { FREE_STAYS, LOCAL_TRANSPORT, LODGING_LEVELS, STAY_TYPES, ORIGIN_AIRPORTS, PAY_OPTIONS, TRAVEL_GROUPS, TRAVEL_STYLES, TRIP_DURATIONS, tripDays, tripMonth } from '../../js/planner/trip.model.js';
 import { CABINS } from '../../js/planner/route.estimator.js';
 
 export const MONTH_NAMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -44,7 +44,7 @@ export function tripFacts(trip) {
     ['Voo', `${origin} → ${trip.city?.name || country?.capital || country?.namePt || ''} · ${CABINS[trip.cabin]}`],
     ['Pagamento', trip.payWith ? PAY_OPTIONS[trip.payWith] : '—'],
     ['Estilo', trip.style ? TRAVEL_STYLES[trip.style] : '—'],
-    ['Hospedagem', LODGING_LEVELS[trip.lodging]],
+    ['Hospedagem', FREE_STAYS.includes(trip.stay) ? STAY_TYPES[trip.stay] : trip.stay === 'rental' ? `${STAY_TYPES.rental} · ${{ hostel: 'simples', simple: 'simples', comfort: 'confortável', superior: 'alto padrão' }[trip.lodging]}` : LODGING_LEVELS[trip.lodging]],
     ['Locomoção', trip.transport ? LOCAL_TRANSPORT[trip.transport] : '—']
   ];
 }

@@ -2561,7 +2561,7 @@ body.route-mode .app-header__brand { pointer-events: none; }
 .wizard__trip-name { font-family: var(--font-display); font-size: 1.35rem; font-weight: 600; line-height: 1.1; }
 .wizard__trip-meta { color: var(--color-text-muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
 
-.stepper { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.stepper { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .stepper__item { position: relative; }
 .stepper__item::before {
   content: '';
@@ -2627,6 +2627,17 @@ body.route-mode .app-header__brand { pointer-events: none; }
 }
 .wizard__nav .primary-button, .wizard__nav .secondary-button { min-height: 44px; padding: 0 22px; border-radius: var(--radius-pill); }
 .wizard__nav-next { font-weight: 500; opacity: .7; }
+.wizard__nav { flex-wrap: wrap; align-items: center; }
+.wizard__cost { flex: 1 1 200px; display: grid; gap: 1px; margin-right: auto; padding: 6px 12px; border: 1px solid var(--color-border-soft); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); text-align: left; cursor: pointer; font: inherit; }
+.wizard__cost:hover { border-color: var(--color-border-strong); }
+.wizard__cost:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.wizard__cost-label { color: var(--color-text-muted); font-size: .7rem; letter-spacing: .02em; }
+.wizard__cost-total { font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wizard__cost-meta { color: var(--color-text-muted); font-size: .74rem; font-variant-numeric: tabular-nums; }
+.wizard__cost--within { border-color: color-mix(in srgb, var(--color-success) 45%, transparent); }
+.wizard__cost--tight { border-color: color-mix(in srgb, var(--color-warning) 55%, transparent); }
+.wizard__cost--over { border-color: color-mix(in srgb, var(--color-danger) 55%, transparent); }
+.wizard__cost--over .wizard__cost-meta { color: var(--color-danger); }
 
 /* Etapa 1 */
 .planner-picker { position: relative; }
@@ -2844,6 +2855,7 @@ body.route-mode .app-header__brand { pointer-events: none; }
   .stepper { padding-bottom: 18px; }
   .wizard__nav { bottom: calc(var(--space-4) * -1); margin: 0 calc(var(--space-4) * -1) calc(var(--space-4) * -1); padding: var(--space-3) var(--space-4); }
   .wizard__nav-next { display: none; }
+  .wizard__cost { flex-basis: 100%; margin-right: 0; }
   .planner-summary__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .planner-ideas { grid-template-columns: 1fr; }
   .planner-line, .planner-line--fixed { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px; }

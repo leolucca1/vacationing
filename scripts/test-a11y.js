@@ -213,12 +213,12 @@ try {
   await axe('Planejador: confirmação');
   await focus('[data-planner-action="draft-create"]');
   await press('Enter');
-  for (let step = 1; step <= 6; step += 1) {
+  for (let step = 1; step <= 7; step += 1) {
     check(await waitFor(`document.querySelector('.stepper [aria-current="step"]')?.dataset.plannerStep === '${step}'`, 6000), `Planejador: etapa ${step} aberta`);
     await focusIs('#wizard-title', `Planejador: foco no título da etapa ${step}`);
-    if (step === 3) await waitFor("document.querySelector('.planner-fare')", 10000);
+    if (step === 4) await waitFor("document.querySelector('.planner-fare')", 10000);
     await axe(`Planejador: etapa ${step}`);
-    if (step < 6) { await focus('[data-planner-action="next"]'); await press('Enter'); }
+    if (step < 7) { await focus('[data-planner-action="next"]'); await press('Enter'); }
   }
   const plannerStops = await (async () => {
     await focus('#wizard-title');

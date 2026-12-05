@@ -32,6 +32,30 @@ export const LODGING_FACTORS = Object.freeze({
   superior: { factor: 3, per: 'room' }
 });
 export const PEOPLE_PER_ROOM = 2;
+// Onde dorme (trip.stay). Aluguel: imóvel inteiro para até 4 pessoas, a
+// `factor` vezes o quarto do mesmo nível. Casa própria ou de amigos: sem diária.
+// `food`: quem tem cozinha come mais em casa.
+export const STAY_FACTORS = Object.freeze({
+  hotel: { lodging: 1, food: 1 },
+  rental: { lodging: 1.5, perUnit: 4, food: 0.8 },
+  hosted: { lodging: 0, food: 0.75 },
+  own: { lodging: 0, food: 0.7 }
+});
+// Estilo (trip.style): pesa em comida e passeios, não na hospedagem (que tem
+// escolha própria).
+export const STYLE_FACTORS = Object.freeze({
+  economic: { food: 0.75, activities: 0.7 },
+  balanced: { food: 1, activities: 1 },
+  comfort: { food: 1.4, activities: 1.5 }
+});
+// Locomoção (trip.transport). Carro alugado é por carro (até 5 pessoas):
+// diária, combustível e estacionamento.
+export const TRANSPORT_FACTORS = Object.freeze({
+  public: { factor: 0.8 },
+  car: { factor: 2.5, perVehicle: 5 },
+  tours: { factor: 1.6 },
+  mixed: { factor: 1 }
+});
 // Estadia longa: depois de 4 semanas, aluguel mensal, mercado em vez de
 // restaurante, passe de transporte e menos passeios pagos por dia.
 export const LONG_STAY = Object.freeze({ afterDays: 28, lodging: 0.6, food: 0.6, transport: 0.5, activities: 0.3 });
@@ -41,20 +65,47 @@ function taperedUnits(count, factor) {
   return Math.min(count, LONG_STAY.afterDays) + Math.max(0, count - LONG_STAY.afterDays) * factor;
 }
 
+/** Preço de uma noite (todos os quartos ou o imóvel) a partir do valor semanal por pessoa. */
+export function lodgingPerNight(weekPerPersonBRL, { travelers = 1, lodging = 'simple', stay = null } = {}) {
+  const base = weekPerPersonBRL / 7 * LOCAL_SHARES.lodging;
+  const count = Math.max(1, travelers);
+  const kind = STAY_FACTORS[stay] ?? STAY_FACTORS.hotel;
+  if (!kind.lodging) return { amount: 0, units: 0 };
+  if (kind.perUnit) {
+    // Aluguel não tem "albergue": vale o imóvel simples.
+    const level = lodging === 'hostel' ? LODGING_FACTORS.simple : LODGING_FACTORS[lodging] ?? LODGING_FACTORS.simple;
+    const units = Math.ceil(count / kind.perUnit);
+    return { amount: base * kind.lodging * level.factor * units, units };
+  }
+  const level = LODGING_FACTORS[lodging] ?? LODGING_FACTORS.simple;
+  const units = level.per === 'bed' ? count : Math.ceil(count / PEOPLE_PER_ROOM);
+  return { amount: base * level.factor * units, units };
+}
+
 /**
  * Custo no destino a partir do valor semanal por pessoa da referência.
  * @returns {{ lodging: number, food: number, transport: number, activities: number, total: number, rooms: number }}
  */
-export function localCostBreakdown(weekPerPersonBRL, { days, nights, travelers = 1, lodging = 'simple' }) {
+export function localCostBreakdown(weekPerPersonBRL, { days, nights, travelers = 1, lodging = 'simple', stay = null, style = null, transport = null }) {
   const perDay = weekPerPersonBRL / 7;
-  const level = LODGING_FACTORS[lodging] ?? LODGING_FACTORS.simple;
   const count = Math.max(1, travelers);
-  const rooms = level.per === 'bed' ? count : Math.ceil(count / PEOPLE_PER_ROOM);
-  const lodgingCost = perDay * LOCAL_SHARES.lodging * level.factor * rooms * taperedUnits(nights, LONG_STAY.lodging);
-  const daily = key => perDay * LOCAL_SHARES[key] * count * taperedUnits(days, LONG_STAY[key]);
-  const parts = { lodging: lodgingCost, food: daily('food'), transport: daily('transport'), activities: daily('activities') };
-  return { ...parts, total: Object.values(parts).reduce((sum, value) => sum + value, 0), rooms };
+  const night = lodgingPerNight(weekPerPersonBRL, { travelers: count, lodging, stay });
+  const lodgingCost = night.amount * taperedUnits(nights, LONG_STAY.lodging);
+  const styled = STYLE_FACTORS[style] ?? STYLE_FACTORS.balanced;
+  const stayKind = STAY_FACTORS[stay] ?? STAY_FACTORS.hotel;
+  const move = TRANSPORT_FACTORS[transport] ?? TRANSPORT_FACTORS.mixed;
+  const daily = (key, factor, units = count) => perDay * LOCAL_SHARES[key] * factor * units * taperedUnits(days, LONG_STAY[key]);
+  const parts = {
+    lodging: lodgingCost,
+    food: daily('food', styled.food * stayKind.food),
+    transport: daily('transport', move.factor, move.perVehicle ? Math.ceil(count / move.perVehicle) : count),
+    activities: daily('activities', styled.activities)
+  };
+  return { ...parts, total: Object.values(parts).reduce((sum, value) => sum + value, 0), rooms: night.units };
 }
+
+/** Opções do perfil de custo que vêm da viagem. */
+export const tripCostOptions = trip => ({ travelers: trip.travelers, lodging: trip.lodging, stay: trip.stay ?? null, style: trip.style ?? null, transport: trip.transport ?? null });
 
 // Sem datas, usa a própria referência: 7 dias e 7 noites.
 function stayLength(trip) {
@@ -81,7 +132,7 @@ export function localCostSuggestion(profiles, { trip = null, days = null, nights
   const regions = [...new Set(usable.map(profile => profile.region).filter(Boolean))];
   const basis = { weekMid, weekLow, weekHigh, ...(regions.length ? { regions: regions.slice(0, 2).join('; ') } : {}), ...(reviewed[0] ? { reviewedOn: reviewed[0] } : {}) };
   const stay = trip ? stayLength(trip) : Number.isInteger(days) && days > 0 ? { days, nights: Number.isInteger(nights) ? nights : days - 1 } : { days: 7, nights: 7 };
-  const options = { ...stay, travelers: trip?.travelers ?? travelers, lodging: trip?.lodging ?? lodging };
+  const options = { ...stay, ...(trip ? tripCostOptions(trip) : { travelers, lodging }) };
   return {
     amountBRL: roundTo(localCostBreakdown(weekMid, options).total, 10),
     low: roundTo(localCostBreakdown(weekLow, options).total, 10),
@@ -99,7 +150,7 @@ export function localCostSuggestion(profiles, { trip = null, days = null, nights
 /** Linha "Gastos no destino" do orçamento, calculada a partir da base guardada. */
 export function localLine(basis, trip) {
   const { days, nights } = stayLength(trip);
-  const options = { days, nights, travelers: trip.travelers, lodging: trip.lodging };
+  const options = { days, nights, ...tripCostOptions(trip) };
   const amountBRL = roundTo(localCostBreakdown(basis.weekMid, options).total, 10);
   const low = roundTo(localCostBreakdown(basis.weekLow ?? basis.weekMid, options).total, 10);
   const high = roundTo(localCostBreakdown(basis.weekHigh ?? basis.weekMid, options).total, 10);
@@ -121,32 +172,44 @@ export function localLine(basis, trip) {
 
 // ---------- Voo ----------
 
+// Ida e volta em relação ao preço de um trecho (pricing.engine). Bilhete de ida
+// e volta não custa o dobro de um só trecho: tarifas internacionais e
+// domésticas de ida e volta saem perto de 1,1–1,3 × a ida. Calibrado com as
+// passagens revisadas da Descoberta (airfareBRL, ida e volta saindo de GRU):
+// Lisboa, Paris, Tóquio, Buenos Aires e Salvador. Antes era × 2, o que quase
+// dobrava o custo das passagens.
+export const ROUND_TRIP_FACTOR = 1.2;
+
+/** Ida e volta por pessoa, a partir da faixa de um trecho. */
+export const roundTripFare = perLeg => ({ low: roundTo(perLeg.low * ROUND_TRIP_FACTOR, 10), high: roundTo(perLeg.high * ROUND_TRIP_FACTOR, 10) });
+
 /**
  * Passagem sugerida a partir de uma estimativa de trecho (pricing.engine):
- * média da faixa × 2 trechos (ida e volta) × viajantes. A conversão para reais
- * é feita uma vez, a partir do valor em dólar.
- * @returns {{ amountBRL: number, perLegLow: number, perLegHigh: number, basis: object } | null}
+ * média da faixa × ida e volta (ROUND_TRIP_FACTOR) × viajantes. A conversão
+ * para reais é feita uma vez, a partir do valor em dólar.
+ * @returns {{ amountBRL: number, perLegLow: number, perLegHigh: number, roundTripLow: number, roundTripHigh: number, basis: object } | null}
  */
 export function flightSuggestion(estimate, { travelers = 1, brlPerUsd = null } = {}) {
   const usd = estimate?.cash?.usd;
   const brl = estimate?.cash?.brl;
   const rate = Number.isFinite(brlPerUsd) && brlPerUsd > 0 ? brlPerUsd : null;
-  if (usd && Number.isFinite(usd.low) && Number.isFinite(usd.high) && rate) {
+  const build = (low, high, basis) => {
+    const roundTrip = roundTripFare({ low, high });
     return {
-      amountBRL: roundTo(((usd.low + usd.high) / 2) * rate * 2 * Math.max(1, travelers), 10),
-      perLegLow: roundTo(usd.low * rate, 10),
-      perLegHigh: roundTo(usd.high * rate, 10),
-      basis: { usdLow: usd.low, usdHigh: usd.high }
+      amountBRL: roundTo(((low + high) / 2) * ROUND_TRIP_FACTOR * Math.max(1, travelers), 10),
+      perLegLow: roundTo(low, 10),
+      perLegHigh: roundTo(high, 10),
+      roundTripLow: roundTrip.low,
+      roundTripHigh: roundTrip.high,
+      basis
     };
+  };
+  if (usd && Number.isFinite(usd.low) && Number.isFinite(usd.high) && rate) {
+    return build(usd.low * rate, usd.high * rate, { usdLow: usd.low, usdHigh: usd.high });
   }
   // Estimativa já em reais (sem a parte em dólar): usa como está.
   if (!brl || !Number.isFinite(brl.low) || !Number.isFinite(brl.high)) return null;
-  return {
-    amountBRL: roundTo(((brl.low + brl.high) / 2) * 2 * Math.max(1, travelers), 10),
-    perLegLow: brl.low,
-    perLegHigh: brl.high,
-    basis: { brlLow: brl.low, brlHigh: brl.high }
-  };
+  return build(brl.low, brl.high, { brlLow: brl.low, brlHigh: brl.high });
 }
 
 /**
@@ -165,7 +228,7 @@ export function flightLine(basis, trip, usd) {
   const fxText = fromUsd ? `${usd.label}${usd.date ? ` ${usd.date}` : ''}` : null;
   return {
     category: 'flights',
-    amountBRL: roundTo(((perLeg.low + perLeg.high) / 2) * 2 * Math.max(1, trip.travelers), 10),
+    amountBRL: roundTo(((perLeg.low + perLeg.high) / 2) * ROUND_TRIP_FACTOR * Math.max(1, trip.travelers), 10),
     status: 'estimate',
     note: `${basis.route ? `${basis.route} · ` : ''}${cabin} · ${people(trip.travelers)}`,
     source: {
@@ -302,7 +365,8 @@ export function awardComparison({ estimate, travelers = 1, brlPerUsd, domestic =
   if (!estimate?.awards || !rate) return null;
   const legs = 2 * Math.max(1, travelers);
   const usd = estimate.cash?.usd;
-  const estimatedCash = usd ? roundTo(((usd.low + usd.high) / 2) * rate * legs, 10) : null;
+  // Dinheiro: bilhete de ida e volta. Milhas e taxas: cobradas por trecho (legs).
+  const estimatedCash = usd ? roundTo(((usd.low + usd.high) / 2) * rate * ROUND_TRIP_FACTOR * Math.max(1, travelers), 10) : null;
   const quoted = Number.isFinite(cashBRL) && cashBRL > 0 ? cashBRL : null;
   const cash = quoted ?? estimatedCash;
   if (!cash) return null;

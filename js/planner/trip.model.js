@@ -4,18 +4,23 @@
 
 // 2: cada viagem guarda o próprio checklist (antes era um só por país, em
 // traveling.checklist). Ver migrateLegacyChecklist.
-export const TRIP_SCHEMA_VERSION = 2;
+// 3: etapa Hospedagem entre Datas e Voo; a etapa salva das viagens antigas
+// (3 em diante) anda uma casa. Ver normalizeStore.
+export const TRIP_SCHEMA_VERSION = 3;
 export const MAX_CHECKLIST_KEYS = 400;
 
 // Etapas do Planner, na ordem do passo a passo.
 export const PLANNER_STEPS = Object.freeze([
   { id: 'destination', label: 'Destino', title: 'Para onde você vai?' },
   { id: 'dates', label: 'Datas', title: 'Quando e com quem?' },
+  { id: 'stay', label: 'Hospedagem', title: 'Onde você vai ficar?' },
   { id: 'flight', label: 'Voo', title: 'Como você vai chegar?' },
-  { id: 'budget', label: 'Estilo', title: 'Como você quer viajar?' },
+  { id: 'budget', label: 'Estilo', title: 'Como você quer aproveitar?' },
   { id: 'prep', label: 'Preparação', title: 'Está tudo pronto?' },
   { id: 'summary', label: 'Resumo', title: 'Sua viagem' }
 ]);
+/** Número (1…) da etapa com esse id. */
+export const stepNumber = id => PLANNER_STEPS.findIndex(step => step.id === id) + 1;
 export const MAX_TRAVELERS = 9;
 export const MAX_LINES = 60;
 // Importar (arquivo ou link) não pode encher o navegador de viagens.
@@ -41,6 +46,16 @@ export const LODGING_LEVELS = Object.freeze({
   comfort: 'Conforto (hotel 3–4★)',
   superior: 'Superior (hotel 4–5★)'
 });
+
+// Onde a pessoa dorme. Casa própria e casa de amigos ou família não têm diária;
+// aluguel é do imóvel inteiro (com cozinha), não por quarto.
+export const STAY_TYPES = Object.freeze({
+  hotel: 'Hotel, pousada ou albergue',
+  rental: 'Apartamento ou casa alugada',
+  hosted: 'Casa de amigos ou família',
+  own: 'Casa própria no destino'
+});
+export const FREE_STAYS = Object.freeze(['hosted', 'own']);
 
 // Escolhas do passo a passo: tudo por botões, sem campos de texto.
 export const TRIP_DURATIONS = Object.freeze([
@@ -277,6 +292,7 @@ export function normalizeTrip(raw, { countries = null, idFactory = randomId } = 
     origin: airportCode(raw.origin),
     cabin: ['economy', 'premium', 'business'].includes(raw.cabin) ? raw.cabin : 'economy',
     lodging: Object.hasOwn(LODGING_LEVELS, raw.lodging) ? raw.lodging : 'simple',
+    stay: choice(STAY_TYPES, raw.stay),
     startDate,
     endDate,
     travelers: clampTravelers(raw.travelers),
@@ -366,6 +382,7 @@ export function tripProgress(trip) {
   const done = [
     Boolean(trip?.countryKey),
     Boolean(trip?.startDate && trip?.endDate) || (Number.isInteger(trip?.month) && Boolean(trip?.duration)),
+    Boolean(trip?.stay) || lines.some(line => line.category === 'lodging'),
     // Viagens antigas (gastos digitados) continuam contando como etapa feita.
     Boolean(trip?.payWith) || lines.some(line => line.category === 'flights') || Boolean(trip?.miles?.fareBRL),
     Boolean(trip?.style) || trip?.budgetBRL !== null && trip?.budgetBRL !== undefined || lines.some(line => line.category !== 'flights'),
@@ -451,10 +468,14 @@ export function normalizeStore(raw, { countries = null, legacyChecklist = null }
   // Conjuntos da versão 1 ainda não têm checklist por viagem: cada viagem herda
   // o progresso que estava salvo para o país dela.
   const migrate = Array.isArray(source.trips) && !(Number(source.version) >= 2) && legacyChecklist && typeof legacyChecklist === 'object';
+  // Antes da versão 3 não havia a etapa Hospedagem (agora a 3ª).
+  const shiftStep = Array.isArray(source.trips) && Number(source.version) < 3;
   const trips = [];
   const ids = new Set();
   for (const item of Array.isArray(source.trips) ? source.trips : []) {
-    const trip = normalizeTrip(migrate && item && typeof item === 'object' ? { ...item, checklist: legacyChecklist } : item, { countries });
+    let raw = migrate && item && typeof item === 'object' ? { ...item, checklist: legacyChecklist } : item;
+    if (shiftStep && raw && typeof raw === 'object' && Number(raw.step) >= 3) raw = { ...raw, step: Number(raw.step) + 1 };
+    const trip = normalizeTrip(raw, { countries });
     if (!trip || ids.has(trip.id)) continue;
     ids.add(trip.id);
     trips.push(trip);
