@@ -7,7 +7,7 @@ import { applySettings, saveSettings } from '../../js/accessibility.js';
 import { cityHash, countryHash, pageUrl, parseHash, setHash } from '../../js/share.link.js';
 import { createTrip, normalizeCity } from '../../js/planner/trip.model.js';
 import { loadCities } from '../../js/geo/cities.js';
-import { applyLang, normalizeLang } from '../../js/i18n/index.js';
+import { applyLang, normalizeLang, t } from '../../js/i18n/index.js';
 import { app } from './store.js';
 import { COUNTRY_BY_ALPHA2, findSavedCity, globe, matchGlobeCity, savedStore, tripStore } from './services.js';
 import { announce, focusSoon, rememberOpener, restoreFocus, usingKeyboard } from './focus.js';
@@ -165,7 +165,7 @@ export function selectCountry(countryKey, { focus = usingKeyboard() } = {}) {
   setHash(countryHash(country.alpha2));
   primeDestination(countryKey);
   if (focus) focusSoon('#country-name');
-  else announce(`Guia de ${country.namePt} aberto.`);
+  else announce(t('say.guide.open', { name: country.namePt }));
 }
 
 /** Descobrir destaca o país no globo sem abrir o guia. */
@@ -279,7 +279,7 @@ export function toggleSavedCountry(countryKey) {
   const country = COUNTRIES[countryKey];
   if (!country) return;
   const saved = savedStore.toggle({ id: `country:${countryKey}`, type: 'country', countryKey, name: country.namePt, context: country.region || '' });
-  announce(saved ? `${country.namePt} salvo.` : `${country.namePt} removido dos salvos.`);
+  announce(t(saved ? 'say.saved' : 'say.removed', { name: country.namePt }));
 }
 
 export async function openSaved(item) {
@@ -317,7 +317,7 @@ export async function showPlaceOnGlobe(place) {
   // Sem par no globo, a câmera vai ao ponto do IBGE/GeoNames, sem destaque.
   if (city) globe.map?.selectCity(city);
   else globe.map?.flyTo(place.lat, place.lng, 1.7);
-  announce(`${place.name} em destaque no globo.`);
+  announce(t('say.place.highlight', { name: place.name }));
 }
 
 export async function planPlace(place) {

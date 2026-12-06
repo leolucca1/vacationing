@@ -5,8 +5,9 @@ import { reducedMotion } from '../../js/core/motion.js';
 import { app } from './store.js';
 import { airports, globe, resolveDestinationAirport } from './services.js';
 import { announce, focusElement, focusSoon } from './focus.js';
+import { t } from '../../js/i18n/index.js';
 
-const NO_ROUTE = 'Rota ainda não disponível para este destino.';
+const NO_ROUTE_KEY = 'route.noroute';
 let requestId = 0;
 let returnTimer = 0;
 let exploringKey = null;
@@ -20,7 +21,7 @@ export function routeAvailability({ mapReady, countryKey, destinationAirport, ro
   return {
     disabled: !mapReady || !countryKey || !destinationAirport || Boolean(route) || routeLoading || sameAirport,
     status: sameAirport && countryKey
-      ? 'A rota de demonstração parte de São Paulo (GRU), que já fica aqui. Para voos nacionais, planeje uma viagem e escolha outra origem.'
+      ? t('route.samegru')
       : exploreStatus
   };
 }
@@ -30,7 +31,7 @@ export async function primeDestination(countryKey) {
   app.set({ destinationAirport: null, routeContext: null, exploreStatus: '' });
   const airport = await resolveDestinationAirport(countryKey).catch(() => null);
   if (app.get().countryKey !== countryKey) return;
-  if (!airport) app.set({ exploreStatus: NO_ROUTE });
+  if (!airport) app.set({ exploreStatus: t(NO_ROUTE_KEY) });
   else app.set({ destinationAirport: airport, routeContext: { origin: app.get().originAirport, destination: airport } });
 }
 
@@ -63,9 +64,9 @@ export async function openRoute({ countryKey = app.get().countryKey, airportCode
       import('../../js/miles.tools.js').catch(() => null)
     ]);
     if (id !== requestId || !isCurrent()) return false;
-    if (!origin || !destination) throw new Error('Aeroporto indisponível. Verifique sua conexão e tente novamente.');
+    if (!origin || !destination) throw new Error(t('route.airportfail'));
     const route = buildFlightRoute(origin, destination);
-    if (!globe.map.startRoutePreview(route)) throw new Error('O globo 3D está indisponível.');
+    if (!globe.map.startRoutePreview(route)) throw new Error(t('route.globefail'));
     const minutes = estimatedTravelMinutes(route.distanceKm);
     const hours = Math.floor(minutes / 60);
     const rest = minutes % 60;
@@ -86,7 +87,7 @@ export async function openRoute({ countryKey = app.get().countryKey, airportCode
       }
     });
     focusSoon('#flight-preview-close');
-    announce(`Rota no globo: ${origin.city || origin.name} até ${city}.`);
+    announce(t('route.say.start', { from: origin.city || origin.name, to: city }));
     return true;
   } catch (error) {
     if (airportCode) throw error;
@@ -106,7 +107,7 @@ export async function exploreDestination() {
   const opened = await openRoute({ countryKey, focusBack: document.getElementById('country-explore-button') }).catch(() => false);
   if (!opened && app.get().countryKey === countryKey) {
     exploringKey = null;
-    app.set({ exploreStatus: NO_ROUTE });
+    app.set({ exploreStatus: t(NO_ROUTE_KEY) });
   }
 }
 
@@ -119,6 +120,6 @@ export function routeArrived() {
     closeRoute();
     app.set({ tab: 'overview' });
     focusSoon('#country-name');
-    announce(`Rota concluída. Guia de ${COUNTRIES[countryKey].namePt}.`);
+    announce(t('route.say.done', { name: COUNTRIES[countryKey].namePt }));
   }, reducedMotion.matches ? 650 : 1100);
 }

@@ -11,16 +11,19 @@ import { airports, globe } from '../state/services.js';
 import { closeDiscovery, highlightCountry, planTrip, selectCountry } from '../state/actions.js';
 import { openRoute } from '../state/route.js';
 import { useAsync } from '../hooks/useAsync.js';
+import { t, useT } from '../state/i18n.js';
 import { CloseButton, Flag, Provenance } from './ui.jsx';
 
 const MAX_RESULTS = 12;
 const MAX_INTERESTS = 2;
-const SEASONS = ['Menos indicada', 'Aceitável', 'Boa', 'Ideal'];
-const BUDGET_SHORT = { 5000: 'Até 5 mil', 8000: 'Até 8 mil', 12000: 'Até 12 mil', 18000: 'Até 18 mil', above: '18 mil+', any: 'Tanto faz' };
-const BUDGET_OPTIONS = BUDGETS.filter(band => band.id !== 'above').map(band => [band.id, BUDGET_SHORT[band.id] ?? band.label]);
+const season = value => t(`disc.season.${value}`);
+const monthName = index => t(`month.short.${index}`);
+const budgetShort = id => t(`disc.budget.${id}`);
+const budgetOptions = () => BUDGETS.filter(band => band.id !== 'above').map(band => [band.id, budgetShort(band.id)]);
 const plain = value => String(value ?? '').replace(/^[^\p{L}\d]+/u, '').trim();
 
 export default function Discovery({ open }) {
+  useT();
   const [prefs, setPrefs] = useState({ interests: [], climate: 'any', budget: 'any', month: new Date().getMonth(), visaFree: false });
   const [selected, setSelected] = useState(null);
   const [city, setCity] = useState(null);
@@ -55,58 +58,58 @@ export default function Discovery({ open }) {
     requestAnimationFrame(() => document.querySelector(`[data-pick="${CSS.escape(match.profile.id)}"]`)?.focus({ preventScroll: true }));
   };
 
-  const month = DISCOVERY_MONTHS[prefs.month];
+  const month = monthName(prefs.month);
   const summary = [
-    prefs.interests.length ? prefs.interests.map(id => plain(INTERESTS[id])).join(' + ') : 'Qualquer interesse',
+    prefs.interests.length ? prefs.interests.map(id => plain(t(`disc.interest.${id}`))).join(' + ') : t('disc.any'),
     month,
-    prefs.climate !== 'any' ? plain(CLIMATES[prefs.climate]) : null,
-    prefs.budget !== 'any' ? BUDGET_SHORT[prefs.budget] : null,
-    prefs.visaFree ? 'Sem visto' : null
+    prefs.climate !== 'any' ? plain(t(`disc.climate.${prefs.climate}`)) : null,
+    prefs.budget !== 'any' ? budgetShort(prefs.budget) : null,
+    prefs.visaFree ? t('disc.visafree') : null
   ].filter(Boolean).join(' · ');
-  const count = `${matches.length} ${matches.length === 1 ? 'destino' : 'destinos'} para ${month}`;
+  const count = t(matches.length === 1 ? 'disc.count.one' : 'disc.count.many', { n: matches.length, month });
 
   return (
     <>
       <div className="discovery-header">
-        <div><span className="eyebrow">Descobrir</span><h2 id="discovery-title" tabIndex={-1}>Para onde ir?</h2></div>
-        <CloseButton label="Fechar descoberta" onClick={() => closeDiscovery({ restore: true })} />
+        <div><span className="eyebrow">{t('disc.eyebrow')}</span><h2 id="discovery-title" tabIndex={-1}>{t('disc.title')}</h2></div>
+        <CloseButton label={t('disc.close')} onClick={() => closeDiscovery({ restore: true })} />
       </div>
 
       <button type="button" className="discovery-filters-toggle" aria-expanded={filtersOpen} aria-controls="discovery-filters" onClick={() => setFiltersOpen(!filtersOpen)}>
-        <span><small>Filtros</small>{summary}</span>
-        <strong>{filtersOpen ? 'Fechar' : 'Editar'}</strong>
+        <span><small>{t('disc.filters')}</small>{summary}</span>
+        <strong>{t(filtersOpen ? 'disc.filters.close' : 'disc.filters.edit')}</strong>
       </button>
       <div className={`discovery-filters${filtersOpen ? '' : ' discovery-filters--collapsed'}`} id="discovery-filters">
-        <Filter label="O que você quer?" hint={`até ${MAX_INTERESTS}`} name="Interesses" entries={Object.entries(INTERESTS)} isOn={id => prefs.interests.includes(id)} onPick={toggleInterest}
+        <Filter label={t('disc.f.interests')} hint={t('disc.f.upto', { n: MAX_INTERESTS })} name={t('disc.f.interests.name')} entries={Object.keys(INTERESTS).map(id => [id, t(`disc.interest.${id}`)])} isOn={id => prefs.interests.includes(id)} onPick={toggleInterest}
           isDisabled={id => prefs.interests.length >= MAX_INTERESTS && !prefs.interests.includes(id)} />
-        <Filter label="Quando?" name="Mês" className="discovery-chips--months" entries={DISCOVERY_MONTHS.map((label, index) => [index, label])} isOn={index => prefs.month === index} onPick={index => change({ month: index })} />
-        <Filter label="Clima" name="Clima" entries={Object.entries(CLIMATES)} isOn={id => prefs.climate === id} onPick={id => change({ climate: id })} />
-        <Filter label="Orçamento por pessoa" hint="7 dias, com passagem" name="Orçamento por pessoa" entries={BUDGET_OPTIONS} isOn={id => prefs.budget === id} onPick={id => change({ budget: id })} />
-        <button type="button" className="discovery-chip discovery-chip--toggle" aria-pressed={prefs.visaFree} onClick={() => change({ visaFree: !prefs.visaFree })}><span aria-hidden="true">🛂 </span>Priorizar sem visto</button>
+        <Filter label={t('disc.f.when')} name={t('disc.f.month')} className="discovery-chips--months" entries={DISCOVERY_MONTHS.map((label, index) => [index, monthName(index)])} isOn={index => prefs.month === index} onPick={index => change({ month: index })} />
+        <Filter label={t('disc.f.climate')} name={t('disc.f.climate')} entries={Object.keys(CLIMATES).map(id => [id, t(`disc.climate.${id}`)])} isOn={id => prefs.climate === id} onPick={id => change({ climate: id })} />
+        <Filter label={t('disc.f.budget')} hint={t('disc.f.budget.hint')} name={t('disc.f.budget')} entries={budgetOptions()} isOn={id => prefs.budget === id} onPick={id => change({ budget: id })} />
+        <button type="button" className="discovery-chip discovery-chip--toggle" aria-pressed={prefs.visaFree} onClick={() => change({ visaFree: !prefs.visaFree })}><span aria-hidden="true">🛂 </span>{t('disc.f.visafree')}</button>
       </div>
 
       {/* Só a contagem é anunciada; a lista inteira seria lida a cada filtro. */}
-      <p className="sr-only" role="status">{matches.length ? count : 'Nenhum destino com essa combinação.'}</p>
-      <section className="discovery-results" aria-label="Destinos sugeridos">
+      <p className="sr-only" role="status">{matches.length ? count : t('disc.none')}</p>
+      <section className="discovery-results" aria-label={t('disc.results.aria')}>
         {!matches.length ? (
           <div className="discovery-empty">
-            <strong>Nenhum destino com essa combinação.</strong>
+            <strong>{t('disc.none')}</strong>
             <p>{noMatchAdvice(COUNTRIES, { ...prefs, interests: prefs.interests.length ? prefs.interests : ['cultura'] })}</p>
           </div>
         ) : (
           <>
             <div className="discovery-results__head">
               <strong>{count}</strong>
-              <button type="button" className="discovery-text-button" onClick={surprise}><span aria-hidden="true">🎲 </span>Surpreenda-me</button>
+              <button type="button" className="discovery-text-button" onClick={surprise}><span aria-hidden="true">🎲 </span>{t('disc.surprise')}</button>
             </div>
-            {!matches.some(match => match.tier === 'strong') && <small>Nenhuma combinação perfeita; estas são as melhores com ressalvas.</small>}
+            {!matches.some(match => match.tier === 'strong') && <small>{t('disc.nostrong')}</small>}
             <ul className="discovery-list">
               {matches.map(match => (
                 <Card key={match.profile.id} match={match} month={prefs.month} budget={prefs.budget} open={match.profile.id === selected} onToggle={() => select(match)} city={city} onCity={setCity} />
               ))}
             </ul>
-            <Provenance kind="estimate" detail="faixa por pessoa, 7 dias, saindo de GRU; não é cotação" />
-            <details className="discovery-about"><summary>O que entra no preço?</summary><p>{TRIP_REFERENCE}</p></details>
+            <Provenance kind="estimate" detail={t('disc.estimate.detail')} />
+            <details className="discovery-about"><summary>{t('disc.pricewhat')}</summary><p>{TRIP_REFERENCE}</p></details>
           </>
         )}
       </section>
@@ -126,6 +129,7 @@ function Filter({ label, hint, name, className = '', entries, isOn, onPick, isDi
 }
 
 function Card({ match, month, budget, open, onToggle, city, onCity }) {
+  useT();
   const [feedback, setFeedback] = useState('');
   const [busy, setBusy] = useState(false);
   const { country, countryKey, profile } = match;
@@ -134,15 +138,15 @@ function Card({ match, month, budget, open, onToggle, city, onCity }) {
   const showRoute = async event => {
     const button = event.currentTarget;
     setBusy(true);
-    setFeedback('Preparando rota no globo…');
+    setFeedback(t('disc.route.preparing'));
     try {
       const opened = await openRoute({
         countryKey, airportCode: profile.airport, focusBack: button,
         isCurrent: () => app.get().discoveryOpen && app.get().countryKey === countryKey
       });
-      setFeedback(opened ? '' : 'Rota indisponível agora. Aguarde o globo ou tente novamente.');
+      setFeedback(opened ? '' : t('disc.route.unavailable'));
     } catch {
-      setFeedback('Não foi possível carregar o aeroporto. Tente novamente com conexão.');
+      setFeedback(t('disc.route.airportfail'));
     } finally {
       setBusy(false);
     }
@@ -159,7 +163,7 @@ function Card({ match, month, budget, open, onToggle, city, onCity }) {
         <Flag country={country} className="discovery-card__flag" />
         <span className="discovery-card__body"><strong>{country.namePt}</strong><small>{profile.region}</small></span>
         <span className="discovery-card__side">
-          <span className={`discovery-badge discovery-badge--${match.tier}`}>{match.tier === 'strong' ? 'Combina muito' : 'Boa opção'}</span>
+          <span className={`discovery-badge discovery-badge--${match.tier}`}>{t(match.tier === 'strong' ? 'disc.tier.strong' : 'disc.tier.good')}</span>
           <strong>{formatTripRange(match.range)}</strong>
         </span>
       </button>
@@ -167,18 +171,18 @@ function Card({ match, month, budget, open, onToggle, city, onCity }) {
         {open && (
           <>
             <div className="discovery-card__season">
-              <span className="discovery-season" role="img" aria-label={`Época por mês: ${profile.seasonSuitability.map((value, index) => `${DISCOVERY_MONTHS[index]} ${SEASONS[value].toLowerCase()}`).join(', ')}`}>
-                {profile.seasonSuitability.map((value, index) => <i className={`discovery-season__m discovery-season__m--${value}${index === month ? ' discovery-season__m--now' : ''}`} key={DISCOVERY_MONTHS[index]} title={`${DISCOVERY_MONTHS[index]}: ${SEASONS[value]}`} />)}
+              <span className="discovery-season" role="img" aria-label={t('disc.season.aria', { list: profile.seasonSuitability.map((value, index) => `${monthName(index)} ${season(value).toLowerCase()}`).join(', ') })}>
+                {profile.seasonSuitability.map((value, index) => <i className={`discovery-season__m discovery-season__m--${value}${index === month ? ' discovery-season__m--now' : ''}`} key={DISCOVERY_MONTHS[index]} title={`${monthName(index)}: ${season(value)}`} />)}
               </span>
-              <small>{SEASONS[profile.seasonSuitability[month]]} época em {DISCOVERY_MONTHS[month]}</small>
+              <small>{t('disc.season.in', { season: season(profile.seasonSuitability[month]), month: monthName(month) })}</small>
             </div>
             <ul className="discovery-reasons">{match.reasons.slice(0, 2).map(reason => <li key={reason}>{reason}</li>)}</ul>
             <p className="discovery-note">{profile.note}</p>
             <RegionCities match={match} city={city} onCity={onCity} />
             <div className="discovery-result-actions">
-              <button className="primary-button" type="button" disabled={busy} onClick={() => selectCountry(countryKey, { focus: true })}>Explorar {country.namePt}</button>
-              <button className="secondary-button" type="button" disabled={busy} onClick={showRoute}><span aria-hidden="true">✈ </span>Ver rota</button>
-              <button className="secondary-button" type="button" disabled={busy} onClick={plan}><span aria-hidden="true">＋ </span>Planejar{city ? ` ${city.name}` : ''}</button>
+              <button className="primary-button" type="button" disabled={busy} onClick={() => selectCountry(countryKey, { focus: true })}>{t('disc.explore', { name: country.namePt })}</button>
+              <button className="secondary-button" type="button" disabled={busy} onClick={showRoute}><span aria-hidden="true">✈ </span>{t('disc.viewroute')}</button>
+              <button className="secondary-button" type="button" disabled={busy} onClick={plan}><span aria-hidden="true">＋ </span>{city ? t('disc.plan.city', { name: city.name }) : t('disc.plan')}</button>
             </div>
             <p className="discovery-feedback" role="status">{feedback}</p>
           </>
@@ -201,9 +205,10 @@ async function regionCities({ country, profile }) {
 }
 
 function RegionCities({ match, city, onCity }) {
+  useT();
   const { value: cities, error } = useAsync(() => regionCities(match), [match.profile.id]);
   if (error) return null;
-  if (!cities) return <div className="discovery-cities"><small>Carregando cidades…</small></div>;
+  if (!cities) return <div className="discovery-cities"><small>{t('disc.cities.loading')}</small></div>;
   if (!cities.length) return null;
   const pick = item => {
     if (item.id === city?.id) {
@@ -216,8 +221,8 @@ function RegionCities({ match, city, onCity }) {
   };
   return (
     <div className="discovery-cities">
-      <span className="discovery-filter__label">Cidades da região</span>
-      <div className="discovery-chips" role="group" aria-label="Cidades da região">
+      <span className="discovery-filter__label">{t('disc.cities')}</span>
+      <div className="discovery-chips" role="group" aria-label={t('disc.cities')}>
         {cities.map(item => <button type="button" className="discovery-chip" key={item.id} aria-pressed={item.id === city?.id} onClick={() => pick(item)}>{item.name}</button>)}
       </div>
     </div>

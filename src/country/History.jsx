@@ -1,12 +1,14 @@
 // Aba "História": o catálogo carrega quando a aba abre (ou antes, em segundo plano).
 import { loadHistoryCatalog } from '../../js/history.loader.js';
 import { useAsync } from '../hooks/useAsync.js';
+import { useT } from '../state/i18n.js';
 
 export function History({ countryKey, country }) {
+  const t = useT();
   const { value: catalog, error } = useAsync(loadHistoryCatalog, []);
   return (
     <section className="content-section" aria-labelledby="history-title">
-      <h3 className="section-heading" id="history-title">Panorama histórico</h3>
+      <h3 className="section-heading" id="history-title">{t('history.title')}</h3>
       <div className="history-list" id="country-history" aria-busy={!catalog && !error}>
         <Content catalog={catalog} error={error} countryKey={countryKey} country={country} />
       </div>
@@ -15,8 +17,9 @@ export function History({ countryKey, country }) {
 }
 
 function Content({ catalog, error, countryKey, country }) {
-  if (error) return <p className="body-copy" role="status">Não foi possível carregar o panorama histórico. Verifique a conexão e abra a aba novamente.</p>;
-  if (!catalog) return <p className="body-copy" role="status">Carregando panorama histórico…</p>;
+  const t = useT();
+  if (error) return <p className="body-copy" role="status">{t('history.error')}</p>;
+  if (!catalog) return <p className="body-copy" role="status">{t('history.loading')}</p>;
   const history = catalog[countryKey] ?? country.history;
   if (Array.isArray(history) && history.length) {
     return history.map(item => (
@@ -29,5 +32,5 @@ function Content({ catalog, error, countryKey, country }) {
       </article>
     ));
   }
-  return <p className="body-copy">{typeof history === 'string' && history.trim() ? history : 'Panorama histórico ainda em curadoria para este país.'}</p>;
+  return <p className="body-copy">{typeof history === 'string' && history.trim() ? history : t('history.none')}</p>;
 }

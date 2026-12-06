@@ -8,9 +8,11 @@ import { announce, focusSoon } from '../../state/focus.js';
 import { Flag } from '../../components/ui.jsx';
 import { DestinationPicker } from '../DestinationPicker.jsx';
 import { countryName } from '../labels.js';
+import { t, useT } from '../../state/i18n.js';
 import { save } from '../Wizard.jsx';
 
 export function DestinationStep({ trip }) {
+  useT();
   const [changing, setChanging] = useState(false);
   const country = COUNTRIES[trip.countryKey];
 
@@ -24,7 +26,7 @@ export function DestinationStep({ trip }) {
     return (
       <>
         <DestinationPicker onPick={pick} />
-        <button className="planner-text-action" type="button" onClick={() => { setChanging(false); focusSoon('#wizard-title'); }}>Manter {countryName(trip)}</button>
+        <button className="planner-text-action" type="button" onClick={() => { setChanging(false); focusSoon('#wizard-title'); }}>{t('dest.keep', { name: countryName(trip) })}</button>
       </>
     );
   }
@@ -34,14 +36,14 @@ export function DestinationStep({ trip }) {
       <div className="planner-destination-card">
         <Flag country={country} className="planner-destination-card__flag" />
         <div className="planner-destination-card__body">
-          <span className="eyebrow">{country?.region || 'Destino'}</span>
+          <span className="eyebrow">{country?.region || t('draft.destination')}</span>
           <strong className="planner-destination-card__name">{countryName(trip)}</strong>
-          {country?.capital && <small>Capital: {country.capital}</small>}
+          {country?.capital && <small>{t('dest.capital', { name: country.capital })}</small>}
         </div>
       </div>
       <div className="planner-actions">
-        <button className="secondary-button" type="button" onClick={() => showCountryFromPlanner(trip.countryKey)}>Ver guia do país</button>
-        <button className="secondary-button" type="button" onClick={() => { setChanging(true); focusSoon('#planner-destination-search'); }}>Trocar destino</button>
+        <button className="secondary-button" type="button" onClick={() => showCountryFromPlanner(trip.countryKey)}>{t('dest.seeguide')}</button>
+        <button className="secondary-button" type="button" onClick={() => { setChanging(true); focusSoon('#planner-destination-search'); }}>{t('dest.change')}</button>
       </div>
       <CityPicker trip={trip} country={country} key={trip.countryKey} />
     </>
@@ -49,6 +51,7 @@ export function DestinationStep({ trip }) {
 }
 
 function CityPicker({ trip, country }) {
+  useT();
   const [changing, setChanging] = useState(false);
   const [query, setQuery] = useState('');
   const { value: cities, error } = useAsync(() => loadCities(country?.alpha2), [country?.alpha2]);
@@ -57,7 +60,7 @@ function CityPicker({ trip, country }) {
     setChanging(false);
     setQuery('');
     save(trip, { city: { id: city.id, name: city.name, lat: city.lat, lng: city.lng, region: city.region } });
-    announce(`Cidade escolhida: ${city.name}.`);
+    announce(t('dest.city.picked', { name: city.name }));
     focusSoon('#planner-change-city');
   };
 
@@ -67,34 +70,34 @@ function CityPicker({ trip, country }) {
       <div className="planner-city__chosen">
         <span className="planner-city__pin" aria-hidden="true" />
         <span className="planner-city__name"><strong>{trip.city.name}</strong><small>{trip.city.region || country?.namePt || ''}</small></span>
-        <button className="planner-text-action" id="planner-change-city" type="button" onClick={() => { setChanging(true); focusSoon('#planner-city-search'); }}>Trocar cidade</button>
+        <button className="planner-text-action" id="planner-change-city" type="button" onClick={() => { setChanging(true); focusSoon('#planner-city-search'); }}>{t('dest.city.change')}</button>
       </div>
     );
-  } else if (error) body = <p className="planner-hint">Não foi possível carregar as cidades agora. Você pode seguir sem escolher.</p>;
-  else if (!cities) body = <p className="planner-hint">Carregando cidades…</p>;
-  else if (!cities.length) body = <p className="planner-hint">Ainda não há cidades para este destino.</p>;
+  } else if (error) body = <p className="planner-hint">{t('dest.city.fail')}</p>;
+  else if (!cities) body = <p className="planner-hint">{t('disc.cities.loading')}</p>;
+  else if (!cities.length) body = <p className="planner-hint">{t('dest.city.none')}</p>;
   else {
     const searching = query.trim().length >= 2;
     const list = searching ? searchCities(cities, query, 10) : topCities(cities, 8);
     body = (
       <>
-        <p className="planner-hint" id="planner-city-hint">Opcional. A cidade define o aeroporto de chegada na estimativa de voo.</p>
-        <label className="sr-only" htmlFor="planner-city-search">Buscar cidade</label>
-        <input className="form-field__control" id="planner-city-search" type="search" placeholder="Buscar cidade…" autoComplete="off" spellCheck={false} aria-describedby="planner-city-hint" value={query} onChange={event => setQuery(event.target.value)}
+        <p className="planner-hint" id="planner-city-hint">{t('dest.city.hint')}</p>
+        <label className="sr-only" htmlFor="planner-city-search">{t('dest.city.search')}</label>
+        <input className="form-field__control" id="planner-city-search" type="search" placeholder={t('dest.city.search.ph')} autoComplete="off" spellCheck={false} aria-describedby="planner-city-hint" value={query} onChange={event => setQuery(event.target.value)}
           onKeyDown={event => { if (event.key === 'Enter' && searching && list[0]) { event.preventDefault(); choose(list[0]); } }} />
-        <p className="sr-only" role="status">{searching ? `${list.length} ${list.length === 1 ? 'cidade encontrada' : 'cidades encontradas'}.` : ''}</p>
-        <div className="choice-grid choice-grid--2" id="planner-city-results" role="group" aria-label="Cidades">
+        <p className="sr-only" role="status">{searching ? t(list.length === 1 ? 'dest.city.found.one' : 'dest.city.found.many', { n: list.length }) : ''}</p>
+        <div className="choice-grid choice-grid--2" id="planner-city-results" role="group" aria-label={t('dest.city.group')}>
           {list.map(city => (
             <button className="choice" type="button" key={city.id} onClick={() => choose(city)}>
               <span className="choice__title">{city.name}</span>
-              <span className="choice__hint">{[city.rank === 0 ? 'Capital' : null, city.region].filter(Boolean).join(' · ')}</span>
+              <span className="choice__hint">{[city.rank === 0 ? t('dest.city.capital') : null, city.region].filter(Boolean).join(' · ')}</span>
             </button>
           ))}
-          {!list.length && <p className="planner-hint">Nenhuma cidade encontrada.</p>}
+          {!list.length && <p className="planner-hint">{t('dest.city.nomatch')}</p>}
         </div>
-        {trip.city && <button className="planner-text-action" type="button" onClick={() => { setChanging(false); focusSoon('#planner-change-city'); }}>Manter a cidade atual</button>}
+        {trip.city && <button className="planner-text-action" type="button" onClick={() => { setChanging(false); focusSoon('#planner-change-city'); }}>{t('dest.city.keep')}</button>}
       </>
     );
   }
-  return <div className="planner-question planner-city"><h4 className="planner-question__title">Qual cidade em {country?.namePt || 'destino'}?</h4>{body}</div>;
+  return <div className="planner-question planner-city"><h4 className="planner-question__title">{t('dest.city.q', { name: country?.namePt || t('dest.city.q.default') })}</h4>{body}</div>;
 }

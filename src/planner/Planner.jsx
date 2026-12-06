@@ -2,18 +2,17 @@
 // de sete etapas. As viagens ficam no navegador (trip.store); nada sai do aparelho.
 import { useEffect, useRef, useState } from 'react';
 import { COUNTRIES } from '../../js/countries.dataset.js';
-import { PLANNER_STEPS, TRAVEL_STYLES, tripProgress, tripStatus, updateTrip } from '../../js/planner/trip.model.js';
+import { PLANNER_STEPS, tripProgress, tripStatus, updateTrip } from '../../js/planner/trip.model.js';
 import { app, useApp, useExternal } from '../state/store.js';
 import { tripStore } from '../state/services.js';
 import { importSharedTrip, newTrip } from '../state/actions.js';
 import { announce, focusSoon } from '../state/focus.js';
 import { Flag } from '../components/ui.jsx';
 import { Wizard, Stepper } from './Wizard.jsx';
-import { useT } from '../state/i18n.js';
+import { t, useT } from '../state/i18n.js';
 import { DestinationPicker } from './DestinationPicker.jsx';
-import { people, tripName, whenLabel } from './labels.js';
+import { opt, people, tripName, whenLabel } from './labels.js';
 
-const STATUS = { ongoing: 'Em andamento', completed: 'Concluída' };
 const UNDO_MS = 8000;
 
 export const setView = (view, draft = null) => app.set({ planner: { view, draft } });
@@ -27,6 +26,7 @@ export function openTrip(id, step = null) {
 }
 
 export default function Planner() {
+  useT();
   const { view, draft } = useApp(state => state.planner);
   const trips = useExternal(tripStore, () => tripStore.trips);
   const trip = useExternal(tripStore, () => tripStore.active());
@@ -58,7 +58,7 @@ export default function Planner() {
     clearTimeout(undoTimer.current);
     setUndo(null);
     if (restored) {
-      announce(`Viagem para ${tripName(restored)} recuperada.`);
+      announce(t('trip.restored', { name: tripName(restored) }));
       focusSoon(`[data-planner-menu="${CSS.escape(restored.id)}"]`);
     }
   };
@@ -78,8 +78,8 @@ export default function Planner() {
       <div role="status" aria-live="polite">
         {undo && (
           <div className="planner-toast">
-            <span>Viagem para {undo.label} excluída.</span>
-            <button className="planner-text-action" type="button" data-planner-undo onClick={restore}>Desfazer</button>
+            <span>{t('trip.deleted', { name: undo.label })}</span>
+            <button className="planner-text-action" type="button" data-planner-undo onClick={restore}>{t('trip.undo')}</button>
           </div>
         )}
       </div>
@@ -93,10 +93,11 @@ const startNew = () => {
 };
 
 export function SavedNote() {
-  const privacy = <a href="privacidade.html" target="_blank" rel="noopener">Privacidade<span className="sr-only"> (abre em nova aba)</span></a>;
+  useT();
+  const privacy = <a href="privacidade.html" target="_blank" rel="noopener">{t('trip.privacy')}<span className="sr-only">{t('ui.newtab')}</span></a>;
   return tripStore.persistent
-    ? <p className="planner-saved">Salvo neste navegador. Limpar os dados do navegador apaga as viagens. {privacy}</p>
-    : <p className="planner-saved planner-saved--warning" role="status">Este navegador não permite salvar. As viagens ficam disponíveis só até fechar a página. {privacy}</p>;
+    ? <p className="planner-saved">{t('trip.savednote')} {privacy}</p>
+    : <p className="planner-saved planner-saved--warning" role="status">{t('trip.nosave')} {privacy}</p>;
 }
 
 // ---------- Primeira vez ----------
@@ -105,12 +106,12 @@ function Welcome() {
   const t = useT();
   return (
     <div className="planner-welcome">
-      <h3 className="planner-welcome__title">Planeje sua próxima viagem</h3>
-      <p className="planner-welcome__lead">Sete etapas rápidas, só tocando nas opções. A estimativa de custo acompanha cada escolha. Tudo fica salvo neste navegador.</p>
+      <h3 className="planner-welcome__title">{t('welcome.title')}</h3>
+      <p className="planner-welcome__lead">{t('welcome.lead')}</p>
       <ol className="planner-welcome__steps">
         {PLANNER_STEPS.map((step, index) => <li key={step.id}><span aria-hidden="true">{index + 1}</span><div><strong>{t(`step.${step.id}.label`)}</strong></div></li>)}
       </ol>
-      <button className="primary-button planner-welcome__cta" type="button" onClick={startNew}>Começar a planejar</button>
+      <button className="primary-button planner-welcome__cta" type="button" onClick={startNew}>{t('welcome.cta')}</button>
     </div>
   );
 }
@@ -118,6 +119,7 @@ function Welcome() {
 // ---------- Lista de viagens ----------
 
 function Home({ trips, onDelete }) {
+  useT();
   const [status, setStatus] = useState('');
 
   const exportBackup = () => {
@@ -129,7 +131,7 @@ function Home({ trips, onDelete }) {
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    setStatus('Backup baixado. Guarde o arquivo; para recuperar, use "Importar backup" em qualquer navegador.');
+    setStatus(t('home.backup.done'));
   };
 
   const importBackup = () => {
@@ -142,9 +144,9 @@ function Home({ trips, onDelete }) {
       try {
         if (file.size > 2_000_000) throw new Error('grande demais');
         const count = tripStore.importData(JSON.parse(await file.text()));
-        setStatus(count ? `${count} ${count === 1 ? 'viagem importada' : 'viagens importadas'}.` : 'Nenhuma viagem nova nesse arquivo.');
+        setStatus(count ? t(count === 1 ? 'home.import.one' : 'home.import.many', { n: count }) : t('home.import.none'));
       } catch {
-        setStatus('Não foi possível ler esse arquivo. Use um backup baixado pelo Vacationing.');
+        setStatus(t('home.import.fail'));
       }
     });
     input.click();
@@ -153,13 +155,13 @@ function Home({ trips, onDelete }) {
   return (
     <div className="planner-home">
       <div className="planner-home__head">
-        <h3 className="planner-home__title">Suas viagens</h3>
-        <button className="primary-button" type="button" data-planner-action="new" onClick={startNew}><span aria-hidden="true">＋ </span>Nova viagem</button>
+        <h3 className="planner-home__title">{t('home.title')}</h3>
+        <button className="primary-button" type="button" data-planner-action="new" onClick={startNew}><span aria-hidden="true">＋ </span>{t('home.new')}</button>
       </div>
       <ul className="planner-trip-list">{trips.map(trip => <TripItem trip={trip} key={trip.id} onDelete={onDelete} />)}</ul>
       <div className="planner-backup">
-        <button className="planner-text-action" type="button" onClick={exportBackup}>Baixar backup das viagens</button>
-        <button className="planner-text-action" type="button" onClick={importBackup}>Importar backup</button>
+        <button className="planner-text-action" type="button" onClick={exportBackup}>{t('home.export')}</button>
+        <button className="planner-text-action" type="button" onClick={importBackup}>{t('home.import')}</button>
       </div>
       <p className="planner-hint" role="status" aria-live="polite">{status}</p>
       <SavedNote />
@@ -171,7 +173,8 @@ function TripItem({ trip, onDelete }) {
   const t = useT();
   const country = COUNTRIES[trip.countryKey];
   const progress = tripProgress(trip);
-  const status = STATUS[tripStatus(trip)];
+  const statusId = tripStatus(trip);
+  const status = statusId ? t(`trip.status.${statusId}`) : null;
   return (
     <li className="planner-trip-item">
       <button className="planner-trip-card" type="button" data-planner-open={trip.id} onClick={() => openTrip(trip.id)}>
@@ -182,8 +185,8 @@ function TripItem({ trip, onDelete }) {
           <span className="planner-progress" aria-hidden="true"><span style={{ width: `${(progress.completed / progress.total * 100).toFixed(0)}%` }} /></span>
         </span>
         <span className="planner-trip-card__side">
-          <strong>{trip.style ? TRAVEL_STYLES[trip.style] : '—'}</strong>
-          <small>{progress.next ? t('planner.nextStep', { n: progress.next, label: t(`step.${PLANNER_STEPS[progress.next - 1].id}.label`) }) : 'Pronta ✓'}</small>
+          <strong>{trip.style ? opt('style', trip.style) : '—'}</strong>
+          <small>{progress.next ? t('planner.nextStep', { n: progress.next, label: t(`step.${PLANNER_STEPS[progress.next - 1].id}.label`) }) : t('trip.ready')}</small>
         </span>
       </button>
       <TripMenu trip={trip} onDelete={onDelete} />
@@ -193,6 +196,7 @@ function TripItem({ trip, onDelete }) {
 
 // Menu ⋯ (padrão ARIA "menu button"): setas percorrem, Esc fecha e volta ao botão.
 function TripMenu({ trip, onDelete }) {
+  useT();
   const [open, setOpen] = useState(false);
   const root = useRef(null);
   const toggle = useRef(null);
@@ -229,19 +233,19 @@ function TripMenu({ trip, onDelete }) {
     setOpen(false);
     const copy = tripStore.duplicate(trip.id);
     if (!copy) return;
-    announce(`Viagem para ${tripName(trip)} duplicada.`);
+    announce(t('menu.duplicated', { name: tripName(trip) }));
     focusSoon(`[data-planner-menu="${CSS.escape(copy.id)}"]`);
   };
 
-  const label = `Opções da viagem para ${tripName(trip)}`;
+  const label = t('menu.aria', { name: tripName(trip) });
   return (
     <div className="planner-trip-menu" ref={root} onKeyDown={onKeyDown}>
       <button className="icon-button planner-trip-menu__toggle" type="button" ref={toggle} data-planner-menu={trip.id} aria-haspopup="menu" aria-expanded={open} aria-label={label} onClick={() => setOpen(!open)}>⋯</button>
       {open && (
         <div className="planner-trip-menu__list" role="menu" aria-label={label}>
-          <button type="button" role="menuitem" tabIndex={-1} onClick={() => openTrip(trip.id, 1)}>Editar</button>
-          <button type="button" role="menuitem" tabIndex={-1} onClick={duplicate}>Duplicar</button>
-          <button type="button" role="menuitem" tabIndex={-1} className="planner-trip-menu__danger" onClick={() => { close(); onDelete(trip.id); }}>Excluir</button>
+          <button type="button" role="menuitem" tabIndex={-1} onClick={() => openTrip(trip.id, 1)}>{t('menu.edit')}</button>
+          <button type="button" role="menuitem" tabIndex={-1} onClick={duplicate}>{t('menu.duplicate')}</button>
+          <button type="button" role="menuitem" tabIndex={-1} className="planner-trip-menu__danger" onClick={() => { close(); onDelete(trip.id); }}>{t('menu.delete')}</button>
         </div>
       )}
     </div>
@@ -251,7 +255,8 @@ function TripMenu({ trip, onDelete }) {
 // ---------- Viagem nova ----------
 
 function BackToTrips() {
-  return <button className="planner-back" type="button" data-planner-action="home" onClick={() => { setView('home'); focusSoon('[data-planner-action="new"]'); }}>← Suas viagens</button>;
+  useT();
+  return <button className="planner-back" type="button" data-planner-action="home" onClick={() => { setView('home'); focusSoon('[data-planner-action="new"]'); }}>{t('trip.back')}</button>;
 }
 
 function NewTrip({ hasTrips }) {
@@ -280,13 +285,14 @@ function NewTrip({ hasTrips }) {
 // "Planejar viagem" vindo do país, de uma cidade ou do Descobrir: mostra o
 // destino e só cria a viagem quando a pessoa confirma.
 function Draft({ draft, trips }) {
+  useT();
   const { countryKey, city, profileId, budgetBRL, shared = null } = draft;
   const country = COUNTRIES[countryKey];
   const existing = trips.filter(trip => trip.countryKey === countryKey);
   const create = () => {
     // País e cidade escolhidos: começa nas datas. Só o país: começa na cidade.
     if (shared) {
-      if (!importSharedTrip(shared)) return announce('Não foi possível adicionar: o limite de viagens foi atingido.');
+      if (!importSharedTrip(shared)) return announce(t('draft.limit'));
     } else tripStore.save(newTrip(countryKey, { city, profileId, budgetBRL, step: city ? 2 : 1 }));
     setView('trip');
     return focusSoon('#wizard-title');
@@ -295,28 +301,28 @@ function Draft({ draft, trips }) {
     <div className="wizard planner-draft">
       {trips.length > 0 && <BackToTrips />}
       <section className="wizard__step" aria-labelledby="wizard-title">
-        <span className="eyebrow">{shared ? 'Viagem recebida por link' : 'Nova viagem'}</span>
-        <h3 className="wizard__title" id="wizard-title" tabIndex={-1}>{shared ? 'Adicionar a viagem' : 'Planejar uma viagem'} para {city?.name || country.namePt}?</h3>
-        <p className="wizard__lead">{shared ? 'Alguém compartilhou este roteiro com você. Ele' : 'A viagem'} só é {shared ? 'salvo neste navegador' : 'criada'} quando você confirmar. Depois dá para trocar destino, cidade e datas.</p>
+        <span className="eyebrow">{t(shared ? 'draft.eyebrow.shared' : 'draft.eyebrow.new')}</span>
+        <h3 className="wizard__title" id="wizard-title" tabIndex={-1}>{t(shared ? 'draft.title.shared' : 'draft.title.new', { place: city?.name || country.namePt })}</h3>
+        <p className="wizard__lead">{t(shared ? 'draft.lead.shared' : 'draft.lead.new')}</p>
         <div className="planner-destination-card">
           <Flag country={country} className="planner-destination-card__flag" />
           <div className="planner-destination-card__body">
-            <span className="eyebrow">{country.region || 'Destino'}</span>
+            <span className="eyebrow">{country.region || t('draft.destination')}</span>
             <strong className="planner-destination-card__name">{country.namePt}</strong>
-            {city && <small>Cidade: {[city.name, city.region].filter(Boolean).join(' · ')}</small>}
+            {city && <small>{t('draft.city', { name: [city.name, city.region].filter(Boolean).join(' · ') })}</small>}
           </div>
         </div>
         {existing.length > 0 && (
           <div className="planner-card planner-card--quiet">
-            <strong className="planner-card__title">Você já tem {existing.length === 1 ? 'uma viagem' : `${existing.length} viagens`} para {country.namePt}</strong>
+            <strong className="planner-card__title">{existing.length === 1 ? t('draft.existing.one', { name: country.namePt }) : t('draft.existing.many', { n: existing.length, name: country.namePt })}</strong>
             <ul className="planner-draft__existing">
-              {existing.map(trip => <li key={trip.id}><button className="planner-text-action" type="button" onClick={() => openTrip(trip.id)}>Abrir {tripName(trip)} · {whenLabel(trip)}</button></li>)}
+              {existing.map(trip => <li key={trip.id}><button className="planner-text-action" type="button" onClick={() => openTrip(trip.id)}>{t('draft.open', { name: tripName(trip), when: whenLabel(trip) })}</button></li>)}
             </ul>
           </div>
         )}
         <div className="planner-actions">
-          <button className="primary-button" type="button" data-planner-action="draft-create" onClick={create}>{shared ? 'Adicionar às minhas viagens' : existing.length ? 'Criar outra viagem' : 'Criar viagem'}</button>
-          <button className="secondary-button" type="button" onClick={startNew}>Escolher outro destino</button>
+          <button className="primary-button" type="button" data-planner-action="draft-create" onClick={create}>{t(shared ? 'draft.add' : existing.length ? 'draft.createother' : 'draft.create')}</button>
+          <button className="secondary-button" type="button" onClick={startNew}>{t('draft.other')}</button>
         </div>
       </section>
     </div>
@@ -327,6 +333,7 @@ function Draft({ draft, trips }) {
 
 // Foco preso entre os dois botões; Esc e o fundo cancelam.
 function DeleteDialog({ trip, onCancel, onConfirm }) {
+  useT();
   const cancel = useRef(null);
   const opener = useRef(document.activeElement);
   useEffect(() => { cancel.current?.focus(); }, []);
@@ -349,11 +356,11 @@ function DeleteDialog({ trip, onCancel, onConfirm }) {
   return (
     <div className="planner-dialog" onKeyDown={onKeyDown} onClick={event => { if (event.target === event.currentTarget) dismiss(); }}>
       <div className="planner-dialog__box" role="alertdialog" aria-modal="true" aria-labelledby="planner-dialog-title" aria-describedby="planner-dialog-text">
-        <h3 className="planner-dialog__title" id="planner-dialog-title">Excluir a viagem para {tripName(trip)}?</h3>
-        <p className="planner-dialog__text" id="planner-dialog-text">A viagem e o planejamento dela, inclusive o checklist, saem deste navegador. As outras viagens não mudam.</p>
+        <h3 className="planner-dialog__title" id="planner-dialog-title">{t('delete.title', { name: tripName(trip) })}</h3>
+        <p className="planner-dialog__text" id="planner-dialog-text">{t('delete.text')}</p>
         <div className="planner-dialog__actions">
-          <button className="secondary-button" type="button" ref={cancel} onClick={dismiss}>Cancelar</button>
-          <button className="secondary-button planner-delete__confirm" type="button" onClick={onConfirm}>Excluir viagem</button>
+          <button className="secondary-button" type="button" ref={cancel} onClick={dismiss}>{t('delete.cancel')}</button>
+          <button className="secondary-button planner-delete__confirm" type="button" onClick={onConfirm}>{t('delete.confirm')}</button>
         </div>
       </div>
     </div>

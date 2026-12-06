@@ -2,6 +2,7 @@
 // setas percorrem as opções, Enter escolhe e Esc fecha. O leitor de tela ouve a
 // opção ativa (aria-activedescendant) e quantas há.
 import { useEffect, useId, useRef, useState } from 'react';
+import { useT } from '../state/i18n.js';
 
 /**
  * @param {object} props
@@ -14,6 +15,7 @@ import { useEffect, useId, useRef, useState } from 'react';
  * @param {string} [props.emptyText]  Mostrado quando a busca não achou nada.
  */
 export function Combobox({ id, query, onQuery, options, onPick, renderOption, listLabel, emptyText = '', inputClassName, listClassName, openClassName = '', optionClassName, onEscape, inputProps = {}, children }) {
+  const t = useT();
   const listId = useId();
   const [active, setActive] = useState(-1);
   const [dismissed, setDismissed] = useState(false);
@@ -56,7 +58,7 @@ export function Combobox({ id, query, onQuery, options, onPick, renderOption, li
   };
 
   const status = query.trim().length < 2 ? '' : options.length
-    ? `${options.length} ${options.length === 1 ? 'resultado' : 'resultados'}. Use as setas para escolher.`
+    ? t(options.length === 1 ? 'combobox.one' : 'combobox.many', { n: options.length })
     : emptyText;
 
   return (

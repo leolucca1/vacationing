@@ -6,10 +6,12 @@ import { savedStore, tripStore } from '../state/services.js';
 import { openDiscovery } from '../state/actions.js';
 import { Combobox } from '../components/Combobox.jsx';
 import { Flag } from '../components/ui.jsx';
+import { t, useT } from '../state/i18n.js';
 
 const POPULAR = ['Portugal', 'Argentina', 'Chile', 'France', 'Italy', 'Spain', 'United States', 'Japan', 'Mexico', 'Uruguay', 'Peru', 'United Kingdom'];
 
 export function DestinationPicker({ onPick }) {
+  useT();
   const [query, setQuery] = useState('');
   const saved = useExternal(savedStore, () => savedStore.items);
   const taken = new Set(tripStore.trips.map(trip => trip.countryKey));
@@ -21,28 +23,28 @@ export function DestinationPicker({ onPick }) {
   return (
     <>
       <div className="planner-picker">
-        <label className="sr-only" htmlFor="planner-destination-search">Buscar país</label>
+        <label className="sr-only" htmlFor="planner-destination-search">{t('picker.search')}</label>
         <Combobox
           id="planner-destination-search"
           query={query}
           onQuery={setQuery}
           options={matches}
           onPick={({ key }) => onPick(key)}
-          listLabel="Países encontrados"
-          emptyText="Nenhum país encontrado."
+          listLabel={t('picker.found')}
+          emptyText={t('picker.none')}
           inputClassName="form-field__control planner-picker__input"
           listClassName="planner-picker__results"
           optionClassName="planner-picker__option"
-          inputProps={{ placeholder: 'Buscar país…' }}
+          inputProps={{ placeholder: t('picker.ph') }}
           renderOption={({ key }) => <><Flag country={COUNTRIES[key]} className="planner-picker__flag" /><span>{COUNTRIES[key].namePt}</span><small>{COUNTRIES[key].region || ''}</small></>}
         />
-        {query.trim().length >= 2 && !matches.length && <p className="planner-picker__empty" aria-hidden="true">Nenhum país encontrado.</p>}
+        {query.trim().length >= 2 && !matches.length && <p className="planner-picker__empty" aria-hidden="true">{t('picker.none')}</p>}
       </div>
-      {ideas.length > 0 && <Ideas title="Dos seus salvos" keys={ideas} onPick={onPick} />}
-      <Ideas title="Destinos populares" keys={popular} onPick={onPick} />
+      {ideas.length > 0 && <Ideas title={t('picker.saved')} keys={ideas} onPick={onPick} />}
+      <Ideas title={t('picker.popular')} keys={popular} onPick={onPick} />
       <div className="planner-card planner-card--quiet planner-row">
-        <div className="planner-row__grow"><strong className="planner-card__title">Ainda não sabe para onde?</strong><p className="planner-hint">Diga o que você quer e receba sugestões.</p></div>
-        <button className="secondary-button" type="button" onClick={openDiscovery}>Descobrir destino</button>
+        <div className="planner-row__grow"><strong className="planner-card__title">{t('picker.unsure')}</strong><p className="planner-hint">{t('picker.unsure.hint')}</p></div>
+        <button className="secondary-button" type="button" onClick={openDiscovery}>{t('picker.discover')}</button>
       </div>
     </>
   );

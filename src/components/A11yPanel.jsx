@@ -99,7 +99,7 @@ function Content() {
                   </select>
                   <button className="secondary-button" type="button" onClick={() => speak('Olá! Eu leio para você os guias de viagem do Vacationing.')}>{t('a11y.test')}<span className="sr-only">{t('a11y.testSr')}</span></button>
                 </div>
-                <p className="a11y-panel__note">As vozes vêm do seu aparelho. As mais naturais: no Edge, as "Natural" (como Francisca); no iPhone, baixe a "Luciana (Aprimorada)" em Ajustes › Acessibilidade › Conteúdo Falado › Vozes.</p>
+                <p className="a11y-panel__note">{t('a11y.voicenote')}</p>
               </>
             )}
           </>

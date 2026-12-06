@@ -9,10 +9,12 @@ import { globe, matchGlobeCity, savedStore } from '../state/services.js';
 import { planPlace, resetToGlobe, showPlaceOnGlobe } from '../state/actions.js';
 import { announce, focusSoon } from '../state/focus.js';
 import { ExternalLink, SaveButton, Summary, SummaryImage } from '../components/ui.jsx';
+import { locale } from '../planner/labels.js';
 import { useAsync, useSummaries } from '../hooks/useAsync.js';
+import { t, useT } from '../state/i18n.js';
 
 const STATE_DISTANCE = 2;
-const coordinate = (value, positive, negative) => `${Math.abs(value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}° ${value >= 0 ? positive : negative}`;
+const coordinate = (value, positive, negative) => `${Math.abs(value).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}° ${value >= 0 ? positive : negative}`;
 
 function go(region, focus = '.geo-nav__title') {
   app.set({ region });
@@ -20,6 +22,7 @@ function go(region, focus = '.geo-nav__title') {
 }
 
 export function Regions({ countryKey, country }) {
+  useT();
   const root = useRef(null);
   const region = useApp(state => state.region);
   const { value: geo } = useAsync(() => loadGeo(country.alpha2).catch(() => null), [country.alpha2]);
@@ -54,7 +57,7 @@ export function Regions({ countryKey, country }) {
   const view = { geo, country, summaries, toCountry, toDivision, toPlace };
 
   return (
-    <section className="content-section geo-nav" id="country-regions" aria-label="Estados e cidades" ref={root}>
+    <section className="content-section geo-nav" id="country-regions" aria-label={t('geo.aria')} ref={root}>
       {place && division ? <PlaceView {...view} place={place} division={division} countryKey={countryKey} key={place.id} />
         : division ? <DivisionView {...view} division={division} />
           : <CountryView {...view} />}
@@ -63,6 +66,7 @@ export function Regions({ countryKey, country }) {
 }
 
 function CountryView({ geo, toDivision }) {
+  useT();
   const groups = new Map();
   for (const division of geo.divisions) {
     const key = division.region || '';
@@ -71,7 +75,7 @@ function CountryView({ geo, toDivision }) {
   const states = geo.divisions.every(division => division.type === 'state' || division.type === 'district');
   return (
     <>
-      <h3 className="section-heading">{states ? 'Estados' : 'Regiões'}</h3>
+      <h3 className="section-heading">{t(states ? 'geo.states' : 'geo.regions')}</h3>
       <div className="geo-nav__groups">
         {[...groups.keys()].sort((a, b) => a.localeCompare(b, 'pt-BR')).map(name => (
           <div className="geo-nav__group" key={name} role="group" aria-label={name || undefined}>
@@ -89,10 +93,11 @@ function CountryView({ geo, toDivision }) {
 }
 
 function Breadcrumb({ parts }) {
+  useT();
   return (
-    <nav className="geo-nav__breadcrumb" aria-label="Você está em">
+    <nav className="geo-nav__breadcrumb" aria-label={t('geo.here')}>
       <ol>
-        <li><button type="button" className="geo-nav__crumb" onClick={resetToGlobe}>Mundo</button></li>
+        <li><button type="button" className="geo-nav__crumb" onClick={resetToGlobe}>{t('geo.world')}</button></li>
         {parts.map(([label, onClick]) => (
           <li key={label}>{onClick ? <button type="button" className="geo-nav__crumb" onClick={onClick}>{label}</button> : <span aria-current="page">{label}</span>}</li>
         ))}
@@ -104,10 +109,11 @@ function Breadcrumb({ parts }) {
 const Back = ({ label, onClick }) => <button type="button" className="geo-nav__back" onClick={onClick}>← {label}</button>;
 
 function Sources({ geo }) {
+  useT();
   return (
     <p className="geo-nav__source">
-      Fonte: {geo.sources.map((source, index) => (
-        <span key={source.url}>{index > 0 && ' e '}<ExternalLink href={source.url}>{source.name.split(' — ')[0]}</ExternalLink>{source.license?.startsWith('CC') && ` (${source.license})`}</span>
+      {t('geo.source')}: {geo.sources.map((source, index) => (
+        <span key={source.url}>{index > 0 && t('geo.and')}<ExternalLink href={source.url}>{source.name.split(' — ')[0]}</ExternalLink>{source.license?.startsWith('CC') && ` (${source.license})`}</span>
       ))}.
     </p>
   );
@@ -122,6 +128,7 @@ function Facts({ items }) {
 }
 
 function DivisionView({ geo, country, division, summaries, toCountry, toPlace }) {
+  useT();
   const about = summaries ? summaryFor('divisions', division.id) : null;
   const capital = geo.capitalPlace(division.id);
   const places = geo.places(division.id);
@@ -133,16 +140,16 @@ function DivisionView({ geo, country, division, summaries, toCountry, toPlace })
       <h3 className="geo-nav__title" tabIndex={-1}>{division.name}</h3>
       <SummaryImage entry={about} alt={division.name} />
       <Summary entry={about} className="geo-nav__about" />
-      <Facts items={[['Capital', division.capital.name], ['Região', division.region || '—']]} />
+      <Facts items={[[t('ov.capital'), division.capital.name], [t('geo.region'), division.region || '—']]} />
       {ordered.length > 0 && (
         <>
-          <h4 className="section-heading">Cidades</h4>
+          <h4 className="section-heading">{t('geo.cities')}</h4>
           <ul className="geo-nav__list">
             {ordered.map(place => (
-              <li key={place.id}><button type="button" className="geo-nav__place" onClick={() => toPlace(place.id)}><span>{place.name}</span>{place === capital && <small>Capital</small>}</button></li>
+              <li key={place.id}><button type="button" className="geo-nav__place" onClick={() => toPlace(place.id)}><span>{place.name}</span>{place === capital && <small>{t('ov.capital')}</small>}</button></li>
             ))}
           </ul>
-          {ordered.length === 1 && <p className="geo-nav__note">Por enquanto, só a capital deste estado.</p>}
+          {ordered.length === 1 && <p className="geo-nav__note">{t('geo.onlycapital')}</p>}
         </>
       )}
       <Sources geo={geo} />
@@ -170,12 +177,13 @@ function usePlaceSaved({ country, countryKey, place, division }) {
         ...(Number.isInteger(geonameId) ? { geonameId } : {})
       });
     }
-    announce(existing ? `${place.name} removida dos salvos.` : `${place.name} salva.`);
+    announce(t(existing ? 'geo.place.removed' : 'geo.place.saved', { name: place.name }));
   };
   return [existing !== null, toggle];
 }
 
 function PlaceView({ geo, country, countryKey, place, division, summaries, toCountry, toDivision }) {
+  useT();
   const about = summaries ? summaryFor('places', place.id) : null;
   const [saved, toggle] = usePlaceSaved({ country, countryKey, place, division });
   const isCapital = geo.capitalPlace(division.id) === place;
@@ -189,12 +197,12 @@ function PlaceView({ geo, country, countryKey, place, division, summaries, toCou
       </div>
       <SummaryImage entry={about} alt={`${place.name}, ${division.name}`} />
       <Summary entry={about} className="geo-nav__about" />
-      <Facts items={[[isCapital ? 'Capital do estado' : 'Estado', division.name], ['Coordenadas', `${coordinate(place.lat, 'N', 'S')}, ${coordinate(place.lng, 'L', 'O')}`]]} />
+      <Facts items={[[t(isCapital ? 'geo.statecapital' : 'geo.state'), division.name], [t('city.fact.coords'), `${coordinate(place.lat, 'N', 'S')}, ${coordinate(place.lng, t('city.east'), t('city.west'))}`]]} />
       <div className="geo-nav__actions">
-        <button type="button" className="secondary-button geo-nav__fly" onClick={() => showPlaceOnGlobe(place)}>Ver no globo</button>
-        <button type="button" className="primary-button" onClick={() => planPlace(place)}>Planejar viagem para {place.name}</button>
+        <button type="button" className="secondary-button geo-nav__fly" onClick={() => showPlaceOnGlobe(place)}>{t('geo.viewglobe')}</button>
+        <button type="button" className="primary-button" onClick={() => planPlace(place)}>{t('city.plan', { name: place.name })}</button>
       </div>
-      {!about && <p className="geo-nav__note">Ainda não há resumo de {place.name}.</p>}
+      {!about && <p className="geo-nav__note">{t('geo.nosummary', { name: place.name })}</p>}
       <Sources geo={geo} />
     </>
   );

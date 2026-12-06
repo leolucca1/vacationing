@@ -3,17 +3,20 @@ import { useEffect, useState } from 'react';
 import { COUNTRIES } from '../../../js/countries.dataset.js';
 import { MAX_TRAVELERS, ORIGIN_AIRPORTS, TRIP_DURATIONS, tripDays, tripMonth } from '../../../js/planner/trip.model.js';
 import { announce } from '../../state/focus.js';
-import { MONTH_NAMES, MONTH_SHORT, people } from '../labels.js';
+import { monthName, monthShort, opt, people } from '../labels.js';
+import { t, useT } from '../../state/i18n.js';
 import { Choices, Question, save } from '../Wizard.jsx';
 
 // Dias contam ida e volta; noites de hospedagem são um a menos.
-const stayLength = days => `${days} ${days === 1 ? 'dia' : 'dias'} · ${days - 1} ${days - 1 === 1 ? 'noite' : 'noites'}`;
+const nights = n => t(n === 1 ? 'stay.night.one' : 'stay.night.many', { n });
+const stayLength = days => t('stay.length', { days: t(days === 1 ? 'stay.day.one' : 'stay.day.many', { n: days }), nights: nights(days - 1) });
 // "5 dias" já diz os dias: a dica mostra só as noites.
-const DURATION_HINTS = Object.fromEntries(TRIP_DURATIONS.map(item => [item.days, /dias/.test(item.label) ? `${item.days - 1} noites` : stayLength(item.days)]));
+const durationHints = () => Object.fromEntries(TRIP_DURATIONS.map(item => [item.days, /dias/.test(item.label) ? nights(item.days - 1) : stayLength(item.days)]));
 const SEASON_CLASS = { 2: 'great', 1: 'good', 0: 'low' };
 const isListed = code => ORIGIN_AIRPORTS.some(([value]) => value === code);
 
 export function DatesStep({ trip }) {
+  useT();
   const country = COUNTRIES[trip.countryKey];
   const [exactOpen, setExactOpen] = useState(false);
   const exact = exactOpen || Boolean(trip.startDate);
@@ -31,47 +34,49 @@ export function DatesStep({ trip }) {
 
   return (
     <>
-      <Question title="Em que mês?" note={country?.bestTime}><Months trip={trip} country={country} /></Question>
-      <Question title="Por quanto tempo?">
-        <Choices trip={trip} field="duration" label="Duração da viagem" columns={4} options={TRIP_DURATIONS.map(item => [item.days, item.label])} hints={DURATION_HINTS} selected={trip.startDate ? null : trip.duration} onPick={pickDuration} />
+      <Question title={t('dates.month.q')} note={country?.bestTime}><Months trip={trip} country={country} /></Question>
+      <Question title={t('dates.duration.q')}>
+        <Choices trip={trip} field="duration" label={t('dates.duration.label')} columns={4} options={TRIP_DURATIONS.map(item => [item.days, opt('duration', item.days)])} hints={durationHints()} selected={trip.startDate ? null : trip.duration} onPick={pickDuration} />
       </Question>
       <div className="planner-exact">
-        <button className="planner-text-action" type="button" aria-expanded={exact} aria-controls="planner-exact-dates" onClick={toggleExact}>{exact ? 'Usar só mês e duração' : 'Tenho datas exatas'}</button>
+        <button className="planner-text-action" type="button" aria-expanded={exact} aria-controls="planner-exact-dates" onClick={toggleExact}>{t(exact ? 'dates.exact.off' : 'dates.exact.on')}</button>
         <div className="form-grid" id="planner-exact-dates" hidden={!exact}>
-          <DateField id="planner-start" label="Ida" value={trip.startDate} onSave={startDate => save(trip, { startDate })} />
-          <DateField id="planner-end" label="Volta" value={trip.endDate} min={trip.startDate} onSave={endDate => save(trip, { endDate })} />
+          <DateField id="planner-start" label={t('dates.start')} value={trip.startDate} onSave={startDate => save(trip, { startDate })} />
+          <DateField id="planner-end" label={t('dates.end')} value={trip.endDate} min={trip.startDate} onSave={endDate => save(trip, { endDate })} />
           {tripDays(trip) !== null && trip.startDate && trip.endDate && <p className="planner-hint planner-stay-length" role="status">{stayLength(tripDays(trip))}</p>}
         </div>
       </div>
-      <Question title="Quantos viajantes?" note="A conta usa esse número: passagens por pessoa e 2 pessoas por quarto.">
-        <div className="planner-counter" role="group" aria-label="Número de viajantes">
-          <button className="icon-button" type="button" aria-label="Menos um viajante" disabled={trip.travelers <= 1} onClick={() => setTravelers(trip.travelers - 1)}>−</button>
+      <Question title={t('dates.travelers.q')} note={t('dates.travelers.note')}>
+        <div className="planner-counter" role="group" aria-label={t('dates.travelers.aria')}>
+          <button className="icon-button" type="button" aria-label={t('dates.travelers.less')} disabled={trip.travelers <= 1} onClick={() => setTravelers(trip.travelers - 1)}>−</button>
           <output>{trip.travelers}</output>
-          <button className="icon-button" type="button" aria-label="Mais um viajante" disabled={trip.travelers >= MAX_TRAVELERS} onClick={() => setTravelers(trip.travelers + 1)}>＋</button>
+          <button className="icon-button" type="button" aria-label={t('dates.travelers.more')} disabled={trip.travelers >= MAX_TRAVELERS} onClick={() => setTravelers(trip.travelers + 1)}>＋</button>
         </div>
       </Question>
-      <Question title="Saindo de onde?"><Origin trip={trip} /></Question>
+      <Question title={t('dates.origin.q')}><Origin trip={trip} /></Question>
     </>
   );
 }
 
 function Months({ trip, country }) {
+  useT();
   const scores = country?.months?.length === 12 ? country.months : null;
   const selected = tripMonth(trip);
   return (
     <>
-      <div className="month-grid" role="group" aria-label="Mês da viagem">
-        {MONTH_SHORT.map((label, index) => {
+      <div className="month-grid" role="group" aria-label={t('dates.month.aria')}>
+        {Array.from({ length: 12 }, (_, index) => {
+          const label = monthShort(index);
           const score = scores?.[index];
           const on = selected === index;
           return (
             <button className={`month-choice month-choice--${SEASON_CLASS[score] ?? 'none'} ${on ? 'choice--on' : ''}`} type="button" key={label} aria-pressed={on} disabled={Boolean(trip.startDate)}
-              aria-label={`${label} (${MONTH_NAMES[index]}${score === 2 ? ', ótima época' : score === 0 ? ', época ruim' : ''})`}
+              aria-label={`${label} (${monthName(index)}${score === 2 ? t('dates.month.great') : score === 0 ? t('dates.month.bad') : ''})`}
               onClick={() => save(trip, { month: trip.month === index ? null : index, startDate: null, endDate: null })}>{label}</button>
           );
         })}
       </div>
-      {scores && <p className="planner-legend" aria-hidden="true"><i className="planner-legend__great" /><span className="planner-legend__title">Cores = clima e época:</span> <i className="planner-legend__great" />Ótima <i className="planner-legend__good" />Boa <i className="planner-legend__low" />Menos indicada</p>}
+      {scores && <p className="planner-legend" aria-hidden="true"><i className="planner-legend__great" /><span className="planner-legend__title">{t('dates.legend.title')}</span> <i className="planner-legend__great" />{t('dates.legend.great')} <i className="planner-legend__good" />{t('dates.legend.good')} <i className="planner-legend__low" />{t('dates.legend.low')}</p>}
     </>
   );
 }
@@ -94,6 +99,7 @@ function DateField({ id, label, value, min, onSave }) {
 }
 
 function Origin({ trip }) {
+  useT();
   const other = isListed(trip.origin) ? '' : trip.origin;
   const [code, setCode] = useState(other);
   useEffect(() => { setCode(other); }, [other]);
@@ -105,13 +111,13 @@ function Origin({ trip }) {
   };
   return (
     <>
-      <label className="sr-only" htmlFor="planner-origin">Aeroporto de saída</label>
+      <label className="sr-only" htmlFor="planner-origin">{t('dates.origin.label')}</label>
       <select className="form-field__control" id="planner-origin" value={trip.origin} onChange={event => save(trip, { origin: event.target.value })}>
         {options.map(([value, name]) => <option value={value} key={value}>{name} ({value})</option>)}
       </select>
       <label className="planner-origin-other" htmlFor="planner-origin-code">
-        <span className="planner-hint">Outro aeroporto, de qualquer país: digite o código IATA ou ICAO (ex.: LIS, MIA, SBRF).</span>
-        <input className="form-field__control" id="planner-origin-code" type="text" inputMode="latin" maxLength={4} autoComplete="off" spellCheck={false} placeholder="Código" value={code}
+        <span className="planner-hint">{t('dates.origin.other')}</span>
+        <input className="form-field__control" id="planner-origin-code" type="text" inputMode="latin" maxLength={4} autoComplete="off" spellCheck={false} placeholder={t('dates.origin.code')} value={code}
           onChange={event => setCode(event.target.value)} onBlur={commit} onKeyDown={event => { if (event.key === 'Enter') commit(); }} />
       </label>
     </>

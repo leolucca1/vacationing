@@ -4,6 +4,7 @@ import { provenanceParts } from '../../js/provenance.js';
 import { flagImageUrl } from '../../js/country.exploration.js';
 import { pageUrl, shareLink, shareUrl } from '../../js/share.link.js';
 import { announce } from '../state/focus.js';
+import { t, useT } from '../state/i18n.js';
 
 export function Icon({ name, className = '' }) {
   return <svg className={`icon ${className}`.trim()} aria-hidden="true"><use href={`#i-${name}`} /></svg>;
@@ -22,17 +23,19 @@ const isHttps = value => {
  * qualquer outro endereço (javascript:, data:) vira texto comum.
  */
 export function ExternalLink({ href, className, sponsored = false, children, ...rest }) {
+  useT();
   if (!isHttps(href)) return <span className={className}>{children}</span>;
   return (
     <a className={className} href={href} target="_blank" rel={sponsored ? 'noopener sponsored' : 'noopener noreferrer'} {...rest}>
-      {children}<span className="sr-only"> (abre em nova aba)</span>
+      {children}<span className="sr-only">{t('ui.newtab')}</span>
     </a>
   );
 }
 
 /** De onde vem um número: verificado, ao vivo, estimativa, calculado… */
 export function Provenance({ kind, tag: Tag = 'p', className = '', ...options }) {
-  const { label, parts } = provenanceParts(kind, options);
+  useT();
+  const { label, parts } = provenanceParts(kind, { label: t(`prov.${kind}`), sourceText: t('prov.source'), ...options });
   return (
     <Tag className={`provenance provenance--${kind} ${className}`.trim()}>
       <span className="provenance__kind">{label}</span>
@@ -70,9 +73,10 @@ export function SummaryImage({ entry, alt }) {
 
 /** Salvar / ✓ Salvo, com o nome do destino para o leitor de tela. */
 export function SaveButton({ saved, name, onToggle, className = 'save-toggle', id }) {
+  useT();
   return (
-    <button className={className} id={id} type="button" aria-pressed={saved} aria-label={`${saved ? 'Salvo' : 'Salvar'}: ${name}`} onClick={onToggle}>
-      {saved ? '✓ Salvo' : 'Salvar'}
+    <button className={className} id={id} type="button" aria-pressed={saved} aria-label={t(saved ? 'ui.saved.aria' : 'ui.save.aria', { name })} onClick={onToggle}>
+      {t(saved ? 'ui.saved' : 'ui.save')}
     </button>
   );
 }
@@ -86,9 +90,9 @@ export function useShare() {
     if (!url) return;
     const outcome = await shareLink({ title, text, url });
     if (outcome === 'shared' || outcome === 'cancelled') return;
-    const message = outcome === 'copied' ? '✓ Link copiado' : 'Não deu para copiar';
+    const message = t(outcome === 'copied' ? 'ui.copied' : 'ui.copyfail');
     setResult(message);
-    announce(outcome === 'copied' ? 'Link copiado.' : 'Não deu para copiar o link.');
+    announce(t(outcome === 'copied' ? 'ui.copied.say' : 'ui.copyfail.say'));
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setResult(''), 2000);
   };

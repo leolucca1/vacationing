@@ -1,9 +1,12 @@
 // Aba "Cultura" do guia do país.
+import { useT } from '../state/i18n.js';
+
 export function Culture({ country }) {
+  const t = useT();
   return (
     <>
       <section className="content-section" aria-labelledby="food-title">
-        <h3 className="section-heading" id="food-title">Sabores</h3>
+        <h3 className="section-heading" id="food-title">{t('culture.food')}</h3>
         <div className="stack" id="food-content">
           {(country.foods ?? []).map(item => (
             <article className="culture-row" key={item.name}>
@@ -17,7 +20,7 @@ export function Culture({ country }) {
         </div>
       </section>
       <section className="content-section" aria-labelledby="etiquette-title">
-        <h3 className="section-heading" id="etiquette-title">Etiqueta</h3>
+        <h3 className="section-heading" id="etiquette-title">{t('culture.etiquette')}</h3>
         <div className="stack" id="etiquette-content">
           {(country.etiquette ?? []).map(item => (
             <article className="culture-row" key={item.t}>

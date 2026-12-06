@@ -2,7 +2,6 @@
 // milhas, quantas milhas cada programa brasileiro pediria nessa rota.
 import { formatMiles } from '../../../js/pricing.engine.js';
 import { awardComparison, flightSuggestion } from '../../../js/planner/planner.estimates.js';
-import { CABINS } from '../../../js/planner/route.estimator.js';
 import { formatBRL } from '../../../js/planner/money.js';
 import { app } from '../../state/store.js';
 import { usdRate } from '../../state/services.js';
@@ -10,6 +9,8 @@ import { openRoute } from '../../state/route.js';
 import { openHub } from '../../state/actions.js';
 import { useRoute } from '../../hooks/useRoute.js';
 import { Provenance } from '../../components/ui.jsx';
+import { t, useT } from '../../state/i18n.js';
+import { opt } from '../labels.js';
 
 const codeOf = airport => airport.iata || airport.icao;
 
@@ -22,46 +23,48 @@ export function previewTripRoute(trip, origin, destination, button) {
 }
 
 export function FlightInfo({ trip }) {
+  useT();
   const route = useRoute(trip);
   return (
     <div className="planner-card">
-      <h4 className="planner-block-title">Quanto custa, em média</h4>
+      <h4 className="planner-block-title">{t('flightinfo.title')}</h4>
       <div id="planner-flight-info" aria-live="polite" aria-busy={!route || route.status === 'loading'}><Info trip={trip} route={route} /></div>
     </div>
   );
 }
 
 function Info({ trip, route }) {
-  if (!route || route.status === 'loading') return <p className="planner-hint">Calculando a estimativa…</p>;
+  useT();
+  if (!route || route.status === 'loading') return <p className="planner-hint">{t('flightinfo.calc')}</p>;
   if (route.status === 'error') return <p className="planner-hint">{route.message}</p>;
   const brlPerUsd = usdRate()?.rate ?? null;
   const suggestion = flightSuggestion(route.estimate, { travelers: 1, brlPerUsd });
-  if (!suggestion) return <p className="planner-hint">Câmbio indisponível agora. Tente de novo em instantes.</p>;
+  if (!suggestion) return <p className="planner-hint">{t('flightinfo.nofx')}</p>;
   const domestic = Boolean(route.origin.country) && route.origin.country === route.destination.country;
   const comparison = trip.payWith === 'cash' ? null : awardComparison({ estimate: route.estimate, travelers: 1, brlPerUsd, domestic, cabin: trip.cabin });
   return (
     <>
       <div className="planner-fare">
-        <span className="planner-fare__label">Passagem ida e volta, por pessoa</span>
+        <span className="planner-fare__label">{t('flightinfo.fare')}</span>
         <strong className="planner-fare__value">{formatBRL(suggestion.roundTripLow)} – {formatBRL(suggestion.roundTripHigh)}</strong>
-        <small>{codeOf(route.origin)} ⇄ {codeOf(route.destination)} · {CABINS[trip.cabin]}{trip.city && ` · aeroporto que atende ${trip.city.name}`}</small>
+        <small>{codeOf(route.origin)} ⇄ {codeOf(route.destination)} · {opt('cabin', trip.cabin)}{trip.city && t('flightinfo.airport', { name: trip.city.name })}</small>
       </div>
       {comparison && (
         <>
-          <ul className="planner-miles-list" aria-label="Milhas estimadas por programa">
+          <ul className="planner-miles-list" aria-label={t('flightinfo.miles.aria')}>
             {comparison.options.map(option => (
               <li key={option.name}>
                 <strong>{option.name}</strong>
-                <span>≈ {formatMiles(option.miles)} + {formatBRL(option.feesBRL)} de taxas, por pessoa</span>
-                <em>estimativa</em>
+                <span>{t('flightinfo.miles.line', { miles: formatMiles(option.miles), fees: formatBRL(option.feesBRL) })}</span>
+                <em>{t('flightinfo.estimate')}</em>
               </li>
             ))}
           </ul>
-          <p className="planner-hint">Milhas e taxas estimadas por distância, mês e cabine, não vistas no programa. Para saber se vale a pena, veja o preço real em milhas e em dinheiro para as suas datas e compare em <button className="planner-text-action" type="button" onClick={() => openHub('miles')}>Milhas</button>.</p>
+          <p className="planner-hint">{t('flightinfo.miles.note1')} <button className="planner-text-action" type="button" onClick={() => openHub('miles')}>{t('flightinfo.miles.link')}</button>.</p>
         </>
       )}
-      <Provenance kind="estimate" detail="por distância, mês e cabine; não é cotação. Confira preço e disponibilidade na companhia ou no programa" />
-      <button className="secondary-button planner-route-preview" type="button" onClick={event => previewTripRoute(trip, route.origin, route.destination, event.currentTarget)}>Ver rota no globo</button>
+      <Provenance kind="estimate" detail={t('flightinfo.detail')} />
+      <button className="secondary-button planner-route-preview" type="button" onClick={event => previewTripRoute(trip, route.origin, route.destination, event.currentTarget)}>{t('flightinfo.route')}</button>
     </>
   );
 }

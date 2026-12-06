@@ -6,12 +6,12 @@ import { app, useApp, useExternal } from '../state/store.js';
 import { savedStore } from '../state/services.js';
 import { openSaved, planSaved } from '../state/actions.js';
 import { announce, focusSoon } from '../state/focus.js';
+import { t, useT } from '../state/i18n.js';
 import { ExternalLink, Flag } from './ui.jsx';
 import { recentFare, wholeReais } from '../country/Overview.jsx';
 
-const TYPES = { country: 'País', city: 'Cidade', place: 'Lugar' };
-
 export function Saved() {
+  useT();
   const items = useExternal(savedStore, () => savedStore.items);
   const compare = useApp(state => state.compare);
   // Países salvos (sem repetir): com 2 ou mais, dá para comparar lado a lado.
@@ -22,8 +22,8 @@ export function Saved() {
     return (
       <div className="saved-list" id="saved-content">
         <div className="saved-empty">
-          <strong>Nada salvo ainda</strong>
-          <p>Escolha "Salvar" num país, numa cidade ou num lugar em destaque para guardar aqui.</p>
+          <strong>{t('saved.empty.title')}</strong>
+          <p>{t('saved.empty.text')}</p>
         </div>
       </div>
     );
@@ -31,7 +31,7 @@ export function Saved() {
 
   const remove = (item, index) => {
     savedStore.remove(item.id);
-    announce(`${item.name} removido dos salvos.`);
+    announce(t('saved.removed', { name: item.name }));
     const next = items[index + 1] ?? items[index - 1];
     focusSoon(next ? `[data-saved-open="${CSS.escape(next.id)}"]` : '#saved-close-button');
   };
@@ -40,7 +40,7 @@ export function Saved() {
     <div className="saved-list" id="saved-content">
       {keys.length >= 2 && (
         <button className="primary-button saved-compare-button" type="button" onClick={() => { app.set({ compare: { open: true, keys: null } }); focusSoon('#compare-back'); }}>
-          Comparar {keys.length >= 3 ? 'até 3 países' : 'os 2 países'} salvos
+          {t(keys.length >= 3 ? 'saved.compare.three' : 'saved.compare.two')}
         </button>
       )}
       <ul className="saved-items">
@@ -48,26 +48,27 @@ export function Saved() {
           <li className="saved-item" key={item.id}>
             {item.image ? <img className="saved-item__image" src={item.image} alt="" loading="lazy" decoding="async" /> : <Flag country={COUNTRIES[item.countryKey]} className="saved-item__flag" />}
             <div className="saved-item__body">
-              <span className="eyebrow">{TYPES[item.type]}</span>
+              <span className="eyebrow">{t(`saved.type.${item.type}`)}</span>
               <strong>{item.name}</strong>
               {item.context && <small>{item.context}</small>}
               <div className="saved-item__actions">
-                <button className="secondary-button" type="button" data-saved-open={item.id} aria-label={`Abrir ${item.name}`} onClick={() => openSaved(item)}>Abrir</button>
-                <button className="secondary-button" type="button" aria-label={`Planejar viagem para ${item.name}`} onClick={() => planSaved(item)}>Planejar viagem</button>
-                <button className="planner-text-button" type="button" aria-label={`Remover ${item.name} dos salvos`} onClick={() => remove(item, index)}>Remover</button>
+                <button className="secondary-button" type="button" data-saved-open={item.id} aria-label={t('saved.open.aria', { name: item.name })} onClick={() => openSaved(item)}>{t('saved.open')}</button>
+                <button className="secondary-button" type="button" aria-label={t('saved.plan.aria', { name: item.name })} onClick={() => planSaved(item)}>{t('saved.plan')}</button>
+                <button className="planner-text-button" type="button" aria-label={t('saved.remove.aria', { name: item.name })} onClick={() => remove(item, index)}>{t('saved.remove')}</button>
               </div>
             </div>
           </li>
         ))}
       </ul>
       {savedStore.persistent
-        ? <p className="planner-saved">Salvo neste navegador. Remover daqui não mexe nas suas viagens.</p>
-        : <p className="planner-saved planner-saved--warning" role="status">Este navegador não permite salvar. A lista fica só até fechar a página.</p>}
+        ? <p className="planner-saved">{t('saved.persist')}</p>
+        : <p className="planner-saved planner-saved--warning" role="status">{t('saved.nopersist')}</p>}
     </div>
   );
 }
 
 function Compare({ keys }) {
+  useT();
   const chosen = useApp(state => state.compare.keys);
   const valid = (chosen ?? []).filter(key => keys.includes(key));
   const shown = valid.length >= 2 ? valid : keys.slice(0, MAX_COMPARE);
@@ -81,17 +82,17 @@ function Compare({ keys }) {
 
   return (
     <>
-      <button className="planner-text-action" id="compare-back" type="button" onClick={() => { app.set({ compare: { open: false, keys: null } }); focusSoon('.saved-compare-button'); }}>← Voltar à lista</button>
+      <button className="planner-text-action" id="compare-back" type="button" onClick={() => { app.set({ compare: { open: false, keys: null } }); focusSoon('.saved-compare-button'); }}>{t('compare.back')}</button>
       {keys.length > 2 && (
-        <div className="compare-pick" role="group" aria-label={`Países na comparação (até ${MAX_COMPARE})`}>
+        <div className="compare-pick" role="group" aria-label={t('compare.pick', { max: MAX_COMPARE })}>
           {keys.map(key => <button className="discovery-chip" type="button" key={key} aria-pressed={shown.includes(key)} onClick={() => toggle(key)}>{COUNTRIES[key].namePt}</button>)}
         </div>
       )}
-      <div className="compare-scroll" role="region" aria-label="Comparação de países" tabIndex={0}>
+      <div className="compare-scroll" role="region" aria-label={t('compare.region')} tabIndex={0}>
         <table className="compare-table">
           <thead>
             <tr>
-              <th scope="col"><span className="sr-only">Critério</span></th>
+              <th scope="col"><span className="sr-only">{t('compare.criterion')}</span></th>
               {countries.map(country => <th scope="col" key={country.key}><Flag country={country} className="compare-table__flag" width={28} height={21} /><span>{country.namePt}</span></th>)}
             </tr>
           </thead>
@@ -109,20 +110,21 @@ function Compare({ keys }) {
           </tbody>
         </table>
       </div>
-      <p className="planner-hint">Estimativas do Vacationing e preços vistos recentemente por outros viajantes: confira antes de comprar. Visto: confirme na fonte oficial.</p>
+      <p className="planner-hint">{t('compare.note')}</p>
     </>
   );
 }
 
 // Passagem vista recentemente (São Paulo → país, próximo mês), quando o backend responde.
 function FareCell({ country }) {
+  useT();
   const [offer, setOffer] = useState(undefined);
   useEffect(() => {
     let current = true;
     recentFare(country).then(value => { if (current) setOffer(value); }).catch(() => { if (current) setOffer(null); });
     return () => { current = false; };
   }, [country]);
-  if (offer === undefined) return <span aria-label="carregando">…</span>;
+  if (offer === undefined) return <span aria-label={t('ui.loading')}>…</span>;
   if (!offer) return '—';
-  return <>a partir de <strong>{wholeReais(Number(offer.price.amount))}</strong><br /><ExternalLink href={offer.url} sponsored>Ver no Aviasales ↗</ExternalLink></>;
+  return <>{t('compare.from')} <strong>{wholeReais(Number(offer.price.amount))}</strong><br /><ExternalLink href={offer.url} sponsored>{t('compare.aviasales')}</ExternalLink></>;
 }

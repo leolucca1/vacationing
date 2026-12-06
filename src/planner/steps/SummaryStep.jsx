@@ -1,13 +1,13 @@
 // Etapa 6: resumo da viagem.
 import { useState } from 'react';
 import { COUNTRIES } from '../../../js/countries.dataset.js';
-import { INTERESTS, MAX_ITINERARY_TEXT, PLANNER_STEPS, tripDayList, tripProgress } from '../../../js/planner/trip.model.js';
+import { MAX_ITINERARY_TEXT, PLANNER_STEPS, tripDayList, tripProgress } from '../../../js/planner/trip.model.js';
 import { showCountryFromPlanner, tripShareUrl } from '../../state/actions.js';
 import { useShare } from '../../components/ui.jsx';
 import { tripIcs } from '../../../js/planner/trip.export.js';
-import { countryName, tripFacts, tripName } from '../labels.js';
+import { countryName, opt, tripFacts, tripName } from '../labels.js';
 import { goToStep, save } from '../Wizard.jsx';
-import { useT } from '../../state/i18n.js';
+import { t, useT } from '../../state/i18n.js';
 import { SavedNote } from '../Planner.jsx';
 import { TripCost, useTripCost } from '../sections/TripCost.jsx';
 import { PartnerEsim } from '../sections/Partners.jsx';
@@ -25,20 +25,20 @@ function suggestedPlaces(trip) {
 
 function itineraryLines(trip) {
   const lines = tripDayList(trip).filter(day => trip.itinerary?.[day.date]).map(day => `${shortDay(day.date)} (${day.weekday}): ${trip.itinerary[day.date].replace(/\n+/g, ' / ')}`);
-  return lines.length ? ['Roteiro:', ...lines] : [];
+  return lines.length ? [t('sum.itinerary'), ...lines] : [];
 }
 
 function summaryText(trip, cost) {
   return [
-    `Viagem para ${countryName(trip)}`,
+    t('sum.text.title', { name: countryName(trip) }),
     ...tripFacts(trip).map(([label, value]) => `${label}: ${value}`),
-    trip.interests.length ? `Interesses: ${trip.interests.map(id => INTERESTS[id]).join(', ')}` : '',
+    trip.interests.length ? t('sum.text.interests', { list: trip.interests.map(id => opt('interest', id)).join(', ') }) : '',
     '',
     ...costSummaryText(cost),
     '',
     ...itineraryLines(trip),
     '',
-    'Planejado no Vacationing.'
+    t('sum.text.footer')
   ].filter((line, index, all) => line || all[index - 1]).join('\n').trim();
 }
 
@@ -55,7 +55,7 @@ function print() {
 }
 
 function downloadIcs(trip) {
-  const text = tripIcs({ id: trip.id, title: `Viagem para ${tripName(trip)}`, startDate: trip.startDate, endDate: trip.endDate });
+  const text = tripIcs({ id: trip.id, title: t('sum.text.title', { name: tripName(trip) }), startDate: trip.startDate, endDate: trip.endDate });
   if (!text) return;
   const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
   const link = document.createElement('a');
@@ -66,6 +66,7 @@ function downloadIcs(trip) {
 }
 
 function ItineraryDay({ trip, day, places }) {
+  useT();
   const saved = trip.itinerary?.[day.date] ?? '';
   const [draft, setDraft] = useState(saved);
   const commit = value => save(trip, { itinerary: { ...trip.itinerary, [day.date]: value } });
@@ -77,21 +78,22 @@ function ItineraryDay({ trip, day, places }) {
   const id = `planner-day-${day.date}`;
   return (
     <div className="planner-day">
-      <label className="planner-block-title" htmlFor={id}>Dia {day.number} · {shortDay(day.date)} <small>{day.weekday}</small></label>
-      <textarea className="form-field__control" id={id} rows={2} maxLength={MAX_ITINERARY_TEXT} placeholder="O que você vai fazer neste dia?" value={draft} onChange={event => setDraft(event.target.value)} onBlur={() => { if (draft !== saved) commit(draft); }} />
-      {places.length > 0 && <div className="planner-tags" role="group" aria-label={`Adicionar ao dia ${day.number}`}>{places.map(name => <button type="button" className="planner-tag" key={name} onClick={() => add(name)}>+ {name}</button>)}</div>}
+      <label className="planner-block-title" htmlFor={id}>{t('sum.day', { n: day.number, date: shortDay(day.date) })} <small>{day.weekday}</small></label>
+      <textarea className="form-field__control" id={id} rows={2} maxLength={MAX_ITINERARY_TEXT} placeholder={t('sum.day.ph')} value={draft} onChange={event => setDraft(event.target.value)} onBlur={() => { if (draft !== saved) commit(draft); }} />
+      {places.length > 0 && <div className="planner-tags" role="group" aria-label={t('sum.day.add', { n: day.number })}>{places.map(name => <button type="button" className="planner-tag" key={name} onClick={() => add(name)}>+ {name}</button>)}</div>}
     </div>
   );
 }
 
 function Itinerary({ trip }) {
+  useT();
   const days = tripDayList(trip);
   const places = suggestedPlaces(trip);
   if (!days.length) return null;
   return (
     <details className="planner-card">
-      <summary className="planner-block-title">Roteiro (opcional)</summary>
-      <p className="planner-hint">Anote o que pretende fazer em cada dia. Fica salvo na viagem e vai no resumo copiado.{places.length > 0 && ' Os atalhos são pontos turísticos do destino.'}</p>
+      <summary className="planner-block-title">{t('sum.itin.title')}</summary>
+      <p className="planner-hint">{t('sum.itin.hint')}{places.length > 0 && t('sum.itin.places')}</p>
       {days.map(day => <ItineraryDay trip={trip} day={day} places={places} key={day.date} />)}
     </details>
   );
@@ -105,10 +107,10 @@ export function SummaryStep({ trip, onDelete }) {
   const progress = tripProgress(trip);
 
   const copy = () => {
-    if (!navigator.clipboard) return setStatus('Não foi possível copiar neste navegador.');
+    if (!navigator.clipboard) return setStatus(t('sum.copy.fail'));
     return navigator.clipboard.writeText(summaryText(trip, cost.summary))
-      .then(() => setStatus('Resumo copiado. Cole onde quiser compartilhar.'))
-      .catch(() => setStatus('Não foi possível copiar neste navegador.'));
+      .then(() => setStatus(t('sum.copy.ok')))
+      .catch(() => setStatus(t('sum.copy.fail')));
   };
 
   return (
@@ -121,34 +123,34 @@ export function SummaryStep({ trip, onDelete }) {
       <Itinerary trip={trip} />
       {trip.interests.length > 0 && (
         <div className="planner-card">
-          <h4 className="planner-block-title">Interesses</h4>
-          <div className="planner-tags">{trip.interests.map(id => <span className="planner-tag" key={id}>{INTERESTS[id]}</span>)}</div>
+          <h4 className="planner-block-title">{t('sum.interests')}</h4>
+          <div className="planner-tags">{trip.interests.map(id => <span className="planner-tag" key={id}>{opt('interest', id)}</span>)}</div>
         </div>
       )}
       <div className="planner-card">
-        <h4 className="planner-block-title">Andamento</h4>
+        <h4 className="planner-block-title">{t('sum.progress')}</h4>
         <ul className="planner-todo">
           {PLANNER_STEPS.slice(0, -1).map((step, index) => (
             <li className={progress.done[index] ? 'planner-todo--done' : ''} key={step.id}>
               <span className="planner-todo__mark" aria-hidden="true">{progress.done[index] ? '✓' : ''}</span>
               <span>{t(`step.${step.id}.label`)}</span>
-              {progress.done[index] ? <small>Concluída</small> : <button className="planner-text-action" type="button" aria-label={`Completar a etapa ${t(`step.${step.id}.label`)}`} onClick={() => goToStep(trip, index + 1)}>Completar</button>}
+              {progress.done[index] ? <small>{t('sum.done')}</small> : <button className="planner-text-action" type="button" aria-label={t('sum.complete.aria', { label: t(`step.${step.id}.label`) })} onClick={() => goToStep(trip, index + 1)}>{t('sum.complete')}</button>}
             </li>
           ))}
         </ul>
       </div>
       <div className="planner-actions">
-        <button className="secondary-button" type="button" onClick={copy}>Copiar resumo</button>
-        <button className="secondary-button" type="button" onClick={() => share({ title: `Viagem para ${countryName(trip)}`, text: `Olha o roteiro da viagem para ${countryName(trip)} no Vacationing`, url: tripShareUrl(trip) })}>{shareResult || 'Compartilhar viagem'}</button>
-        {tripIcs({ id: trip.id, title: 'x', startDate: trip.startDate, endDate: trip.endDate }) && <button className="secondary-button" type="button" onClick={() => downloadIcs(trip)}>Adicionar ao calendário</button>}
-        <button className="secondary-button" type="button" onClick={print}>Imprimir / salvar PDF</button>
-        <button className="secondary-button" type="button" onClick={() => showCountryFromPlanner(trip.countryKey)}>Ver guia de {countryName(trip)}</button>
+        <button className="secondary-button" type="button" onClick={copy}>{t('sum.copy')}</button>
+        <button className="secondary-button" type="button" onClick={() => share({ title: t('sum.text.title', { name: countryName(trip) }), text: t('sum.share.text', { name: countryName(trip) }), url: tripShareUrl(trip) })}>{shareResult || t('sum.share')}</button>
+        {tripIcs({ id: trip.id, title: 'x', startDate: trip.startDate, endDate: trip.endDate }) && <button className="secondary-button" type="button" onClick={() => downloadIcs(trip)}>{t('sum.calendar')}</button>}
+        <button className="secondary-button" type="button" onClick={print}>{t('sum.print')}</button>
+        <button className="secondary-button" type="button" onClick={() => showCountryFromPlanner(trip.countryKey)}>{t('sum.guide', { name: countryName(trip) })}</button>
       </div>
-      {tripIcs({ id: trip.id, title: 'x', startDate: trip.startDate, endDate: trip.endDate }) && <p className="planner-hint">O calendário avisa 30 e 3 dias antes da viagem para você conferir os documentos.</p>}
+      {tripIcs({ id: trip.id, title: 'x', startDate: trip.startDate, endDate: trip.endDate }) && <p className="planner-hint">{t('sum.calendar.hint')}</p>}
       <p className="planner-hint" role="status" aria-live="polite">{status}</p>
       <div className="planner-footer">
         <SavedNote />
-        <div className="planner-delete"><button className="planner-text-button" type="button" onClick={onDelete}>Excluir viagem</button></div>
+        <div className="planner-delete"><button className="planner-text-button" type="button" onClick={onDelete}>{t('sum.delete')}</button></div>
       </div>
     </>
   );

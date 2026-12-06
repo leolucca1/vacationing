@@ -12,10 +12,10 @@ import { announce } from '../state/focus.js';
 import { CityCard } from './CityCard.jsx';
 import { tourSeen } from './Tour.jsx';
 import { Icon } from './ui.jsx';
-
-const FALLBACK = 'O mapa 3D não carregou. A busca, a lista de países, os guias, as viagens e as milhas continuam disponíveis.';
+import { useT } from '../state/i18n.js';
 
 export function Globe() {
+  const t = useT();
   const stage = useRef(null);
   const stars = useRef(null);
   const theme = useApp(state => state.theme);
@@ -55,20 +55,20 @@ export function Globe() {
       <canvas className="starfield" id="starfield-canvas" aria-hidden="true" ref={stars} />
       <div className="globe__stage" id="globe-stage" ref={stage} onPointerDown={dismissHint} onWheel={dismissHint} />
       <div className="globe__visual-overlay" aria-hidden="true" />
-      <p className="globe-keys" aria-hidden="true"><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> girar · <kbd>+</kbd><kbd>−</kbd> aproximar · <kbd>Enter</kbd> escolher</p>
+      <p className="globe-keys" aria-hidden="true"><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> {t('globe.keys.rotate')} · <kbd>+</kbd><kbd>−</kbd> {t('globe.keys.zoom')} · <kbd>Enter</kbd> {t('globe.keys.choose')}</p>
       <div className={`globe__status${ready || failed ? ' globe__status--hidden' : ''}`} id="globe-status">
         <span className="globe__spinner" aria-hidden="true" />
         <span>{status}</span>
       </div>
       <CityCard />
-      <div className="globe-zoom" role="group" aria-label="Controles do globo">
-        <button className="globe-zoom__button" id="zoom-in" type="button" aria-label="Aproximar" title="Aproximar" onClick={() => { dismissHint(); globe.map?.zoomStep(1); }}>+</button>
-        <button className="globe-zoom__button" id="zoom-out" type="button" aria-label="Afastar" title="Afastar" onClick={() => { dismissHint(); globe.map?.zoomStep(-1); }}>−</button>
-        <button className="globe-zoom__button" id="places-launcher" type="button" aria-label="Lista de países" title="Lista de países" aria-expanded={placesOpen} aria-controls="places-panel" onClick={() => toggleHub('places')}><Icon name="list" /></button>
+      <div className="globe-zoom" role="group" aria-label={t('globe.controls')}>
+        <button className="globe-zoom__button" id="zoom-in" type="button" aria-label={t('globe.zoomin')} title={t('globe.zoomin')} onClick={() => { dismissHint(); globe.map?.zoomStep(1); }}>+</button>
+        <button className="globe-zoom__button" id="zoom-out" type="button" aria-label={t('globe.zoomout')} title={t('globe.zoomout')} onClick={() => { dismissHint(); globe.map?.zoomStep(-1); }}>−</button>
+        <button className="globe-zoom__button" id="places-launcher" type="button" aria-label={t('globe.list')} title={t('globe.list')} aria-expanded={placesOpen} aria-controls="places-panel" onClick={() => toggleHub('places')}><Icon name="list" /></button>
       </div>
-      <p className="globe-hint" id="globe-hint" hidden={!hint}>Arraste para girar · aproxime para ver estados e cidades</p>
+      <p className="globe-hint" id="globe-hint" hidden={!hint}>{t('globe.hint')}</p>
       <div className={`globe__fallback${failed ? ' globe__fallback--visible' : ''}`} id="globe-fallback" role="status">
-        {failed && <><strong>Globo 3D indisponível</strong><span>{FALLBACK}</span></>}
+        {failed && <><strong>{t('globe.fallback.title')}</strong><span>{t('globe.fallback')}</span></>}
       </div>
     </main>
   );

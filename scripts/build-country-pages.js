@@ -942,6 +942,9 @@ export async function capitalsWithPages(countries) {
  * MIN_CITY_LANDMARKS pontos turísticos com foto (otherCities) e a cidade em data/admin,
  * achada pelo nome (como costCities), para o botão Planejar levar o índice.
  */
+// Nome em português do ponto turístico → nome do GeoNames em data/admin (que vem em inglês).
+const GEONAMES_ALIAS = Object.freeze({ 'florenca': 'florence', 'veneza': 'venice', 'milao': 'milan', 'sevilha': 'sevilla', 'edimburgo': 'edinburgh', 'munique': 'munich', 'nova york': 'new york city', 'nova iorque': 'new york city', 'cusco': 'cuzco', 'bariloche': 'san carlos de bariloche' });
+
 export async function otherCitiesWithPages(countries) {
   const list = [];
   for (const country of countries) {
@@ -950,7 +953,7 @@ export async function otherCitiesWithPages(countries) {
     let admin;
     try { admin = JSON.parse(await readFile(new URL(`data/admin/${country.alpha2}.json`, ROOT), 'utf8')); } catch { continue; }
     for (const { name, landmarks } of groups) {
-      const index = (admin.cities ?? []).findIndex(row => [displayCityName(country.alpha2, row[4], row[0]), row[0]].some(label => plainName(label) === plainName(name)));
+      const index = (admin.cities ?? []).findIndex(row => [displayCityName(country.alpha2, row[4], row[0]), row[0]].some(label => [plainName(name), GEONAMES_ALIAS[plainName(name)]].includes(plainName(label))));
       if (index < 0) continue;
       const [, lat, lng, population] = admin.cities[index];
       list.push({ country, city: { index, lat, lng, population }, name, landmarks });
