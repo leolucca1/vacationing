@@ -2520,6 +2520,9 @@ body.route-mode .app-header__brand { pointer-events: none; }
   border-radius: var(--radius-md);
   background: var(--color-tint);
 }
+.planner-day { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+.planner-day textarea { resize: vertical; }
+.planner-day .planner-tag { border: 0; cursor: pointer; }
 .planner-card--quiet { background: transparent; }
 .planner-card__title { font-size: .9rem; font-weight: 600; }
 .planner-card .provenance { margin-top: 0; }

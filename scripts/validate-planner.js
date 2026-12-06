@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { COUNTRIES } from '../js/countries.dataset.js';
 import {
   BUDGET_CATEGORIES, LINE_STATUSES, MAX_LINES, MAX_TRAVELERS, TRIP_SCHEMA_VERSION,
-  addLine, createTrip, duplicateTrip, isEstimateLine, isoDate, normalizeChecklist, normalizeLine, normalizeStore, normalizeTrip, removeLine,
+  addLine, createTrip, duplicateTrip, isEstimateLine, isoDate, normalizeChecklist, normalizeItinerary, normalizeLine, tripDayList, MAX_ITINERARY_TEXT, normalizeStore, normalizeTrip, removeLine,
   setChecklistItems, tripDays, tripMonth, tripStatus, tripTotals, updateLine, updateTrip
 } from '../js/planner/trip.model.js';
 import { createTripStore } from '../js/planner/trip.store.js';
@@ -55,6 +55,20 @@ assert.equal(edited.lines[0].source.model, 'pricing.engine');
 assert.equal(normalizeTrip({ countryKey: 'Japan', lines: [{ amountBRL: 10, category: 'spaceship', status: 'maybe' }] }, { idFactory }).lines[0].category, 'other');
 assert.equal(normalizeTrip({ countryKey: 'Japan', lines: [{ amountBRL: 10, status: 'maybe' }] }, { idFactory }).lines[0].status, 'estimate');
 assert.equal(trip.lines.length, 0, 'funções não alteram o original');
+
+// Roteiro dia a dia
+const itineraryTrip = normalizeTrip({ countryKey: 'Japan', startDate: '2027-05-01', endDate: '2027-05-03', itinerary: {
+  '2027-05-01': '  Templo\u0000 Senso-ji \n\n\n\n Asakusa ', '2027-05-02': '   ', '2027-05-09': 'fora da viagem', 'lixo': 'x', '2027-05-03': 42, '__proto__': 'x'
+} }, { idFactory });
+assert.deepEqual(itineraryTrip.itinerary, { '2027-05-01': 'Templo Senso-ji\n\nAsakusa' });
+assert.equal(normalizeTrip({ countryKey: 'Japan', itinerary: [1, 2] }, { idFactory }).itinerary && Object.keys(normalizeTrip({ countryKey: 'Japan', itinerary: [1, 2] }, { idFactory }).itinerary).length, 0);
+assert.deepEqual(normalizeTrip({ countryKey: 'Japan' }, { idFactory }).itinerary, {});
+assert.equal(normalizeItinerary({ '2027-05-01': 'x'.repeat(5000) })['2027-05-01'].length, MAX_ITINERARY_TEXT);
+const manyDays = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10), 'a']));
+assert.equal(Object.keys(normalizeItinerary(manyDays)).length, 60);
+assert.deepEqual(tripDayList(itineraryTrip).map(day => [day.date, day.weekday]), [['2027-05-01', 'sábado'], ['2027-05-02', 'domingo'], ['2027-05-03', 'segunda-feira']]);
+assert.deepEqual(tripDayList({ startDate: null, endDate: null }), []);
+assert.ok(tripDayList({ startDate: '2027-01-01', endDate: '2029-01-01' }).length <= 60);
 
 const totals = tripTotals(edited);
 assert.equal(totals.total, 26250.5);

@@ -27,6 +27,9 @@ export const MAX_LINES = 60;
 export const MAX_TRIPS = 200;
 const MAX_AMOUNT = 10_000_000;
 const MAX_TEXT = 120;
+// Roteiro dia a dia: no máximo 60 dias e 600 caracteres por dia.
+export const MAX_ITINERARY_DAYS = 60;
+export const MAX_ITINERARY_TEXT = 600;
 
 export const BUDGET_CATEGORIES = Object.freeze([
   { id: 'flights', label: 'Voos' },
@@ -239,6 +242,39 @@ function normalizeMiles(raw) {
   return Object.keys(miles).length ? miles : null;
 }
 
+const WEEKDAYS_PT = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+
+// Dias da viagem (AAAA-MM-DD) com dia da semana, do início ao fim (até o limite).
+export function tripDayList(trip) {
+  if (!trip?.startDate || !trip?.endDate) return [];
+  const days = [];
+  const start = Date.parse(`${trip.startDate}T00:00:00Z`);
+  for (let index = 0; index < MAX_ITINERARY_DAYS; index += 1) {
+    const date = new Date(start + index * DAY_MS).toISOString().slice(0, 10);
+    if (date > trip.endDate) break;
+    days.push({ date, weekday: WEEKDAYS_PT[new Date(`${date}T00:00:00Z`).getUTCDay()], number: index + 1 });
+  }
+  return days;
+}
+
+// Texto livre por dia: { 'AAAA-MM-DD': 'texto' }. Mantém quebras de linha,
+// tira caracteres de controle, limita tamanho e quantidade; sem datas válidas
+// ou texto vazio, o dia é descartado. Com datas na viagem, só aceita dias dentro dela.
+export function normalizeItinerary(raw, { startDate = null, endDate = null } = {}) {
+  const clean = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return clean;
+  for (const [key, value] of Object.entries(raw)) {
+    const date = isoDate(key);
+    if (!date || typeof value !== 'string') continue;
+    if (startDate && endDate && (date < startDate || date > endDate)) continue;
+    const note = value.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, MAX_ITINERARY_TEXT);
+    if (!note) continue;
+    clean[date] = note;
+    if (Object.keys(clean).length >= MAX_ITINERARY_DAYS) break;
+  }
+  return clean;
+}
+
 // Cidade escolhida no país (data/admin): só o necessário para mostrar e estimar o voo.
 export function normalizeCity(raw) {
   if (!raw || typeof raw !== 'object') return null;
@@ -301,6 +337,7 @@ export function normalizeTrip(raw, { countries = null, idFactory = randomId } = 
     step: clampStep(raw.step),
     entryReviewed: raw.entryReviewed === true,
     checklist,
+    itinerary: normalizeItinerary(raw.itinerary, { startDate, endDate }),
     month: Number.isInteger(raw.month) && raw.month >= 0 && raw.month <= 11 ? raw.month : null,
     duration: DURATION_DAYS.has(raw.duration) ? raw.duration : null,
     group: choice(TRAVEL_GROUPS, raw.group),

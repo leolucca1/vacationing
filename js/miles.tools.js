@@ -25,6 +25,25 @@ export function evaluateRedemption({ cashFare, points, fees }) {
   return { fare, used, taxes, replaced, perThousand: replaced / used * 1000 };
 }
 
+// Valor do milheiro implícito: o que a pessoa estaria pagando por 1.000 milhas
+// ao escolher o resgate, com os números que ela viu no site da companhia.
+// (preço em dinheiro − taxas) / milhas × 1000. Não emite veredito.
+export function impliedMilheiro({ cashFare, miles, fees }) {
+  const result = evaluateRedemption({ cashFare, points: miles, fees });
+  return result.error ? result : { ...result, milheiro: result.perThousand };
+}
+
+// Referência de compra de milhas: só vale com fonte pública (https) e data
+// AAAA-MM; sem isso devolve null e a tela não mostra referência.
+export function milesPurchaseReference(reference) {
+  const date = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(reference?.date ?? '');
+  const price = Number(reference?.brlPer1000);
+  let url = null;
+  try { url = new URL(reference?.sourceUrl); } catch { /* sem fonte */ }
+  if (!date || !(price > 0) || !Number.isFinite(price) || url?.protocol !== 'https:' || !String(reference?.sourceName ?? '').trim()) return null;
+  return { brlPer1000: price, date: reference.date, sourceUrl: url.href, sourceName: String(reference.sourceName).trim() };
+}
+
 export function verifiedRecord(item) {
   const date = /^(\d{4})-(\d{2})$/.exec(item?.verifiedAt ?? '');
   if (item?.status !== 'verified' || !date || Number(date[2]) < 1 || Number(date[2]) > 12) return false;

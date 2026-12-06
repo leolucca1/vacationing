@@ -1,15 +1,31 @@
 // Etapa 6: resumo da viagem.
 import { useState } from 'react';
-import { INTERESTS, PLANNER_STEPS, tripProgress } from '../../../js/planner/trip.model.js';
+import { COUNTRIES } from '../../../js/countries.dataset.js';
+import { INTERESTS, MAX_ITINERARY_TEXT, PLANNER_STEPS, tripDayList, tripProgress } from '../../../js/planner/trip.model.js';
 import { showCountryFromPlanner, tripShareUrl } from '../../state/actions.js';
 import { useShare } from '../../components/ui.jsx';
 import { tripIcs } from '../../../js/planner/trip.export.js';
 import { countryName, tripFacts, tripName } from '../labels.js';
-import { goToStep } from '../Wizard.jsx';
+import { goToStep, save } from '../Wizard.jsx';
 import { SavedNote } from '../Planner.jsx';
 import { TripCost, useTripCost } from '../sections/TripCost.jsx';
 import { PartnerEsim } from '../sections/Partners.jsx';
 import { costSummaryText } from '../../../js/planner/cost.model.js';
+
+const shortDay = iso => iso.split('-').reverse().slice(0, 2).join('/');
+
+// Pontos turísticos do país já no site; os da cidade escolhida vêm primeiro.
+function suggestedPlaces(trip) {
+  const city = (trip.city?.name ?? '').toLowerCase();
+  const all = (COUNTRIES[trip.countryKey]?.landmarks ?? []).filter(item => item?.name && item.status === 'verified');
+  const inCity = city ? all.filter(item => String(item.city ?? '').toLowerCase().includes(city)) : [];
+  return [...new Set([...inCity, ...all].map(item => item.name))].slice(0, 8);
+}
+
+function itineraryLines(trip) {
+  const lines = tripDayList(trip).filter(day => trip.itinerary?.[day.date]).map(day => `${shortDay(day.date)} (${day.weekday}): ${trip.itinerary[day.date].replace(/\n+/g, ' / ')}`);
+  return lines.length ? ['Roteiro:', ...lines] : [];
+}
 
 function summaryText(trip, cost) {
   return [
@@ -18,6 +34,8 @@ function summaryText(trip, cost) {
     trip.interests.length ? `Interesses: ${trip.interests.map(id => INTERESTS[id]).join(', ')}` : '',
     '',
     ...costSummaryText(cost),
+    '',
+    ...itineraryLines(trip),
     '',
     'Planejado no Vacationing.'
   ].filter((line, index, all) => line || all[index - 1]).join('\n').trim();
@@ -46,6 +64,38 @@ function downloadIcs(trip) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function ItineraryDay({ trip, day, places }) {
+  const saved = trip.itinerary?.[day.date] ?? '';
+  const [draft, setDraft] = useState(saved);
+  const commit = value => save(trip, { itinerary: { ...trip.itinerary, [day.date]: value } });
+  const add = name => {
+    const next = [draft.trim(), name].filter(Boolean).join('\n').slice(0, MAX_ITINERARY_TEXT);
+    setDraft(next);
+    commit(next);
+  };
+  const id = `planner-day-${day.date}`;
+  return (
+    <div className="planner-day">
+      <label className="planner-block-title" htmlFor={id}>Dia {day.number} · {shortDay(day.date)} <small>{day.weekday}</small></label>
+      <textarea className="form-field__control" id={id} rows={2} maxLength={MAX_ITINERARY_TEXT} placeholder="O que você vai fazer neste dia?" value={draft} onChange={event => setDraft(event.target.value)} onBlur={() => { if (draft !== saved) commit(draft); }} />
+      {places.length > 0 && <div className="planner-tags" role="group" aria-label={`Adicionar ao dia ${day.number}`}>{places.map(name => <button type="button" className="planner-tag" key={name} onClick={() => add(name)}>+ {name}</button>)}</div>}
+    </div>
+  );
+}
+
+function Itinerary({ trip }) {
+  const days = tripDayList(trip);
+  const places = suggestedPlaces(trip);
+  if (!days.length) return null;
+  return (
+    <details className="planner-card">
+      <summary className="planner-block-title">Roteiro (opcional)</summary>
+      <p className="planner-hint">Anote o que pretende fazer em cada dia. Fica salvo na viagem e vai no resumo copiado.{places.length > 0 && ' Os atalhos são pontos turísticos do destino.'}</p>
+      {days.map(day => <ItineraryDay trip={trip} day={day} places={places} key={day.date} />)}
+    </details>
+  );
+}
+
 export function SummaryStep({ trip, onDelete }) {
   const [status, setStatus] = useState('');
   const [share, shareResult] = useShare();
@@ -66,6 +116,7 @@ export function SummaryStep({ trip, onDelete }) {
       </div>
       <TripCost trip={trip} cost={cost} onStep={step => goToStep(trip, step)} />
       <PartnerEsim />
+      <Itinerary trip={trip} />
       {trip.interests.length > 0 && (
         <div className="planner-card">
           <h4 className="planner-block-title">Interesses</h4>

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { AIRPORT_GUIDES, CARD_OFFERS, UPGRADE_METHODS } from '../js/miles.data.js';
 import { AirportRepository } from '../js/airports.repository.js';
-import { annualFeeAmount, cardMatches, evaluateRedemption, filterLoungesByTerminal, findVerifiedLounges, loungeNetworks, parseBrazilianNumber, rankAirportMatches, verifiedRecord } from '../js/miles.tools.js';
+import { annualFeeAmount, cardMatches, evaluateRedemption, impliedMilheiro, milesPurchaseReference, filterLoungesByTerminal, findVerifiedLounges, loungeNetworks, parseBrazilianNumber, rankAirportMatches, verifiedRecord } from '../js/miles.tools.js';
 
 const result = evaluateRedemption({ cashFare: 'R$ 4.200,00', points: '80.000', fees: 'R$ 350,00' });
 assert.equal(result.replaced, 3850);
@@ -18,6 +18,14 @@ for (const input of [
 ]) assert.ok(evaluateRedemption(input).error, JSON.stringify(input));
 assert.equal(evaluateRedemption({ cashFare: '4200', points: '80000', fees: '' }).taxes, 0);
 assert.equal(evaluateRedemption({ cashFare: '4200', points: '80000', fees: '4200' }).perThousand, 0);
+
+const implied = impliedMilheiro({ cashFare: 'R$ 4.200,00', miles: '80.000', fees: 'R$ 350,00' });
+assert.equal(implied.milheiro, 48.125);
+assert.ok(impliedMilheiro({ cashFare: '300', miles: '80.000', fees: '350' }).error);
+assert.ok(impliedMilheiro({ cashFare: '', miles: '80.000', fees: '' }).error);
+const ref = { brlPer1000: 30, date: '2026-11', sourceName: 'Programa X', sourceUrl: 'https://exemplo.com.br/milhas' };
+assert.equal(milesPurchaseReference(ref).brlPer1000, 30);
+for (const bad of [null, {}, { ...ref, date: '2026-13' }, { ...ref, date: undefined }, { ...ref, sourceUrl: 'http://x.com' }, { ...ref, sourceUrl: 'javascript:1' }, { ...ref, sourceName: '' }, { ...ref, brlPer1000: 0 }]) assert.equal(milesPurchaseReference(bad), null);
 
 assert.equal(CARD_OFFERS.length, 8);
 for (const card of CARD_OFFERS) { assert.ok(verifiedRecord(card), card.id); assert.ok(annualFeeAmount(card) !== null, card.id); }

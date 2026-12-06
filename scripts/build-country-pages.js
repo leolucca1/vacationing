@@ -14,7 +14,7 @@
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { COUNTRIES, CONTINENT_LABELS } from '../js/countries.dataset.js';
-import { CITY_PAGES_DIR, COUNTRY_PAGES_DIR, capitalLandmarks, capitalPagePath, countrySlug } from '../js/country.slug.js';
+import { CITY_PAGES_DIR, COUNTRY_PAGES_DIR, capitalLandmarks, capitalPagePath, cityPagePath, countrySlug, otherCities } from '../js/country.slug.js';
 import { PARTNERS, klookUrl, subIdPart, tagPartnerUrl } from '../js/planner/partners.js';
 import { cityHash, countryHash, planHash } from '../js/share.link.js';
 import { withCsp, DRIVE_SCRIPT_TAG } from './csp.js';
@@ -64,7 +64,18 @@ const escapeHtml = value => String(value ?? '')
   .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
   .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const plain = value => String(value ?? '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
-const httpsUrl = value => (/^https:\/\/[^\s"'<>]+$/.test(value ?? '') ? value : null);
+// Fotos do Wikimedia em duas larguras padrão (500 e 960). Special:FilePath continua
+// como está (só muda ?width=); miniaturas de upload.wikimedia.org trocam o "960px-".
+// .places: colunas de ao menos 220px, uma coluna só em telas estreitas.
+const IMG_SIZES = '(max-width: 480px) 92vw, 240px';
+export function imgSrcset(url) {
+  let small = null;
+  if (/^https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/[^?]+\?width=960$/.test(url)) small = url.replace(/width=960$/, 'width=500');
+  else if (/^https:\/\/upload\.wikimedia\.org\/.+\/960px-[^/]+$/.test(url)) small = url.replace(/\/960px-([^/]+)$/, '/500px-$1');
+  return small ? ` srcset="${escapeHtml(small)} 500w, ${escapeHtml(url)} 960w" sizes="${IMG_SIZES}"` : '';
+}
+
+const httpsUrl = value =>(/^https:\/\/[^\s"'<>]+$/.test(value ?? '') ? value : null);
 const brDate = iso => (/^\d{4}-\d{2}(-\d{2})?$/.test(iso ?? '') ? `${iso.slice(5, 7)}/${iso.slice(0, 4)}` : null);
 const clip = (text, max) => (text.length <= max ? text : `${text.slice(0, max - 1).replace(/\s+\S*$/, '')}…`);
 
@@ -355,7 +366,7 @@ ${months.length ? `    <p class="muted">Meses mais indicados: ${escapeHtml(month
     <h2>O que ver</h2>
     <ul class="places">
 ${landmarks.map(item => `      <li>
-        <img src="${escapeHtml(item.media.url)}" alt="${escapeHtml(item.name)}" loading="lazy" decoding="async">
+        <img src="${escapeHtml(item.media.url)}"${imgSrcset(item.media.url)} alt="${escapeHtml(item.name)}" loading="lazy" decoding="async">
         <div><strong>${escapeHtml(item.name)}</strong>${item.city ? `<small>${escapeHtml(item.city)}</small>` : ''}
           <br><small>Foto: ${httpsUrl(item.media.sourcePage) ? `<a href="${escapeHtml(item.media.sourcePage)}" rel="noopener">${escapeHtml(item.media.author ?? 'Wikimedia Commons')}</a>` : escapeHtml(item.media.author ?? 'Wikimedia Commons')}${item.media.license ? ` · ${escapeHtml(item.media.license)}` : ''}</small></div>
       </li>`).join('\n')}
@@ -401,7 +412,7 @@ ${faq.map(([question, answer]) => `      <h3>${escapeHtml(question)}</h3>
 `;
 }
 
-export function indexPage(countries, capitals = []) {
+export function indexPage(countries, capitals = [], others = []) {
   const url = `${SITE_URL}${COUNTRY_PAGES_DIR}/`;
   const title = 'Guias de viagem de 196 países para brasileiros | Vacationing';
   const description = 'Visto para brasileiros, melhor época, moeda e o que ver em 196 países. Escolha um destino e explore no globo 3D do Vacationing.';
@@ -429,6 +440,11 @@ ${capitals.length ? `
     <ul class="list">
 ${[...capitals].sort((a, b) => a.country.capital.localeCompare(b.country.capital, 'pt-BR')).map(({ country }) => `      <li><a href="../${capitalPagePath(country)}">${escapeHtml(country.capital)}</a> <small>${escapeHtml(country.namePt)}</small></li>`).join('\n')}
     </ul>
+` : ''}${others.length ? `
+    <h2>Guias de outras cidades</h2>
+    <ul class="list">
+${[...others].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).map(({ country, name }) => `      <li><a href="../${cityPagePath(country, name)}">${escapeHtml(name)}</a> <small>${escapeHtml(country.namePt)}</small></li>`).join('\n')}
+    </ul>
 ` : ''}
     <footer>
       Atualizado em ${PAGES_UPDATED.split('-').reverse().join('/')}. <a href="../cupons.html">Cupons</a> · <a href="../parceiros.html">Parceiros</a> · <a href="../privacidade.html">Privacidade</a>
@@ -453,9 +469,9 @@ function populationText(value) {
   return `${value} habitantes`;
 }
 
-export function capitalPage(country, city) {
-  const name = country.capital;
-  const url = `${SITE_URL}${CITY_PAGES_DIR}/${capitalSlug(country)}/`;
+export function capitalPage(country, city, other = null) {
+  const name = other?.name ?? country.capital;
+  const url = `${SITE_URL}${other ? cityPagePath(country, name) : `${CITY_PAGES_DIR}/${capitalSlug(country)}/`}`;
   const countryPath = `../../${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/`;
   const cityRef = { country: country.alpha2, index: city.index };
   const globe = `../../${cityHash(cityRef)}`;
@@ -466,7 +482,7 @@ export function capitalPage(country, city) {
     { name: country.namePt, url: `${SITE_URL}${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/`, href: countryPath },
     { name, url }
   ]);
-  const landmarks = capitalLandmarks(country).filter(item => httpsUrl(item.media.url)).slice(0, 6);
+  const landmarks = (other?.landmarks ?? capitalLandmarks(country)).filter(item => httpsUrl(item.media.url)).slice(0, 6);
   const visa = visaInfo(country);
   const months = bestMonths(country);
   const image = landmarks[0]?.media.url ?? `${SITE_URL}og-image.png`;
@@ -483,7 +499,7 @@ export function capitalPage(country, city) {
     ['Moeda', plain(country.currency)],
     ['Idioma', plain(country.lang)],
     ['Fuso horário', plain(country.timezoneLabel)],
-    ['Aeroporto', country.airport ? `${country.airport}${country.airportCity ? ` · ${country.airportCity}` : ''}` : null]
+    ['Aeroporto', !other && country.airport ? `${country.airport}${country.airportCity ? ` · ${country.airportCity}` : ''}` : null]
   ].filter(([, value]) => value);
   const faq = [
     [`O que ver em ${name}?`, sentence(landmarks.map(item => item.name).join(', '))],
@@ -511,7 +527,7 @@ export function capitalPage(country, city) {
     <div class="identity">
       <img src="https://flagcdn.com/w80/${country.alpha2.toLowerCase()}.png" alt="" width="56" height="42">
       <div>
-        <div class="eyebrow">Capital de ${escapeHtml(country.namePt)}</div>
+        <div class="eyebrow">${other ? 'Cidade em' : 'Capital de'} ${escapeHtml(country.namePt)}</div>
         <h1>${escapeHtml(name)}</h1>
       </div>
     </div>
@@ -524,7 +540,7 @@ ${facts.map(([label, value]) => `      <div><dt>${escapeHtml(label)}</dt><dd>${e
     <h2>O que ver em ${escapeHtml(name)}</h2>
     <ul class="places">
 ${landmarks.map(item => `      <li>
-        <img src="${escapeHtml(item.media.url)}" alt="${escapeHtml(item.name)}" loading="lazy" decoding="async">
+        <img src="${escapeHtml(item.media.url)}"${imgSrcset(item.media.url)} alt="${escapeHtml(item.name)}" loading="lazy" decoding="async">
         <div><strong>${escapeHtml(item.name)}</strong>
           <br><small>Foto: ${httpsUrl(item.media.sourcePage) ? `<a href="${escapeHtml(item.media.sourcePage)}" rel="noopener">${escapeHtml(item.media.author ?? 'Wikimedia Commons')}</a>` : escapeHtml(item.media.author ?? 'Wikimedia Commons')}${item.media.license ? ` · ${escapeHtml(item.media.license)}` : ''}</small></div>
       </li>`).join('\n')}
@@ -536,7 +552,7 @@ ${landmarks.map(item => `      <li>
     <h2>Melhor época</h2>
     <p>${escapeHtml(plain(country.bestTime))}</p>
 ${months.length ? `    <p class="muted">Meses mais indicados: ${escapeHtml(months.join(', '))}.</p>\n` : ''}
-${country.airport && country.airport !== 'GRU' ? `    <section class="price" id="price" data-api="${PRICES_API}" data-airport="${escapeHtml(country.airport)}" hidden>
+${!other && country.airport && country.airport !== 'GRU' ? `    <section class="price" id="price" data-api="${PRICES_API}" data-airport="${escapeHtml(country.airport)}" hidden>
       <h2>Passagens: São Paulo → ${escapeHtml(country.airportCity || name)}</h2>
       <p><span class="muted">a partir de</span> <strong class="price__value" data-price></strong></p>
       <p class="muted" data-when></p>
@@ -850,14 +866,37 @@ export async function capitalsWithPages(countries) {
 }
 
 /**
+ * Cidades não capitais com página: [{ country, city, name, landmarks }]. Exige ao menos
+ * MIN_CITY_LANDMARKS pontos turísticos com foto (otherCities) e a cidade em data/admin,
+ * achada pelo nome (como costCities), para o botão Planejar levar o índice.
+ */
+export async function otherCitiesWithPages(countries) {
+  const list = [];
+  for (const country of countries) {
+    const groups = otherCities(country);
+    if (!groups.length) continue;
+    let admin;
+    try { admin = JSON.parse(await readFile(new URL(`data/admin/${country.alpha2}.json`, ROOT), 'utf8')); } catch { continue; }
+    for (const { name, landmarks } of groups) {
+      const index = (admin.cities ?? []).findIndex(row => [displayCityName(country.alpha2, row[4], row[0]), row[0]].some(label => plainName(label) === plainName(name)));
+      if (index < 0) continue;
+      const [, lat, lng, population] = admin.cities[index];
+      list.push({ country, city: { index, lat, lng, population }, name, landmarks });
+    }
+  }
+  return list;
+}
+
+/**
  * 404.html (o GitHub Pages serve para qualquer endereço inexistente): sugere o
  * guia de nome mais parecido com o fim do endereço ("paises/portugall" →
  * Portugal). Links absolutos, porque a página aparece em qualquer caminho.
  */
-export function notFoundPage(countries, capitals = []) {
+export function notFoundPage(countries, capitals = [], others = []) {
   const pages = [
     ...countries.map(country => [`${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/`, country.namePt]),
-    ...capitals.map(({ country }) => [capitalPagePath(country), `${country.capital} (${country.namePt})`])
+    ...capitals.map(({ country }) => [capitalPagePath(country), `${country.capital} (${country.namePt})`]),
+    ...others.map(({ country, name }) => [cityPagePath(country, name), `${name} (${country.namePt})`])
   ];
   const title = 'Página não encontrada | Vacationing';
   return `<!DOCTYPE html>
@@ -883,7 +922,12 @@ export function notFoundPage(countries, capitals = []) {
       <ul class="suggest"></ul>
     </div>
     <a class="cta" href="${SITE_URL}">Abrir o globo 3D</a>
-    <p><a href="${SITE_URL}${COUNTRY_PAGES_DIR}/">Ver os guias de todos os países</a></p>
+    <h2>Links úteis</h2>
+    <ul class="suggest">
+      <li><a href="${SITE_URL}${COUNTRY_PAGES_DIR}/">Guias de todos os países</a></li>
+      <li><a href="${SITE_URL}${VISA_PAGES_DIR}/sem-visto/">Países sem visto para brasileiros</a></li>
+    </ul>
+    <p>Para onde viajar em: ${WHEN_MONTHS.map(month => `<a href="${SITE_URL}${WHEN_PAGES_DIR}/${month.slug}/">${month.name}</a>`).join(' · ')}.</p>
   </main>
   <script>
     (function () {
@@ -935,7 +979,7 @@ export function notFoundPage(countries, capitals = []) {
 `;
 }
 
-export function sitemap(countries, capitals = [], costs = [], visas = [], months = []) {
+export function sitemap(countries, capitals = [], costs = [], visas = [], months = [], others = []) {
   const entry = (path, changefreq, priority) => `  <url><loc>${SITE_URL}${path}</loc><changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -944,6 +988,7 @@ ${[
     entry(`${COUNTRY_PAGES_DIR}/`, 'monthly', '0.8'),
     ...countries.map(country => entry(`${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/`, 'monthly', '0.7')),
     ...capitals.map(({ country }) => entry(`${CITY_PAGES_DIR}/${capitalSlug(country)}/`, 'monthly', '0.6')),
+    ...others.map(({ country, name }) => entry(cityPagePath(country, name), 'monthly', '0.6')),
     ...costs.map(slug => entry(`${COST_PAGES_DIR}/${slug}/`, 'monthly', '0.7')),
     ...visas.map(slug => entry(`${VISA_PAGES_DIR}/${slug}/`, 'monthly', '0.7')),
     ...months.map(slug => entry(`${WHEN_PAGES_DIR}/${slug}/`, 'monthly', '0.6')),
@@ -962,6 +1007,7 @@ export async function buildAll() {
   const countries = Object.values(COUNTRIES).filter(country => country.alpha2 && country.namePt)
     .sort((a, b) => a.namePt.localeCompare(b.namePt, 'pt-BR'));
   const capitals = await capitalsWithPages(countries);
+  const others = await otherCitiesWithPages(countries);
   const capitalPaths = new Map(capitals.map(({ country }) => [country.alpha2, `../../${CITY_PAGES_DIR}/${capitalSlug(country)}/`]));
   const visaGroups = countriesByVisa(countries);
   const visaPages = VISA_PAGES.filter(page => (visaGroups.get(page.kind) ?? []).length);
@@ -976,13 +1022,21 @@ export async function buildAll() {
     costs.push(item.slug);
     costFiles[`${COST_PAGES_DIR}/${item.slug}/index.html`] = html;
   }
-  const files = { [`${COUNTRY_PAGES_DIR}/index.html`]: indexPage(countries, capitals), 'sitemap.xml': sitemap(countries, capitals, costs, visaPages.map(page => page.slug), WHEN_MONTHS.map(month => month.slug)), '404.html': notFoundPage(countries, capitals), ...costFiles,
+  const files = { [`${COUNTRY_PAGES_DIR}/index.html`]: indexPage(countries, capitals, others), 'sitemap.xml': sitemap(countries, capitals, costs, visaPages.map(page => page.slug), WHEN_MONTHS.map(month => month.slug), others), '404.html': notFoundPage(countries, capitals, others), ...costFiles,
     ...Object.fromEntries(visaPages.map(page => [`${VISA_PAGES_DIR}/${page.slug}/index.html`, visaListPage(page, visaGroups)])),
     ...Object.fromEntries(WHEN_MONTHS.map((month, index) => [`${WHEN_PAGES_DIR}/${month.slug}/index.html`, whenPage(index, countries)])) };
   for (const country of countries) {
     files[`${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/index.html`] = countryPage(country, summaries.countries?.[country.alpha2], capitalPaths.get(country.alpha2));
   }
   for (const { country, city } of capitals) files[`${CITY_PAGES_DIR}/${capitalSlug(country)}/index.html`] = capitalPage(country, city);
+  for (const item of others) files[`${cityPagePath(item.country, item.name)}index.html`] = capitalPage(item.country, item.city, item);
+  // Guia do país: link para as outras cidades com página.
+  for (const country of countries) {
+    const mine = others.filter(item => item.country === country);
+    const path = `${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/index.html`;
+    if (!mine.length || !files[path]) continue;
+    files[path] = files[path].replace('\n    <footer>', `\n    <p class="note">Guias de cidades: ${mine.map(item => `<a href="../../${cityPagePath(country, item.name)}">${escapeHtml(item.name)}</a>`).join(' · ')}.</p>\n\n    <footer>`);
+  }
   // Links entre guias: os 4 países mais próximos do mesmo continente (distância
   // entre os centros, js/countries.dataset.js latlng), com a regra de visto.
   const nearby = country => countries
@@ -1010,6 +1064,7 @@ export async function buildAll() {
     if (!swap) continue;
     const paths = [`${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/index.html`];
     if (capitalPaths.has(country.alpha2)) paths.push(`${CITY_PAGES_DIR}/${capitalSlug(country)}/index.html`);
+    for (const item of others) if (item.country === country) paths.push(`${cityPagePath(country, item.name)}index.html`);
     for (const path of paths) if (files[path]) files[path] = files[path].replace(swap[0], swap[1]);
   }
   // Índice e guias apontam para as listas por regra de entrada.
@@ -1056,7 +1111,7 @@ async function main() {
   }
   const pages = (await readdir(new URL(`${COUNTRY_PAGES_DIR}/`, ROOT))).filter(name => !name.endsWith('.html')).length;
   const cities = (await readdir(new URL(`${CITY_PAGES_DIR}/`, ROOT))).length;
-  console.log(`${pages} páginas de país, ${cities} de capitais, índice e sitemap gerados.`);
+  console.log(`${pages} páginas de país, ${cities} de cidades (capitais e outras), índice e sitemap gerados.`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

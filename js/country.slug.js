@@ -22,6 +22,26 @@ export function capitalLandmarks(country) {
   return (country?.landmarks ?? []).filter(item => sameName(item.city, country.capital) && /^https:\/\//.test(item.media?.url ?? ''));
 }
 
+/** Mínimo de pontos turísticos com foto para uma cidade não capital ganhar página. */
+export const MIN_CITY_LANDMARKS = 3;
+
+/** Cidades não capitais com pontos turísticos próprios: [{ name, landmarks }] (só com foto, ao menos `min`). */
+export function otherCities(country, min = MIN_CITY_LANDMARKS) {
+  const groups = new Map();
+  for (const item of country?.landmarks ?? []) {
+    if (!item.city || sameName(item.city, country.capital) || !/^https:\/\//.test(item.media?.url ?? '')) continue;
+    const key = countrySlug(item.city);
+    if (!groups.has(key)) groups.set(key, { name: item.city, landmarks: [] });
+    groups.get(key).landmarks.push(item);
+  }
+  return [...groups.values()].filter(group => group.landmarks.length >= min);
+}
+
+/** "cidades/rio-de-janeiro-brasil/" para uma cidade (capital ou não). */
+export function cityPagePath(country, cityName) {
+  return `${CITY_PAGES_DIR}/${countrySlug(`${cityName} ${country.namePt}`)}/`;
+}
+
 /** "cidades/lisboa-portugal/" quando a capital tem página; senão ''. */
 export function capitalPagePath(country) {
   if (!country?.capital || !capitalLandmarks(country).length) return '';

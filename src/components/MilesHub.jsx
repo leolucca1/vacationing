@@ -2,11 +2,11 @@
 // VIP. Tudo calcula enquanto a pessoa digita ou toca; nada é enviado para fora.
 import { useEffect, useState } from 'react';
 import { AIRPORT_GUIDES, CARD_OFFERS, MILES_TABS } from '../../js/miles.data.js';
-import { cardMatches, filterLoungesByTerminal, findVerifiedLounges, loungeNetworks, parseBrazilianNumber, rankAirportMatches, verifiedRecord } from '../../js/miles.tools.js';
+import { cardMatches, filterLoungesByTerminal, findVerifiedLounges, impliedMilheiro, loungeNetworks, parseBrazilianNumber, milesPurchaseReference, rankAirportMatches, verifiedRecord } from '../../js/miles.tools.js';
 import { AWARD_PROGRAMS, MILHEIRO_REFERENCE_DATE } from '../../js/planner/planner.estimates.js';
 import { app, useApp } from '../state/store.js';
 import { airports } from '../state/services.js';
-import { Indicator, Provenance, tabKeys } from './ui.jsx';
+import { ExternalLink, Indicator, Provenance, tabKeys } from './ui.jsx';
 
 const money = (value, cents = false) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 }).format(value);
 const number = value => Math.round(value).toLocaleString('pt-BR');
@@ -24,11 +24,6 @@ function readWhole(value) {
   if (!raw) return null;
   const parsed = parseBrazilianNumber(raw, { whole: true }) ?? parseBrazilianNumber(raw);
   return parsed !== null && parsed > 0 ? Math.round(parsed) : null;
-}
-
-function readMoney(value) {
-  const parsed = parseBrazilianNumber(value);
-  return parsed !== null && parsed >= 0 ? parsed : null;
 }
 
 export default function MilesHub() {
@@ -123,43 +118,36 @@ function Converter() {
   );
 }
 
+// Referência de compra de milhas: só aparece com fonte pública e data. Hoje não
+// há fonte pública verificada no projeto, então fica null e nada é mostrado.
+const PURCHASE_REFERENCE = milesPurchaseReference(null);
+
 function Worth() {
   const [cashText, setCash] = useState('');
   const [milesText, setMiles] = useState('');
   const [feesText, setFees] = useState('');
-  const [program, setProgram] = useState(AWARD_PROGRAMS[0].id);
-  const cash = readMoney(cashText);
-  const miles = readWhole(milesText);
-  const fees = feesText.trim() ? readMoney(feesText) : 0;
+  const result = cashText.trim() && milesText.trim() ? impliedMilheiro({ cashFare: cashText, miles: milesText, fees: feesText }) : null;
 
   return (
     <div className="miles-block">
-      <h3 className="miles-block__title">Vale a pena usar milhas?</h3>
-      <p className="miles-block__lead">Compare a passagem em dinheiro com a mesma passagem em milhas.</p>
+      <h3 className="miles-block__title">Quanto você paga por milheiro?</h3>
+      <p className="miles-block__lead">Digite o que você viu no site da companhia para a mesma passagem. A conta é só aritmética, sem veredito.</p>
       <div className="miles-worth-grid">
-        <label className="miles-field-label" htmlFor="miles-worth-cash">Preço em dinheiro (R$)<input className="miles-search" id="miles-worth-cash" inputMode="decimal" autoComplete="off" placeholder="4.200" value={cashText} onChange={event => setCash(event.target.value)} /></label>
         <label className="miles-field-label" htmlFor="miles-worth-miles">Milhas pedidas<input className="miles-search" id="miles-worth-miles" inputMode="numeric" autoComplete="off" placeholder="80.000" value={milesText} onChange={event => setMiles(event.target.value)} /></label>
-        <label className="miles-field-label" htmlFor="miles-worth-fees">Taxas (R$)<input className="miles-search" id="miles-worth-fees" inputMode="decimal" autoComplete="off" placeholder="350" value={feesText} onChange={event => setFees(event.target.value)} /></label>
+        <label className="miles-field-label" htmlFor="miles-worth-fees">Taxas em R$ (cobradas junto)<input className="miles-search" id="miles-worth-fees" inputMode="decimal" autoComplete="off" placeholder="350" value={feesText} onChange={event => setFees(event.target.value)} /></label>
+        <label className="miles-field-label" htmlFor="miles-worth-cash">Preço em dinheiro da mesma passagem (R$)<input className="miles-search" id="miles-worth-cash" inputMode="decimal" autoComplete="off" placeholder="4.200" value={cashText} onChange={event => setCash(event.target.value)} /></label>
       </div>
-      <span className="miles-field-label">Programa</span>
-      <Chips label="Programa" entries={PROGRAMS} value={program} onPick={setProgram} />
-      <div className="miles-convert-result" id="miles-worth-result" aria-live="polite"><WorthResult cash={cash} miles={miles} fees={fees} program={programOf(program)} /></div>
+      <div className="miles-convert-result" id="miles-worth-result" aria-live="polite">
+        {!result ? <p className="miles-empty">Preencha as milhas e o preço em dinheiro para ver a conta.</p>
+          : result.error ? <p className="miles-error">{result.error}</p> : (
+            <>
+              <p>Você estaria pagando <strong>{money(result.milheiro, true)} por mil milhas</strong>: ({money(result.fare, true)} − {money(result.taxes, true)} de taxas) ÷ {number(result.used)} milhas × 1.000.</p>
+              {PURCHASE_REFERENCE && <p>Referência de compra de milhas: {money(PURCHASE_REFERENCE.brlPer1000, true)} por mil, segundo <ExternalLink href={PURCHASE_REFERENCE.sourceUrl}>{PURCHASE_REFERENCE.sourceName}</ExternalLink> ({PURCHASE_REFERENCE.date}).</p>}
+              <Provenance kind="calculated" detail="com os valores que você digitou do site da companhia" />
+            </>
+          )}
+      </div>
     </div>
-  );
-}
-
-function WorthResult({ cash, miles, fees, program }) {
-  if (!cash || !miles || fees === null) return <p className="miles-empty">Preencha o preço e as milhas para ver o resultado.</p>;
-  if (fees >= cash) return <p className="miles-error">As taxas não podem ser maiores que o preço da passagem.</p>;
-  const perThousand = (cash - fees) / miles * 1000;
-  const good = perThousand > program.milheiroBRL;
-  return (
-    <>
-      <strong className={`miles-verdict miles-verdict--${good ? 'good' : 'bad'}`}>{good ? 'Vale a pena usar milhas' : 'Melhor pagar em dinheiro'}</strong>
-      <p>Cada 1.000 milhas rendem <strong>{money(perThousand, true)}</strong> nesta passagem. A referência da {program.name} é {money(program.milheiroBRL)}.</p>
-      <p>Em milhas, a passagem custa o equivalente a <strong>{money(miles / 1000 * program.milheiroBRL + fees)}</strong> (milhas + taxas), contra <strong>{money(cash)}</strong> em dinheiro.</p>
-      <Provenance kind="calculated" detail="com os valores que você digitou e o milheiro de referência" />
-    </>
   );
 }
 

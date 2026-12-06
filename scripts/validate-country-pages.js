@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { buildAll, SITE_URL } from './build-country-pages.js';
 import { COUNTRIES } from '../js/countries.dataset.js';
-import { capitalPagePath, countrySlug } from '../js/country.slug.js';
+import { MIN_CITY_LANDMARKS, capitalPagePath, cityPagePath, countrySlug, otherCities } from '../js/country.slug.js';
 
 const root = new URL('../', import.meta.url);
 const escapeHtml = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
@@ -73,15 +73,27 @@ for (const path of capitalPages) {
   const html = files[path];
   assert.match(html, /href="\.\.\/\.\.\/#\/[A-Z]{2}\/i\d+"/, `${path}: link para a cidade no globo`);
   // Chamada principal: o planejador com o país e a capital já escolhidos.
-  const country = countries.find(item => capitalPagePath(item) === path.replace(/index\.html$/, ''));
-  assert.ok(country, `${path}: país da capital`);
+  const dir = path.replace(/index\.html$/, '');
+  const country = countries.find(item => capitalPagePath(item) === dir || otherCities(item).some(city => cityPagePath(item, city.name) === dir));
+  assert.ok(country, `${path}: país da cidade`);
+  const isCapital = capitalPagePath(country) === dir;
+  const cityName = isCapital ? country.capital : otherCities(country).find(city => cityPagePath(country, city.name) === dir).name;
+  if (!isCapital) {
+    // Cidade não capital: ao menos MIN_CITY_LANDMARKS fotos, link do guia do país e do índice, SubID de cidade.
+    const photos = (/<ul class="places">[\s\S]*?<\/ul>/.exec(html)?.[0].match(/<img /g) ?? []).length;
+    assert.ok(photos >= MIN_CITY_LANDMARKS, `${path}: menos de ${MIN_CITY_LANDMARKS} pontos turísticos com foto`);
+    assert.ok(files[`paises/${countrySlug(country.namePt)}/index.html`].includes(`href="../../${dir}"`), `${path}: sem link no guia do país`);
+    assert.ok(files['paises/index.html'].includes(`href="../${dir}"`), `${path}: fora do índice de países`);
+    assert.ok(files['sitemap.xml'].includes(`${SITE_URL}${dir}`), `${path}: fora do sitemap`);
+    assert.match(html, /sub_id=cidade_/, `${path}: parceiros sem SubID de cidade`);
+  }
   assert.match(firstCta(html) ?? '', new RegExp(`^<a class="cta" href="\\.\\./\\.\\./#/${country.alpha2}/i\\d+/planejar">Planejar viagem para [^<]+</a>$`), `${path}: chamada principal leva ao planejador`);
   const countryUrl = `${SITE_URL}paises/${countrySlug(country.namePt)}/`;
   assertTrail(html, path, [
     ['Início', SITE_URL],
     ['Países', `${SITE_URL}paises/`],
     [country.namePt, countryUrl],
-    [country.capital, `${SITE_URL}${path.replace(/index\.html$/, '')}`]
+    [cityName, `${SITE_URL}${dir}`]
   ]);
   assert.ok(html.includes(`<link rel="canonical" href="${SITE_URL}${path.replace(/index\.html$/, '')}">`), `${path}: canonical`);
   assert.match(html, /href="\.\.\/\.\.\/paises\/[a-z0-9-]+\/"/, `${path}: volta para o país`);
@@ -91,7 +103,16 @@ for (const path of capitalPages) {
 }
 const sitemap = files['sitemap.xml'];
 assert.equal((sitemap.match(/<loc>/g) ?? []).length, countries.length + capitalPages.length + Object.keys(files).filter(path => path.startsWith('quanto-custa/') || path.startsWith('vistos/') || path.startsWith('quando-ir/')).length + 6, 'sitemap: início, índice, países, capitais, custos, vistos, meses, cupons, parceiros, sobre e privacidade');
-console.log(`Páginas de país: ${countries.length} páginas, ${capitalPages.length} de capitais, índice e sitemap em dia com os dados.`);
+// Fotos do Wikimedia: srcset 500w/960w, sizes e carregamento preguiçoso.
+for (const [path, content] of Object.entries(files)) {
+  for (const [tag] of content.matchAll(/<img src="https:\/\/(?:commons|upload)\.wikimedia\.org[^>]*>/g)) {
+    assert.match(tag, / srcset="[^"]+ 500w, [^"]+ 960w" sizes="[^"]+"/, `${path}: foto sem srcset 500w/960w`);
+    assert.ok(tag.includes('loading="lazy"') && tag.includes('decoding="async"'), `${path}: foto sem lazy/async`);
+  }
+}
+// 404: links úteis.
+for (const part of ['vistos/sem-visto/', 'quando-ir/janeiro/', 'paises/']) assert.ok(files['404.html'].includes(`${SITE_URL}${part}`), `404.html: link para ${part}`);
+console.log(`Páginas de país:${countries.length} páginas, ${capitalPages.length} de capitais, índice e sitemap em dia com os dados.`);
 
 // Páginas "Quanto custa": uma por cidade com preços de fonte, no sitemap, com o planejador e a tabela.
 const costPages = Object.keys(files).filter(path => path.startsWith('quanto-custa/'));
