@@ -23,7 +23,7 @@ export function capitalLandmarks(country) {
 }
 
 /** Mínimo de pontos turísticos com foto para uma cidade não capital ganhar página. */
-export const MIN_CITY_LANDMARKS = 3;
+export const MIN_CITY_LANDMARKS = 2;
 
 /** Cidades não capitais com pontos turísticos próprios: [{ name, landmarks }] (só com foto, ao menos `min`). */
 export function otherCities(country, min = MIN_CITY_LANDMARKS) {

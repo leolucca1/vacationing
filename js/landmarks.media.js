@@ -1,3 +1,5 @@
+import { EXTRA_LANDMARKS_AMERICAS } from './landmarks.extra.americas.js';
+import { EXTRA_LANDMARKS_WORLD } from './landmarks.extra.world.js';
 // Identidade geográfica (Wikidata) separada do arquivo editorial (Wikimedia Commons).
 // Arquivos, autores e licenças conferidos em 2026-09. Países sem mídia aqui não
 // recebem imagens genéricas nem os antigos candidatos Unsplash.
@@ -18,7 +20,7 @@ const commonsFile = (file, author, license, verifiedAt = '2026-09') => ({
   author, license, verified: true, verifiedAt
 });
 
-export const LANDMARK_MEDIA = Object.freeze({
+const BASE_MEDIA = {
   Afghanistan: [{ name: 'Minarete de Jam', city: 'Província de Ghor', countryCode: 'AF', wikidataId: 'Q192981', coordinates: [34.396556, 64.516056], media: commonsFile('Jam afghan architecture harirud brick.jpg', 'david adamec', 'Domínio público') }],
   Armenia: [{ name: 'Mosteiro de Khor Virap', city: 'Lusarat', countryCode: 'AM', wikidataId: 'Q1144626', coordinates: [39.878333, 44.576111], media: commonsFile('Monasterio Khor Virap, Armenia, 2016-10-01, DD 25.jpg', 'Diego Delso', 'CC BY-SA 4.0') }],
   Azerbaijan: [{ name: 'Torre da Donzela', city: 'Baku', countryCode: 'AZ', wikidataId: 'Q842822', coordinates: [40.3661, 49.8372], media: commonsFile('Maiden tower IMG 8521.jpg', 'AlixSaz', 'CC BY-SA 4.0') }],
@@ -239,4 +241,11 @@ export const LANDMARK_MEDIA = Object.freeze({
   Tonga: [{ name: 'Trilito Haʻamonga ʻa Maui', city: 'Tongatapu', countryCode: 'TO', wikidataId: 'Q1433433', coordinates: [-21.136667, -175.048056], media: commonsFile('Haʻamonga.jpg', 'Tauʻolunga', 'CC BY-SA 3.0') }],
   Tuvalu: [{ name: 'Atol de Funafuti', city: 'Funafuti', countryCode: 'TV', wikidataId: 'Q34126', coordinates: [-8.516667, 179.2], media: commonsFile('Tuvalu Funafuti Atoll.JPG', 'Gabriella Jacobi', 'CC BY-SA 3.0') }],
   Vanuatu: [{ name: 'Vulcão Yasur', city: 'Ilha de Tanna', countryCode: 'VU', wikidataId: 'Q392766', coordinates: [-19.528333, 169.448333], media: commonsFile('Mount Yasur eruption 2006, Tanna Island, Vanuatu, VAN 0516.jpg', 'Rolf Cosar', 'CC BY 2.5') }]
-});
+};
+
+// Extras por região (arquivos separados para não haver conflito entre levantamentos).
+const merged = { ...BASE_MEDIA };
+for (const extra of [EXTRA_LANDMARKS_AMERICAS, EXTRA_LANDMARKS_WORLD]) {
+  for (const [key, list] of Object.entries(extra)) merged[key] = [...(merged[key] ?? []), ...list];
+}
+export const LANDMARK_MEDIA = Object.freeze(merged);
