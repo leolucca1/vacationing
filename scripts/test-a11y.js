@@ -204,6 +204,16 @@ try {
   await press('Escape');
   await focusIs('#discover-button', 'Descobrir: Esc volta para o botão');
 
+  // ---------- Botão "Planejar viagem" das páginas de guia (#/JP/planejar) ----------
+  // Abre só a confirmação (nada é salvo) e limpa o hash para recarregar não reabrir.
+  await load('#/JP/planejar');
+  await focusIs('#wizard-title', 'link #/JP/planejar: foco na confirmação');
+  check(await evaluate("document.querySelector('#wizard-title')?.textContent === 'Planejar uma viagem para Japão?'"), 'link #/JP/planejar: confirmação do Japão');
+  check(await evaluate("location.hash === '' && !document.querySelector('.country-panel--open')"), 'link #/JP/planejar: hash limpo e um painel por vez');
+  await load('#/PT/i0/planejar');
+  await focusIs('#wizard-title', 'link #/PT/i0/planejar: foco na confirmação');
+  check(await evaluate("document.querySelector('#wizard-title')?.textContent === 'Planejar uma viagem para Lisboa?' && location.hash === ''"), 'link da capital: confirmação já com Lisboa');
+
   // ---------- Planejador: viagem inteira só com o teclado ----------
   await load('#/JP');
   await waitFor("document.querySelector('#country-plan-button')", 6000);

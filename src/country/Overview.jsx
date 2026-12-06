@@ -5,7 +5,7 @@ import { brasiliaTimezoneNote } from '../../js/timezone.br.js';
 import { localPerBrl } from '../../js/fx.service.js';
 import { loadCities, searchCities, topCities } from '../../js/geo/cities.js';
 import { summaryFor } from '../../js/summaries.js';
-import { PARTNERS, klookUrl } from '../../js/planner/partners.js';
+import { PARTNERS, klookUrl, tagPartnerUrl } from '../../js/planner/partners.js';
 import { cheapestFlight } from '../../js/api/prices.client.js';
 import { useApp, useExternal } from '../state/store.js';
 import { savedStore } from '../state/services.js';
@@ -227,13 +227,13 @@ function Partners({ country }) {
         <p className="partner-price">
           Passagem São Paulo → {country.namePt}: <strong>a partir de {wholeReais(Number(offer.price.amount))}</strong> ida e volta em {new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(new Date(offer.departureAt ?? Date.now()))}, por pessoa.{' '}
           <Provenance kind="cached" tag="span" detail="visto por outros viajantes; pode ter mudado" />{' '}
-          <ExternalLink href={offer.url} sponsored>Ver no Aviasales ↗</ExternalLink>
+          <ExternalLink href={tagPartnerUrl(offer.url, 'globo_pais_preco')} sponsored>Ver no Aviasales ↗</ExternalLink>
         </p>
       )}
       <div className="partner-links">
-        <ExternalLink className="partner-link" href={PARTNERS.aviasales.home} sponsored>Comparar passagens no Aviasales ↗</ExternalLink>
+        <ExternalLink className="partner-link" href={tagPartnerUrl(PARTNERS.aviasales.home, 'globo_pais')} sponsored>Comparar passagens no Aviasales ↗</ExternalLink>
         <ExternalLink className="partner-link" href={klookUrl(country.namePt)} sponsored>Passeios em {country.namePt} no Klook ↗</ExternalLink>
-        <ExternalLink className="partner-link" href={PARTNERS.yesim.home} sponsored>eSIM no Yesim ↗</ExternalLink>
+        <ExternalLink className="partner-link" href={tagPartnerUrl(PARTNERS.yesim.home, 'globo_pais')} sponsored>eSIM no Yesim ↗</ExternalLink>
       </div>
       <PartnerNote />
     </section>

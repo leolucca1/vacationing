@@ -3237,8 +3237,27 @@ body.route-mode .city-card { visibility: hidden; }
   grid-template-columns: minmax(var(--header-side, max-content), 1fr) minmax(0, 440px) minmax(var(--header-side, max-content), 1fr);
 }
 .app-header .search { width: 100%; }
+/* Celular: a marca é a coluna que cede (encolhe e, no limite, corta a palavra
+   com reticências); as ações ficam no tamanho natural. Assim nada se sobrepõe,
+   seja qual for a fonte carregada. Alvos de toque de 40px. */
 @media (max-width: 600px) {
-  .app-header { grid-template-columns: auto minmax(0, 1fr); }
+  .app-header { grid-template-columns: minmax(0, 1fr) auto; }
+  .app-header__brand { min-width: 0; min-height: 40px; max-width: 100%; overflow: hidden; gap: 6px; padding: 4px 6px 4px 4px; }
+  .app-header__brand-mark { flex: none; }
+  .app-header__brand-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.05rem; }
+  .header-action { height: 40px; min-width: 40px; }
+  .header-action--theme { width: 40px; }
+  .header-action--primary { padding: 0 10px; }
+  #saved-launcher { padding: 0 8px; }
+}
+@media (max-width: 420px) {
+  .app-header { gap: 6px; padding-inline: 6px; }
+  .app-header__actions { gap: 0; }
+  .header-action--primary { margin-right: 0; }
+}
+/* Só o globo: o botão da marca continua com 40px de alvo. */
+@media (max-width: 380px) {
+  .app-header__brand { min-width: 40px; justify-content: center; padding: 4px; }
 }
 
 /* Painel do país: ação principal de planejar, rota no globo como secundária. */
@@ -3706,6 +3725,9 @@ body.route-mode .city-card { visibility: hidden; }
 .trip-cost__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: .9rem; }
 .trip-cost__head strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .trip-cost__note { color: var(--color-text-muted); font-size: .76rem; }
+.partner-more { margin-top: 10px; }
+.partner-more > summary { cursor: pointer; font-size: .88rem; font-weight: 600; color: var(--color-accent-strong); }
+.partner-more > .partner-links { margin-top: 8px; }
 .trip-cost__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
 .live-search__toolbar + .planner-hint { margin: 6px 0 10px; }
 

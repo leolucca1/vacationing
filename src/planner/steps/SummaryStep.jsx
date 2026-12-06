@@ -7,6 +7,7 @@ import { countryName, tripFacts } from '../labels.js';
 import { goToStep } from '../Wizard.jsx';
 import { SavedNote } from '../Planner.jsx';
 import { TripCost, useTripCost } from '../sections/TripCost.jsx';
+import { PartnerEsim } from '../sections/Partners.jsx';
 import { costSummaryText } from '../../../js/planner/cost.model.js';
 
 function summaryText(trip, cost) {
@@ -52,6 +53,7 @@ export function SummaryStep({ trip, onDelete }) {
         <dl className="planner-recap__facts">{tripFacts(trip).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       </div>
       <TripCost trip={trip} cost={cost} onStep={step => goToStep(trip, step)} />
+      <PartnerEsim />
       {trip.interests.length > 0 && (
         <div className="planner-card">
           <h4 className="planner-block-title">Interesses</h4>

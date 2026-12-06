@@ -4,7 +4,8 @@
 //   2. o link #/BR abre o Brasil;
 //   3. todo ponto do Brasil desenhado no globo escolhe uma cidade (a área
 //      clicável das cidades, que já regrediu uma vez);
-//   4. uma página de país (paises/japao/) abre com título e link para o globo.
+//   4. uma página de país (paises/japao/) abre com título, botão para o
+//      planejador, link para o globo e trilha.
 //
 //   node scripts/smoke-browser.js        (CHROME_PATH=... para outro Chrome)
 //
@@ -59,7 +60,9 @@ try {
   // 4. Página de país.
   await send('Page.navigate', { url: `${base}paises/japao/` });
   check(await waitFor("document.querySelector('h1')?.textContent === 'Japão'", 10000), 'página do Japão abre');
-  check(await evaluate("Boolean(document.querySelector('a.cta[href=\"../../#/JP\"]'))"), 'página do Japão leva ao globo');
+  check(await evaluate("document.querySelector('a.cta')?.getAttribute('href') === '../../#/JP/planejar'"), 'página do Japão: chamada principal leva ao planejador');
+  check(await evaluate("Boolean(document.querySelector('a.cta-alt[href=\"../../#/JP\"]'))"), 'página do Japão leva ao globo');
+  check(await evaluate("document.querySelectorAll('nav[aria-label=\"Trilha\"] li').length === 3"), 'página do Japão: trilha Início › Países › Japão');
   // Fotos (Wikimedia, com redirecionamento) e bandeira carregam: a CSP já
   // bloqueou miniaturas de thumb.wikimedia.org. loading="lazy" não carregaria
   // fora da tela, então força o carregamento.

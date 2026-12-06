@@ -5,7 +5,7 @@ import { COUNTRIES } from '../../js/countries.dataset.js';
 import { capitalPagePath } from '../../js/country.slug.js';
 import { cityHash } from '../../js/share.link.js';
 import { reducedMotion } from '../../js/core/motion.js';
-import { PARTNERS, klookUrl } from '../../js/planner/partners.js';
+import { PARTNERS, klookUrl, tagPartnerUrl } from '../../js/planner/partners.js';
 import { useApp, useExternal } from '../state/store.js';
 import { countryKeyOfCity, globe, savedEntryForCity, savedStore, toggleSavedCity } from '../state/services.js';
 import { closeCity, planTrip, selectCountry } from '../state/actions.js';
@@ -113,7 +113,7 @@ function CityContent({ city }) {
       {page && <div className="partner-links"><a className="partner-link" href={page} target="_blank" rel="noopener">Guia de {country.capital}: o que ver ↗<span className="sr-only"> (abre em nova aba)</span></a></div>}
       <div className="partner-links">
         <ExternalLink className="partner-link" href={klookUrl(city.name)} sponsored>Passeios em {city.name} ↗</ExternalLink>
-        <ExternalLink className="partner-link" href={PARTNERS.aviasales.home} sponsored>Passagens ↗</ExternalLink>
+        <ExternalLink className="partner-link" href={tagPartnerUrl(PARTNERS.aviasales.home, 'globo_cidade')} sponsored>Passagens ↗</ExternalLink>
       </div>
       <PartnerNote />
       <p className="city-card__source">Dados: GeoNames (CC BY 4.0)</p>

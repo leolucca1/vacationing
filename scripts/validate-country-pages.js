@@ -5,14 +5,36 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { buildAll, SITE_URL } from './build-country-pages.js';
 import { COUNTRIES } from '../js/countries.dataset.js';
-import { countrySlug } from '../js/country.slug.js';
+import { capitalPagePath, countrySlug } from '../js/country.slug.js';
 
 const root = new URL('../', import.meta.url);
+const escapeHtml = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+const firstCta = html => /<a class="cta" [^>]*>[^<]*<\/a>/.exec(html)?.[0] ?? null;
+
+// Trilha: BreadcrumbList no JSON-LD e <nav aria-label="Trilha"> visível, com os mesmos nomes.
+function assertTrail(html, label, expected) {
+  const ld = JSON.parse(/<script type="application\/ld\+json">([^<]*)<\/script>/.exec(html)?.[1] ?? '{}');
+  const list = (ld['@graph'] ?? []).find(node => node['@type'] === 'BreadcrumbList');
+  assert.ok(list, `${label}: BreadcrumbList no JSON-LD`);
+  assert.deepEqual(list.itemListElement.map(item => [item.position, item.name, item.item]), expected.map(([name, url], i) => [i + 1, name, url]), `${label}: itens da trilha`);
+  const nav = /<nav class="trail" aria-label="Trilha">([\s\S]*?)<\/nav>/.exec(html)?.[1];
+  assert.ok(nav, `${label}: trilha visível`);
+  const shown = [...nav.matchAll(/<li>(?:<a href="[^"]+">|<span aria-current="page">)([^<]*)<\/(?:a|span)><\/li>/g)].map(match => match[1]);
+  assert.deepEqual(shown, expected.map(([name]) => escapeHtml(name)), `${label}: trilha visível igual à do JSON-LD`);
+  assert.equal((nav.match(/aria-current="page"/g) ?? []).length, 1, `${label}: só a página atual marcada`);
+}
 const files = await buildAll();
 for (const [path, content] of Object.entries(files)) {
   let disk = null;
   try { disk = await readFile(new URL(path, root), 'utf8'); } catch { /* falta */ }
   assert.equal(disk, content, `${path} desatualizado: rode npm run build:pages`);
+}
+// Links curtos da Travelpayouts levam a origem do clique (SubID: pais_/cidade_ + nome).
+for (const [path, content] of Object.entries(files)) {
+  if (!/^(paises|cidades)\/[^/]+\/index\.html$/.test(path)) continue;
+  for (const [, href] of content.matchAll(/href="(https:\/\/[a-z]+\.tpm\.lv\/[^"]+)"/g)) {
+    assert.match(href, /\?sub_id=(pais|cidade)_[a-z0-9_]+$/, `${path}: link de parceiro sem SubID (${href})`);
+  }
 }
 const dirs = (await readdir(new URL('paises/', root), { withFileTypes: true })).filter(entry => entry.isDirectory()).map(entry => entry.name);
 const countries = Object.values(COUNTRIES);
@@ -29,6 +51,14 @@ for (const country of countries) {
   assert.match(shownDescription, /brasileiro|nacional/, `${country.namePt}: descrição responde a regra de entrada`);
   assert.match(html, /property="og:image" content="https:\/\//, `${country.namePt}: imagem https`);
   assert.ok(html.includes(`href="../../#/${country.alpha2}"`), `${country.namePt}: link para o globo`);
+  // Chamada principal (primeiro .cta): o planejador com o país já escolhido.
+  assert.equal(firstCta(html), `<a class="cta" href="../../#/${country.alpha2}/planejar">Planejar viagem para ${escapeHtml(country.namePt)}</a>`, `${country.namePt}: chamada principal leva ao planejador`);
+  const slug = countrySlug(country.namePt);
+  assertTrail(html, `paises/${slug}`, [
+    ['Início', SITE_URL],
+    ['Países', `${SITE_URL}paises/`],
+    [country.namePt, `${SITE_URL}paises/${slug}/`]
+  ]);
   assert.ok(html.includes(`<link rel="canonical" href="${SITE_URL}paises/${countrySlug(country.namePt)}/">`), `${country.namePt}: canonical`);
   // Scripts externos permitidos: estatísticas sem cookies da Cloudflare e o Travelpayouts Drive.
   const scripts = html.match(/<script[^>]*src="[^"]*"/g) ?? [];
@@ -42,6 +72,17 @@ assert.ok(capitalPages.length >= 40, 'páginas de capitais: menos do que o esper
 for (const path of capitalPages) {
   const html = files[path];
   assert.match(html, /href="\.\.\/\.\.\/#\/[A-Z]{2}\/i\d+"/, `${path}: link para a cidade no globo`);
+  // Chamada principal: o planejador com o país e a capital já escolhidos.
+  const country = countries.find(item => capitalPagePath(item) === path.replace(/index\.html$/, ''));
+  assert.ok(country, `${path}: país da capital`);
+  assert.match(firstCta(html) ?? '', new RegExp(`^<a class="cta" href="\\.\\./\\.\\./#/${country.alpha2}/i\\d+/planejar">Planejar viagem para [^<]+</a>$`), `${path}: chamada principal leva ao planejador`);
+  const countryUrl = `${SITE_URL}paises/${countrySlug(country.namePt)}/`;
+  assertTrail(html, path, [
+    ['Início', SITE_URL],
+    ['Países', `${SITE_URL}paises/`],
+    [country.namePt, countryUrl],
+    [country.capital, `${SITE_URL}${path.replace(/index\.html$/, '')}`]
+  ]);
   assert.ok(html.includes(`<link rel="canonical" href="${SITE_URL}${path.replace(/index\.html$/, '')}">`), `${path}: canonical`);
   assert.match(html, /href="\.\.\/\.\.\/paises\/[a-z0-9-]+\/"/, `${path}: volta para o país`);
   assert.match(html, /property="og:image" content="https:\/\//, `${path}: imagem https`);

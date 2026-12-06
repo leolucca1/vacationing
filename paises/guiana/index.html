@@ -19,7 +19,7 @@
   <meta name="twitter:title" content="Guiana sem visto para brasileiros: melhor época e o que ver">
   <meta name="twitter:description" content="Guiana: brasileiro entra sem visto por até 30 dias. Melhor época: jun–ago e dez–jan. O que ver, moeda e custo: planeje grátis no Vacationing.">
   <meta name="twitter:image" content="https://commons.wikimedia.org/wiki/Special:FilePath/GuyanaKaieteurFalls2004.jpg?width=960">
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TouristDestination","name":"Guiana","description":"Guiana: brasileiro entra sem visto por até 30 dias. Melhor época: jun–ago e dez–jan. O que ver, moeda e custo: planeje grátis no Vacationing.","url":"https://vacationing.com.br/paises/guiana/","image":"https://commons.wikimedia.org/wiki/Special:FilePath/GuyanaKaieteurFalls2004.jpg?width=960","containedInPlace":{"@type":"Place","name":"América do Sul"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Guiana: brasileiro precisa de visto?","acceptedAnswer":{"@type":"Answer","text":"Isento de visto para brasileiros por até 30 dias. Passaporte obrigatório. Regras mudam: confirme antes de comprar a passagem."}},{"@type":"Question","name":"Guiana: qual a melhor época para ir?","acceptedAnswer":{"@type":"Answer","text":"Fevereiro a abril e agosto a outubro são as estações mais secas. Guiana tem duas temporadas chuvosas por ano. Meses mais indicados: jan, jun, jul, ago, dez."}},{"@type":"Question","name":"Guiana: qual a moeda?","acceptedAnswer":{"@type":"Answer","text":"Dólar da Guiana (GYD)."}},{"@type":"Question","name":"Guiana: que tomada e voltagem usa?","acceptedAnswer":{"@type":"Answer","text":"120V · Tipo A/B."}},{"@type":"Question","name":"Guiana: qual o fuso horário?","acceptedAnswer":{"@type":"Answer","text":"UTC−04:00."}}]}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TouristDestination","name":"Guiana","description":"Guiana: brasileiro entra sem visto por até 30 dias. Melhor época: jun–ago e dez–jan. O que ver, moeda e custo: planeje grátis no Vacationing.","url":"https://vacationing.com.br/paises/guiana/","image":"https://commons.wikimedia.org/wiki/Special:FilePath/GuyanaKaieteurFalls2004.jpg?width=960","containedInPlace":{"@type":"Place","name":"América do Sul"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Guiana: brasileiro precisa de visto?","acceptedAnswer":{"@type":"Answer","text":"Isento de visto para brasileiros por até 30 dias. Passaporte obrigatório. Regras mudam: confirme antes de comprar a passagem."}},{"@type":"Question","name":"Guiana: qual a melhor época para ir?","acceptedAnswer":{"@type":"Answer","text":"Fevereiro a abril e agosto a outubro são as estações mais secas. Guiana tem duas temporadas chuvosas por ano. Meses mais indicados: jan, jun, jul, ago, dez."}},{"@type":"Question","name":"Guiana: qual a moeda?","acceptedAnswer":{"@type":"Answer","text":"Dólar da Guiana (GYD)."}},{"@type":"Question","name":"Guiana: que tomada e voltagem usa?","acceptedAnswer":{"@type":"Answer","text":"120V · Tipo A/B."}},{"@type":"Question","name":"Guiana: qual o fuso horário?","acceptedAnswer":{"@type":"Answer","text":"UTC−04:00."}}]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://vacationing.com.br/"},{"@type":"ListItem","position":2,"name":"Países","item":"https://vacationing.com.br/paises/"},{"@type":"ListItem","position":3,"name":"Guiana","item":"https://vacationing.com.br/paises/guiana/"}]}]}</script>
   <script>
     try {
       var savedTheme = localStorage.getItem('traveling.theme');
@@ -42,7 +42,14 @@
     .eyebrow { color: var(--muted); font-size: .75rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
     h1 { margin: 0; font: 600 2.2rem/1.15 'Playfair Display', Georgia, serif; }
     h2 { margin: 32px 0 10px; font-size: 1.15rem; }
+    .trail { margin-bottom: 20px; font-size: .9rem; }
+    .trail ol { display: flex; flex-wrap: wrap; gap: 0 6px; margin: 0; padding: 0; list-style: none; }
+    .trail li + li::before { content: '›'; content: '›' / ''; margin-right: 6px; color: var(--muted); }
+    .trail a, .trail [aria-current] { display: inline-block; min-height: 24px; line-height: 24px; }
+    .trail a { text-decoration: none; }
+    .trail [aria-current] { color: var(--muted); }
     .cta { display: inline-flex; align-items: center; min-height: 48px; margin: 18px 0 8px; padding: 0 22px; border-radius: 999px; background: var(--cta); color: var(--cta-text); font-weight: 600; text-decoration: none; }
+    .cta-alt { display: inline-flex; align-items: center; min-height: 48px; margin: 18px 0 8px 12px; font-weight: 600; }
     .lead { font-size: 1.05rem; }
     .muted, small { color: var(--muted); }
     .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; margin: 20px 0 0; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--border); }
@@ -69,7 +76,13 @@
 </head>
 <body>
   <main>
-    <a class="back" href="../../">← Vacationing: explore o mundo</a>
+    <nav class="trail" aria-label="Trilha">
+      <ol>
+        <li><a href="../../">Início</a></li>
+        <li><a href="../">Países</a></li>
+        <li><span aria-current="page">Guiana</span></li>
+      </ol>
+    </nav>
     <div class="identity">
       <img src="https://flagcdn.com/w80/gy.png" alt="" width="56" height="42">
       <div>
@@ -77,8 +90,9 @@
         <h1>Guiana</h1>
       </div>
     </div>
-    <a class="cta" href="../../#/GY">Abrir Guiana no globo 3D</a>
-    <p class="muted"><small>No globo: cidades, estados, voos, milhas e um planejador de viagem passo a passo.</small></p>
+    <a class="cta" href="../../#/GY/planejar">Planejar viagem para Guiana</a>
+    <a class="cta-alt" href="../../#/GY">Ver Guiana no globo 3D</a>
+    <p class="muted"><small>No Vacationing: planejador de viagem passo a passo, cidades, estados, voos e milhas no globo 3D.</small></p>
 
     <p class="lead">Guiana ou Guyana, oficialmente a República Cooperativa da Guiana, é um país no norte da América do Sul. É limitado pelo Oceano Atlântico ao norte, Brasil ao sul e sudoeste, Venezuela ao oeste e Suriname ao leste. <small><a href="https://pt.wikipedia.org/wiki/Guiana" rel="noopener">Wikipédia</a> (CC BY-SA)</small></p>
 
@@ -120,7 +134,7 @@
       <p><span class="muted">a partir de</span> <strong class="price__value" data-price></strong></p>
       <p class="muted" data-when></p>
       <p><small data-seen></small></p>
-      <p><a class="cta" href="https://aviasales.tpm.lv/Eg0icasT" rel="noopener sponsored">Ver esse preço no Aviasales ↗</a></p>
+      <p><a class="cta" href="https://aviasales.tpm.lv/Eg0icasT?sub_id=pais_guiana" rel="noopener sponsored">Ver esse preço no Aviasales ↗</a></p>
     </section>
     <script>
   (function () {
@@ -160,14 +174,15 @@
 
     <h2>Planeje com parceiros</h2>
     <ul class="partners">
-      <li><a href="https://aviasales.tpm.lv/Eg0icasT" rel="noopener sponsored">Comparar passagens no Aviasales ↗</a></li>
+      <li><a href="https://aviasales.tpm.lv/Eg0icasT?sub_id=pais_guiana" rel="noopener sponsored">Comparar passagens no Aviasales ↗</a></li>
       <li><a href="https://affiliate.klook.com/redirect?aid=api%7C13694%7C06faab81c58f40e7a915a1d89-806253%7Cpid%7C806253&amp;k_site=https%3A%2F%2Fwww.klook.com%2Fpt-BR%2Fsearch%2Fresult%2F%3Fquery%3DGuiana" rel="noopener sponsored">Passeios em Guiana no Klook ↗</a></li>
-      <li><a href="https://tiqets.tpm.lv/75M0ZNHQ" rel="noopener sponsored">Ingressos de museus e atrações no Tiqets ↗</a></li>
-      <li><a href="https://yesim.tpm.lv/q8EBVN9W" rel="noopener sponsored">Internet no destino: eSIM no Yesim ↗</a></li>
+      <li><a href="https://tiqets.tpm.lv/75M0ZNHQ?sub_id=pais_guiana" rel="noopener sponsored">Ingressos de museus e atrações no Tiqets ↗</a></li>
+      <li><a href="https://yesim.tpm.lv/q8EBVN9W?sub_id=pais_guiana" rel="noopener sponsored">Internet no destino: eSIM no Yesim ↗</a></li>
     </ul>
     <p class="muted"><small>Links de parceiro: o Vacationing pode receber comissão, sem custo extra para você. <a href="../../parceiros.html">Saiba mais</a></small></p>
 
-    <a class="cta" href="../../#/GY">Ver Guiana no globo e planejar a viagem</a>
+    <a class="cta" href="../../#/GY/planejar">Planejar viagem para Guiana</a>
+    <a class="cta-alt" href="../../#/GY">Ver Guiana no globo 3D</a>
 
     <footer>
       Informações editoriais do Vacationing, revisadas em fontes públicas; preços e regras mudam. Atualizado em 15/11/2026.

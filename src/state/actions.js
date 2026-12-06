@@ -363,6 +363,24 @@ export function importSharedTrip(payload) {
   return added;
 }
 
+// #/JP/planejar (botão "Planejar viagem" das páginas de guia): abre só a
+// confirmação de viagem nova; nada é salvo até a pessoa confirmar. O hash é
+// limpo, como no link de viagem, para recarregar a página não reabrir.
+async function openPlanFromHash(countryKey, target, wantsCity) {
+  const hash = location.hash;
+  let city = null;
+  if (wantsCity) {
+    const cities = await loadCities(target.alpha2).catch(() => []);
+    city = (target.geonameId !== undefined
+      ? cities.find(item => item.geonameId === target.geonameId)
+      : cities.find(item => item.index === target.index)) ?? null;
+    // A pessoa trocou de link enquanto as cidades carregavam: vale o novo.
+    if (location.hash !== hash) return;
+  }
+  planTrip(countryKey, { city });
+  setHash('');
+}
+
 export async function openFromHash() {
   const shared = readSharedTrip(location.hash);
   if (shared) return openSharedTrip(shared);
@@ -370,6 +388,7 @@ export async function openFromHash() {
   const countryKey = target ? COUNTRY_BY_ALPHA2.get(target.alpha2) : null;
   if (!countryKey) return undefined;
   const wantsCity = target.geonameId !== undefined || target.index !== undefined;
+  if (target.plan) return openPlanFromHash(countryKey, target, wantsCity);
   // No celular o guia cobre a tela: link de cidade abre só o cartão da cidade.
   const phone = window.matchMedia('(max-width: 760px)').matches;
   if (app.get().countryKey !== countryKey && !(wantsCity && phone)) selectCountry(countryKey, { focus: false });

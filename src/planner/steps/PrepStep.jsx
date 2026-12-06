@@ -9,7 +9,6 @@ import { announce } from '../../state/focus.js';
 import { ExternalLink, Provenance } from '../../components/ui.jsx';
 import { MONTH_NAMES } from '../labels.js';
 import { save } from '../Wizard.jsx';
-import { PartnerEsim } from '../sections/Partners.jsx';
 
 export function PrepStep({ trip }) {
   const country = COUNTRIES[trip.countryKey];
@@ -28,7 +27,6 @@ export function PrepStep({ trip }) {
         <h4 className="planner-block-title">Checklist desta viagem</h4>
         <div className="planner-card" id="planner-prep-checklist"><Checklist trip={trip} country={country} /></div>
       </div>
-      <PartnerEsim />
     </>
   );
 }

@@ -565,6 +565,14 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
   assert.ok(klook.searchParams.get('aid').includes('806253'), 'marcador de parceiro');
   assert.equal(new URL(klook.searchParams.get('k_site')).searchParams.get('query'), 'São Paulo', 'busca da cidade');
   assert.equal(klookUrl(''), PARTNERS.klook.home);
+  // Origem do clique (SubID): só o lugar do site, nunca dado de quem clicou.
+  const { tagPartnerUrl, subIdPart } = await import('../js/planner/partners.js');
+  assert.equal(tagPartnerUrl(PARTNERS.yesim.home, 'pais_japao'), `${PARTNERS.yesim.home}?sub_id=pais_japao`, 'link curto: sub_id');
+  assert.equal(new URL(tagPartnerUrl(aviasalesUrl(trip, { origin: 'GRU', destination: 'LIS' }), 'planejador_voo')).searchParams.get('marker'), `${PARTNER_MARKER}.planejador_voo`, 'Aviasales: marcador.subid');
+  assert.equal(tagPartnerUrl(klookUrl('Lima'), 'pais_peru'), klookUrl('Lima'), 'Klook fica como está');
+  assert.equal(tagPartnerUrl('http://x.tpm.lv/a', 'ok'), 'http://x.tpm.lv/a', 'só https');
+  assert.equal(tagPartnerUrl(PARTNERS.yesim.home, 'Com Espaço'), PARTNERS.yesim.home, 'SubID inválido não entra');
+  assert.equal(subIdPart('São Tomé e Príncipe'), 'sao_tome_e_principe');
   const { esimOffer, activePromo } = await import('../js/planner/partners.js');
   assert.ok(esimOffer(new Date('2026-12-01T12:00:00Z')).label.includes('20% de desconto'), 'cupom dentro da validade');
   assert.ok(activePromo('yesim', new Date('2027-02-28T23:00:00-03:00')), 'vale até o fim do último dia');

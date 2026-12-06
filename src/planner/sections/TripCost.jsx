@@ -6,6 +6,20 @@ import { formatBRL } from '../../../js/planner/money.js';
 import { rates, usdRate } from '../../state/services.js';
 import { useRecentFare, useRoute } from '../../hooks/useRoute.js';
 import { ExternalLink, Provenance } from '../../components/ui.jsx';
+import { COUNTRIES } from '../../../js/countries.dataset.js';
+import { PARTNERS, aviasalesUrl, klookUrl, tagPartnerUrl } from '../../../js/planner/partners.js';
+
+// "Ver preço" ao lado da linha do custo: só onde há parceiro afiliado para aquilo.
+function rowPartner(row, trip, route) {
+  const tag = url => tagPartnerUrl(url, `planejador_custo_${row.id}`);
+  if (row.id === 'flights') {
+    const ready = route?.status === 'ready';
+    return { href: tag(aviasalesUrl(trip, ready ? { origin: route.origin.iata, destination: route.destination.iata } : {})), label: 'Ver passagens' };
+  }
+  if (row.id === 'activities') return { href: tag(klookUrl(trip.city?.name || COUNTRIES[trip.countryKey]?.namePt)), label: 'Ver passeios' };
+  if (row.id === 'transport' && (trip.transport === 'car' || trip.transport === 'mixed')) return { href: tag(PARTNERS.getrentacar.home), label: 'Ver aluguel de carro' };
+  return null;
+}
 
 /** Custo da viagem: { summary, local, loading }. */
 export function useTripCost(trip) {
@@ -22,19 +36,19 @@ export function useTripCost(trip) {
     // Sem data de volta, o preço visto é só de ida.
     seen: seenOffer ? { amount: Number(seenOffer.price.amount), foundOn: seenOffer.foundOn, departureAt: seenOffer.departureAt ?? null, returnAt: seenOffer.returnAt ?? null, oneWay: !seenOffer.returnAt } : null
   });
-  return { summary, local, loading: !route || route.status === 'loading' };
+  return { summary, local, route, loading: !route || route.status === 'loading' };
 }
 
-export function TripCost({ cost, onStep }) {
+export function TripCost({ trip, cost, onStep }) {
   return (
     <div className="planner-card trip-cost">
       <h4 className="planner-block-title">Quanto vai custar</h4>
-      <div id="planner-trip-cost" aria-live="polite" aria-busy={cost.loading}><Content {...cost} onStep={onStep} /></div>
+      <div id="planner-trip-cost" aria-live="polite" aria-busy={cost.loading}><Content {...cost} trip={trip} onStep={onStep} /></div>
     </div>
   );
 }
 
-function Content({ summary, local, loading, onStep }) {
+function Content({ summary, local, route, trip, loading, onStep }) {
   if (!summary.rows.length) return <p className="planner-hint">{loading ? 'Calculando…' : COST_EMPTY}</p>;
   const perPerson = summary.perPersonHigh !== summary.high;
   return (
@@ -45,7 +59,7 @@ function Content({ summary, local, loading, onStep }) {
         {perPerson && <small>{costRange(summary.perPersonLow, summary.perPersonHigh)} por pessoa</small>}
       </div>
       {summary.budget && <p className={`trip-cost__budget trip-cost__budget--${summary.budget.status}`}>{BUDGET_TEXT[summary.budget.status](formatBRL(summary.budget.amountBRL))}</p>}
-      <ul className="trip-cost__rows">{summary.rows.map(row => <Row row={row} onStep={onStep} key={row.id} />)}</ul>
+      <ul className="trip-cost__rows">{summary.rows.map(row => <Row row={row} partner={trip ? rowPartner(row, trip, route) : null} onStep={onStep} key={row.id} />)}</ul>
       {summary.reference && (
         <div className="trip-cost__reference">
           <span>Referência fora do total · {summary.reference.label}</span>
@@ -58,7 +72,7 @@ function Content({ summary, local, loading, onStep }) {
   );
 }
 
-function Row({ row, onStep }) {
+function Row({ row, partner, onStep }) {
   const { kind, options } = costRowProvenance(row);
   const notes = row.kind === 'quote' ? row.quotes.map(quote => quote.note).filter(Boolean) : [];
   const step = costRowRefreshStep(row);
@@ -74,6 +88,7 @@ function Row({ row, onStep }) {
       <div className="trip-cost__foot">
         <Provenance kind={kind} tag="span" {...options} />
         {step && <button className="planner-text-action" type="button" onClick={() => onStep(step)}>Atualizar preço<span className="sr-only"> de {row.label}</span></button>}
+        {partner && <ExternalLink className="planner-text-action trip-cost__partner" href={partner.href} sponsored>{partner.label} ↗<span className="sr-only"> (link de parceiro)</span></ExternalLink>}
       </div>
     </li>
   );

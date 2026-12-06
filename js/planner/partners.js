@@ -15,8 +15,34 @@ export const PARTNERS = Object.freeze({
   klook: { name: 'Klook', home: 'https://klook.tpm.lv/4Qabt2g9' },
   kiwitaxi: { name: 'Kiwitaxi', home: 'https://kiwitaxi.tpm.lv/TltcqdfY' },
   tiqets: { name: 'Tiqets', home: 'https://tiqets.tpm.lv/75M0ZNHQ' },
-  radicalstorage: { name: 'Radical Storage', home: 'https://radicalstorage.tpm.lv/Q1l5ZR1b' }
+  radicalstorage: { name: 'Radical Storage', home: 'https://radicalstorage.tpm.lv/Q1l5ZR1b' },
+  // AirHelp: assinatura AirHelp+ e o produto de conexão perdida (links prontos da marca).
+  airhelp: { name: 'AirHelp', home: 'https://airhelp.tpm.lv/3lAlcQUh', connection: 'https://airhelp.tpm.lv/6O659nxA' }
 });
+
+// ---------- Origem do clique (SubID) ----------
+// O painel da Travelpayouts agrupa cliques, vendas e comissão por SubID. Cada
+// link leva só o lugar do site de onde saiu (ex.: "pais_japao",
+// "planejador_voo"): nada sobre quem clicou.
+//   - links curtos (*.tpm.lv, *.tp.st): parâmetro sub_id;
+//   - busca do Aviasales: marcador "806253.<subid>";
+//   - os demais (ex.: Klook, que redireciona por conta própria) ficam como estão.
+const SUB_ID = /^[a-z0-9_]{1,48}$/;
+
+/** Texto qualquer → SubID aceito ("Japão" → "japao"). */
+export const subIdPart = value => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+
+/** Link de parceiro com a origem do clique. Link inválido ou de outro tipo volta igual. */
+export function tagPartnerUrl(url, subId) {
+  if (!SUB_ID.test(subId ?? '')) return url;
+  let parsed;
+  try { parsed = new URL(url); } catch { return url; }
+  if (parsed.protocol !== 'https:') return url;
+  if (/(^|.)tpm.lv$|(^|.)tp.st$/.test(parsed.hostname)) parsed.searchParams.set('sub_id', subId);
+  else if (parsed.hostname === 'www.aviasales.com' || parsed.hostname === 'aviasales.com') parsed.searchParams.set('marker', `${PARTNER_MARKER}.${subId}`);
+  else return url;
+  return parsed.href;
+}
 
 const IATA = /^[A-Z]{3}$/;
 const ddmm = iso => `${iso.slice(8, 10)}${iso.slice(5, 7)}`;

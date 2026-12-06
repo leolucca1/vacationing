@@ -3,9 +3,13 @@
 //   #/PT           país (ISO2)
 //   #/PT/c3117735  cidade pelo geonameId (identidade estável)
 //   #/PT/i12       cidade pela posição no arquivo, quando não há geonameId
+//   #/PT/planejar, #/PT/i12/planejar
+//                  abre a confirmação de viagem nova do planejador (vindo das
+//                  páginas de guia); nada é salvo até a pessoa confirmar
 // Hash e não caminho: o GitHub Pages não reescreve rotas.
 
-const HASH = /^#\/([A-Z]{2})(?:\/(c\d{1,10}|i\d{1,6}))?$/;
+const HASH = /^#\/([A-Z]{2})(?:\/(c\d{1,10}|i\d{1,6}))?(\/planejar)?$/;
+const PLAN_SUFFIX = '/planejar';
 
 export function countryHash(alpha2) {
   return /^[A-Z]{2}$/.test(alpha2 ?? '') ? `#/${alpha2}` : '';
@@ -17,14 +21,21 @@ export function cityHash(city) {
   return Number.isInteger(city.index) && city.index >= 0 ? `#/${city.country}/i${city.index}` : countryHash(city.country);
 }
 
-/** @returns {{ alpha2: string, geonameId?: number, index?: number } | null} */
+/** Link que abre o planejador com o país (e a cidade, se houver) já escolhido. */
+export function planHash(alpha2, city = null) {
+  const base = city ? cityHash({ ...city, country: alpha2 }) : countryHash(alpha2);
+  return base ? `${base}${PLAN_SUFFIX}` : '';
+}
+
+/** @returns {{ alpha2: string, geonameId?: number, index?: number, plan?: true } | null} */
 export function parseHash(hash) {
   const match = HASH.exec(String(hash ?? '').trim());
   if (!match) return null;
-  const [, alpha2, city] = match;
-  if (!city) return { alpha2 };
-  const value = Number(city.slice(1));
-  return city[0] === 'c' ? { alpha2, geonameId: value } : { alpha2, index: value };
+  const [, alpha2, city, plan] = match;
+  const target = { alpha2 };
+  if (city) target[city[0] === 'c' ? 'geonameId' : 'index'] = Number(city.slice(1));
+  if (plan) target.plan = true;
+  return target;
 }
 
 /** Endereço completo para compartilhar (sem o hash atual). */

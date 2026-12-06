@@ -89,9 +89,9 @@ assert.equal(memory.has('traveling.trips'), false, 'salvar não cria viagem');
 
 console.log('Salvos: identificadores, migração da lista antiga, duplicados, remoção, persistência e cidades após regenerar o arquivo verificados.');
 
-// Links compartilháveis (#/PT, #/PT/c123, #/PT/i4).
+// Links compartilháveis (#/PT, #/PT/c123, #/PT/i4, #/PT/planejar).
 {
-  const { cityHash, countryHash, parseHash, shareUrl, shareLink } = await import('../js/share.link.js');
+  const { cityHash, countryHash, parseHash, planHash, shareUrl, shareLink } = await import('../js/share.link.js');
   const assert = (await import('node:assert/strict')).default;
   assert.equal(countryHash('PT'), '#/PT');
   assert.equal(countryHash('pt'), '');
@@ -101,6 +101,16 @@ console.log('Salvos: identificadores, migração da lista antiga, duplicados, re
   assert.deepEqual(parseHash('#/BR/c3448439'), { alpha2: 'BR', geonameId: 3448439 });
   assert.deepEqual(parseHash('#/BR/i1'), { alpha2: 'BR', index: 1 });
   for (const bad of ['', '#', '#/', '#/xx', '#/BR/x1', '#/BR/i1/extra', '#/<script>']) assert.equal(parseHash(bad), null, `rejeita ${bad}`);
+  // #/JP/planejar: abre a confirmação do planejador (botão das páginas de guia).
+  assert.deepEqual(parseHash('#/JP/planejar'), { alpha2: 'JP', plan: true });
+  assert.deepEqual(parseHash('#/JP/i12/planejar'), { alpha2: 'JP', index: 12, plan: true });
+  assert.deepEqual(parseHash('#/BR/c3448439/planejar'), { alpha2: 'BR', geonameId: 3448439, plan: true });
+  for (const bad of ['#/JP/planejar/', '#/JP/Planejar', '#/JP/planejarx', '#/JP/planejar/i1', '#/JP/planejar/planejar', '#/jp/planejar', '#/JP//planejar']) assert.equal(parseHash(bad), null, `rejeita ${bad}`);
+  assert.equal(planHash('JP'), '#/JP/planejar');
+  assert.equal(planHash('JP', { index: 12 }), '#/JP/i12/planejar');
+  assert.equal(planHash('BR', { geonameId: 3448439, index: 1 }), '#/BR/c3448439/planejar');
+  assert.equal(planHash('jp'), '', 'país inválido não gera link');
+  assert.deepEqual(parseHash(planHash('JP', { index: 12 })), { alpha2: 'JP', index: 12, plan: true }, 'ida e volta');
   assert.equal(shareUrl('#/PT', { origin: 'https://vacationing.com.br', pathname: '/' }), 'https://vacationing.com.br/#/PT');
   const copied = [];
   assert.equal(await shareLink({ url: 'u' }, { clipboard: { writeText: async text => copied.push(text) } }), 'copied');

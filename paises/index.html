@@ -42,7 +42,14 @@
     .eyebrow { color: var(--muted); font-size: .75rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
     h1 { margin: 0; font: 600 2.2rem/1.15 'Playfair Display', Georgia, serif; }
     h2 { margin: 32px 0 10px; font-size: 1.15rem; }
+    .trail { margin-bottom: 20px; font-size: .9rem; }
+    .trail ol { display: flex; flex-wrap: wrap; gap: 0 6px; margin: 0; padding: 0; list-style: none; }
+    .trail li + li::before { content: '›'; content: '›' / ''; margin-right: 6px; color: var(--muted); }
+    .trail a, .trail [aria-current] { display: inline-block; min-height: 24px; line-height: 24px; }
+    .trail a { text-decoration: none; }
+    .trail [aria-current] { color: var(--muted); }
     .cta { display: inline-flex; align-items: center; min-height: 48px; margin: 18px 0 8px; padding: 0 22px; border-radius: 999px; background: var(--cta); color: var(--cta-text); font-weight: 600; text-decoration: none; }
+    .cta-alt { display: inline-flex; align-items: center; min-height: 48px; margin: 18px 0 8px 12px; font-weight: 600; }
     .lead { font-size: 1.05rem; }
     .muted, small { color: var(--muted); }
     .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; margin: 20px 0 0; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--border); }

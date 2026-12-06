@@ -19,7 +19,7 @@
   <meta name="twitter:title" content="Costa do Marfim: guia para brasileiros, melhor época e o que ver">
   <meta name="twitter:description" content="Costa do Marfim: veja as regras de entrada para brasileiros. Melhor época: nov–fev. O que ver, moeda e custo: planeje grátis no Vacationing.">
   <meta name="twitter:image" content="https://commons.wikimedia.org/wiki/Special:FilePath/Basilique_notre_Dame_de_la_Paix_de_Yamoussoukro.jpg?width=960">
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TouristDestination","name":"Costa do Marfim","description":"Costa do Marfim: veja as regras de entrada para brasileiros. Melhor época: nov–fev. O que ver, moeda e custo: planeje grátis no Vacationing.","url":"https://vacationing.com.br/paises/costa-do-marfim/","image":"https://commons.wikimedia.org/wiki/Special:FilePath/Basilique_notre_Dame_de_la_Paix_de_Yamoussoukro.jpg?width=960","containedInPlace":{"@type":"Place","name":"África"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Costa do Marfim: brasileiro precisa de visto?","acceptedAnswer":{"@type":"Answer","text":"Há divergência entre documentação institucional que lista brasileiros como isentos e orientação geral de visto/e-Visa; confirme o regime do passaporte comum com a embaixada antes de viajar. Regra conferida em 09/2026 na fonte oficial. Regras mudam: confirme antes de comprar a passagem."}},{"@type":"Question","name":"Costa do Marfim: qual a melhor época para ir?","acceptedAnswer":{"@type":"Answer","text":"Novembro–fevereiro é mais seco em Abidjan; junho–julho costuma concentrar chuva no sul. Meses mais indicados: jan, fev, nov, dez."}},{"@type":"Question","name":"Costa do Marfim: qual a moeda?","acceptedAnswer":{"@type":"Answer","text":"Franco CFA de BCEAO (XOF)."}},{"@type":"Question","name":"Costa do Marfim: que tomada e voltagem usa?","acceptedAnswer":{"@type":"Answer","text":"230V · tipos C/E."}},{"@type":"Question","name":"Costa do Marfim: qual o fuso horário?","acceptedAnswer":{"@type":"Answer","text":"UTC."}}]}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TouristDestination","name":"Costa do Marfim","description":"Costa do Marfim: veja as regras de entrada para brasileiros. Melhor época: nov–fev. O que ver, moeda e custo: planeje grátis no Vacationing.","url":"https://vacationing.com.br/paises/costa-do-marfim/","image":"https://commons.wikimedia.org/wiki/Special:FilePath/Basilique_notre_Dame_de_la_Paix_de_Yamoussoukro.jpg?width=960","containedInPlace":{"@type":"Place","name":"África"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Costa do Marfim: brasileiro precisa de visto?","acceptedAnswer":{"@type":"Answer","text":"Há divergência entre documentação institucional que lista brasileiros como isentos e orientação geral de visto/e-Visa; confirme o regime do passaporte comum com a embaixada antes de viajar. Regra conferida em 09/2026 na fonte oficial. Regras mudam: confirme antes de comprar a passagem."}},{"@type":"Question","name":"Costa do Marfim: qual a melhor época para ir?","acceptedAnswer":{"@type":"Answer","text":"Novembro–fevereiro é mais seco em Abidjan; junho–julho costuma concentrar chuva no sul. Meses mais indicados: jan, fev, nov, dez."}},{"@type":"Question","name":"Costa do Marfim: qual a moeda?","acceptedAnswer":{"@type":"Answer","text":"Franco CFA de BCEAO (XOF)."}},{"@type":"Question","name":"Costa do Marfim: que tomada e voltagem usa?","acceptedAnswer":{"@type":"Answer","text":"230V · tipos C/E."}},{"@type":"Question","name":"Costa do Marfim: qual o fuso horário?","acceptedAnswer":{"@type":"Answer","text":"UTC."}}]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://vacationing.com.br/"},{"@type":"ListItem","position":2,"name":"Países","item":"https://vacationing.com.br/paises/"},{"@type":"ListItem","position":3,"name":"Costa do Marfim","item":"https://vacationing.com.br/paises/costa-do-marfim/"}]}]}</script>
   <script>
     try {
       var savedTheme = localStorage.getItem('traveling.theme');
@@ -42,7 +42,14 @@
     .eyebrow { color: var(--muted); font-size: .75rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
     h1 { margin: 0; font: 600 2.2rem/1.15 'Playfair Display', Georgia, serif; }
     h2 { margin: 32px 0 10px; font-size: 1.15rem; }
+    .trail { margin-bottom: 20px; font-size: .9rem; }
+    .trail ol { display: flex; flex-wrap: wrap; gap: 0 6px; margin: 0; padding: 0; list-style: none; }
+    .trail li + li::before { content: '›'; content: '›' / ''; margin-right: 6px; color: var(--muted); }
+    .trail a, .trail [aria-current] { display: inline-block; min-height: 24px; line-height: 24px; }
+    .trail a { text-decoration: none; }
+    .trail [aria-current] { color: var(--muted); }
     .cta { display: inline-flex; align-items: center; min-height: 48px; margin: 18px 0 8px; padding: 0 22px; border-radius: 999px; background: var(--cta); color: var(--cta-text); font-weight: 600; text-decoration: none; }
+    .cta-alt { display: inline-flex; align-items: center; min-height: 48px; margin: 18px 0 8px 12px; font-weight: 600; }
     .lead { font-size: 1.05rem; }
     .muted, small { color: var(--muted); }
     .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; margin: 20px 0 0; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--border); }
@@ -69,7 +76,13 @@
 </head>
 <body>
   <main>
-    <a class="back" href="../../">← Vacationing: explore o mundo</a>
+    <nav class="trail" aria-label="Trilha">
+      <ol>
+        <li><a href="../../">Início</a></li>
+        <li><a href="../">Países</a></li>
+        <li><span aria-current="page">Costa do Marfim</span></li>
+      </ol>
+    </nav>
     <div class="identity">
       <img src="https://flagcdn.com/w80/ci.png" alt="" width="56" height="42">
       <div>
@@ -77,8 +90,9 @@
         <h1>Costa do Marfim</h1>
       </div>
     </div>
-    <a class="cta" href="../../#/CI">Abrir Costa do Marfim no globo 3D</a>
-    <p class="muted"><small>No globo: cidades, estados, voos, milhas e um planejador de viagem passo a passo.</small></p>
+    <a class="cta" href="../../#/CI/planejar">Planejar viagem para Costa do Marfim</a>
+    <a class="cta-alt" href="../../#/CI">Ver Costa do Marfim no globo 3D</a>
+    <p class="muted"><small>No Vacationing: planejador de viagem passo a passo, cidades, estados, voos e milhas no globo 3D.</small></p>
 
     <p class="lead">Costa do Marfim, oficial e protocolarmente República de Côte d&#39;Ivoire, é um país africano, limitado a norte pelo Mali e pelo Burquina Fasso, a leste pelo Gana, a sul pelo Oceano Atlântico e a oeste pela Libéria e pela Guiné. <small><a href="https://pt.wikipedia.org/wiki/Costa_do_Marfim" rel="noopener">Wikipédia</a> (CC BY-SA)</small></p>
 
@@ -120,7 +134,7 @@
       <p><span class="muted">a partir de</span> <strong class="price__value" data-price></strong></p>
       <p class="muted" data-when></p>
       <p><small data-seen></small></p>
-      <p><a class="cta" href="https://aviasales.tpm.lv/Eg0icasT" rel="noopener sponsored">Ver esse preço no Aviasales ↗</a></p>
+      <p><a class="cta" href="https://aviasales.tpm.lv/Eg0icasT?sub_id=pais_costa_do_marfim" rel="noopener sponsored">Ver esse preço no Aviasales ↗</a></p>
     </section>
     <script>
   (function () {
@@ -160,14 +174,15 @@
 
     <h2>Planeje com parceiros</h2>
     <ul class="partners">
-      <li><a href="https://aviasales.tpm.lv/Eg0icasT" rel="noopener sponsored">Comparar passagens no Aviasales ↗</a></li>
+      <li><a href="https://aviasales.tpm.lv/Eg0icasT?sub_id=pais_costa_do_marfim" rel="noopener sponsored">Comparar passagens no Aviasales ↗</a></li>
       <li><a href="https://affiliate.klook.com/redirect?aid=api%7C13694%7C06faab81c58f40e7a915a1d89-806253%7Cpid%7C806253&amp;k_site=https%3A%2F%2Fwww.klook.com%2Fpt-BR%2Fsearch%2Fresult%2F%3Fquery%3DCosta%2520do%2520Marfim" rel="noopener sponsored">Passeios em Costa do Marfim no Klook ↗</a></li>
-      <li><a href="https://tiqets.tpm.lv/75M0ZNHQ" rel="noopener sponsored">Ingressos de museus e atrações no Tiqets ↗</a></li>
-      <li><a href="https://yesim.tpm.lv/q8EBVN9W" rel="noopener sponsored">Internet no destino: eSIM no Yesim ↗</a></li>
+      <li><a href="https://tiqets.tpm.lv/75M0ZNHQ?sub_id=pais_costa_do_marfim" rel="noopener sponsored">Ingressos de museus e atrações no Tiqets ↗</a></li>
+      <li><a href="https://yesim.tpm.lv/q8EBVN9W?sub_id=pais_costa_do_marfim" rel="noopener sponsored">Internet no destino: eSIM no Yesim ↗</a></li>
     </ul>
     <p class="muted"><small>Links de parceiro: o Vacationing pode receber comissão, sem custo extra para você. <a href="../../parceiros.html">Saiba mais</a></small></p>
 
-    <a class="cta" href="../../#/CI">Ver Costa do Marfim no globo e planejar a viagem</a>
+    <a class="cta" href="../../#/CI/planejar">Planejar viagem para Costa do Marfim</a>
+    <a class="cta-alt" href="../../#/CI">Ver Costa do Marfim no globo 3D</a>
 
     <footer>
       Informações editoriais do Vacationing, revisadas em fontes públicas; preços e regras mudam. Atualizado em 15/11/2026.

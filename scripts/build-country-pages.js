@@ -3,7 +3,8 @@
 //   - prévia própria ao compartilhar o link (WhatsApp, Instagram, X): título,
 //     descrição e foto do país;
 //   - o Google indexar cada país (o globo é uma página só, em JavaScript).
-// Cada página tem o essencial em texto e o botão "Abrir no globo 3D" (#/ISO2).
+// Cada página tem o essencial em texto, o botão "Planejar viagem" (#/ISO2/planejar,
+// abre a confirmação do planejador) e o link secundário para o globo 3D (#/ISO2).
 //
 //   npm run build:pages
 //
@@ -14,7 +15,8 @@ import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { COUNTRIES, CONTINENT_LABELS } from '../js/countries.dataset.js';
 import { CITY_PAGES_DIR, COUNTRY_PAGES_DIR, capitalLandmarks, capitalPagePath, countrySlug } from '../js/country.slug.js';
-import { PARTNERS, klookUrl } from '../js/planner/partners.js';
+import { PARTNERS, klookUrl, subIdPart, tagPartnerUrl } from '../js/planner/partners.js';
+import { cityHash, countryHash, planHash } from '../js/share.link.js';
 import { withCsp, DRIVE_SCRIPT_TAG } from './csp.js';
 
 // Endereço público do site. Ao trocar de domínio, mude aqui e rode o gerador.
@@ -163,7 +165,14 @@ const STYLE = `
     .eyebrow { color: var(--muted); font-size: .75rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
     h1 { margin: 0; font: 600 2.2rem/1.15 'Playfair Display', Georgia, serif; }
     h2 { margin: 32px 0 10px; font-size: 1.15rem; }
+    .trail { margin-bottom: 20px; font-size: .9rem; }
+    .trail ol { display: flex; flex-wrap: wrap; gap: 0 6px; margin: 0; padding: 0; list-style: none; }
+    .trail li + li::before { content: '›'; content: '›' / ''; margin-right: 6px; color: var(--muted); }
+    .trail a, .trail [aria-current] { display: inline-block; min-height: 24px; line-height: 24px; }
+    .trail a { text-decoration: none; }
+    .trail [aria-current] { color: var(--muted); }
     .cta { display: inline-flex; align-items: center; min-height: 48px; margin: 18px 0 8px; padding: 0 22px; border-radius: 999px; background: var(--cta); color: var(--cta-text); font-weight: 600; text-decoration: none; }
+    .cta-alt { display: inline-flex; align-items: center; min-height: 48px; margin: 18px 0 8px 12px; font-weight: 600; }
     .lead { font-size: 1.05rem; }
     .muted, small { color: var(--muted); }
     .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; margin: 20px 0 0; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--border); }
@@ -224,10 +233,41 @@ function head({ title, description, url, image, imageAlt, jsonLd }) {
 </head>`;
 }
 
+// Trilha (Início › Países › País › Capital): o mesmo caminho vira BreadcrumbList
+// no JSON-LD e a navegação visível no topo da página. O último item é a própria
+// página, sem link.
+function breadcrumbs(items) {
+  const jsonLd = {
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item.name, item: item.url }))
+  };
+  const html = `<nav class="trail" aria-label="Trilha">
+      <ol>
+${items.map((item, i) => (i === items.length - 1
+    ? `        <li><span aria-current="page">${escapeHtml(item.name)}</span></li>`
+    : `        <li><a href="${escapeHtml(item.href)}">${escapeHtml(item.name)}</a></li>`)).join('\n')}
+      </ol>
+    </nav>`;
+  return { jsonLd, html };
+}
+
+// Chamada principal: o planejador já com o destino escolhido (só a confirmação;
+// nada é salvo até a pessoa confirmar). O globo fica como link secundário.
+function planLinks(name, planHref, globeHref) {
+  return `<a class="cta" href="${planHref}">Planejar viagem para ${escapeHtml(name)}</a>
+    <a class="cta-alt" href="${globeHref}">Ver ${escapeHtml(name)} no globo 3D</a>`;
+}
+
 export function countryPage(country, summary, capitalPath = null) {
   const slug = countrySlug(country.namePt);
   const url = `${SITE_URL}${COUNTRY_PAGES_DIR}/${slug}/`;
-  const globe = `../../#/${country.alpha2}`;
+  const globe = `../../${countryHash(country.alpha2)}`;
+  const plan = `../../${planHash(country.alpha2)}`;
+  const trail = breadcrumbs([
+    { name: 'Início', url: SITE_URL, href: '../../' },
+    { name: 'Países', url: `${SITE_URL}${COUNTRY_PAGES_DIR}/`, href: '../' },
+    { name: country.namePt, url }
+  ]);
   const visa = visaInfo(country);
   const landmarks = (country.landmarks ?? []).filter(item => httpsUrl(item.media?.url)).slice(0, 4);
   const cover = landmarks[0];
@@ -272,14 +312,15 @@ export function countryPage(country, summary, capitalPath = null) {
       {
         '@type': 'FAQPage',
         mainEntity: faq.map(([question, answer]) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer } }))
-      }
+      },
+      trail.jsonLd
     ]
   };
 
   return `${head({ title, description, url, image, imageAlt, jsonLd })}
 <body>
   <main>
-    <a class="back" href="../../">← Vacationing: explore o mundo</a>
+    ${trail.html}
     <div class="identity">
       <img src="${flag}" alt="" width="56" height="42">
       <div>
@@ -287,8 +328,8 @@ export function countryPage(country, summary, capitalPath = null) {
         <h1>${escapeHtml(country.namePt)}</h1>
       </div>
     </div>
-    <a class="cta" href="${globe}">Abrir ${escapeHtml(country.namePt)} no globo 3D</a>
-    <p class="muted"><small>No globo: cidades, estados, voos, milhas e um planejador de viagem passo a passo.</small></p>
+    ${planLinks(country.namePt, plan, globe)}
+    <p class="muted"><small>No Vacationing: planejador de viagem passo a passo, cidades, estados, voos e milhas no globo 3D.</small></p>
 ${summary?.text ? `
     <p class="lead">${escapeHtml(summary.text)}${summaryUrl ? ` <small><a href="${escapeHtml(summaryUrl)}" rel="noopener">Wikipédia</a> (CC BY-SA)</small>` : ''}</p>` : ''}
 
@@ -321,7 +362,7 @@ ${country.airport && country.airport !== 'GRU' ? `    <section class="price" id=
       <p><span class="muted">a partir de</span> <strong class="price__value" data-price></strong></p>
       <p class="muted" data-when></p>
       <p><small data-seen></small></p>
-      <p><a class="cta" href="${escapeHtml(PARTNERS.aviasales.home)}" rel="noopener sponsored">Ver esse preço no Aviasales ↗</a></p>
+      <p><a class="cta" href="${escapeHtml(tagPartnerUrl(PARTNERS.aviasales.home, `pais_${subIdPart(country.namePt)}`))}" rel="noopener sponsored">Ver esse preço no Aviasales ↗</a></p>
     </section>
     ${PRICE_SCRIPT}
 ` : ''}    <h2>Perguntas frequentes</h2>
@@ -332,14 +373,14 @@ ${faq.map(([question, answer]) => `      <h3>${escapeHtml(question)}</h3>
 
     <h2>Planeje com parceiros</h2>
     <ul class="partners">
-      <li><a href="${escapeHtml(PARTNERS.aviasales.home)}" rel="noopener sponsored">Comparar passagens no Aviasales ↗</a></li>
-      <li><a href="${escapeHtml(klookUrl(country.namePt))}" rel="noopener sponsored">Passeios em ${escapeHtml(country.namePt)} no Klook ↗</a></li>
-      <li><a href="${escapeHtml(PARTNERS.tiqets.home)}" rel="noopener sponsored">Ingressos de museus e atrações no Tiqets ↗</a></li>
-      <li><a href="${escapeHtml(PARTNERS.yesim.home)}" rel="noopener sponsored">Internet no destino: eSIM no Yesim ↗</a></li>
+      <li><a href="${escapeHtml(tagPartnerUrl(PARTNERS.aviasales.home, `pais_${subIdPart(country.namePt)}`))}" rel="noopener sponsored">Comparar passagens no Aviasales ↗</a></li>
+      <li><a href="${escapeHtml(tagPartnerUrl(klookUrl(country.namePt), `pais_${subIdPart(country.namePt)}`))}" rel="noopener sponsored">Passeios em ${escapeHtml(country.namePt)} no Klook ↗</a></li>
+      <li><a href="${escapeHtml(tagPartnerUrl(PARTNERS.tiqets.home, `pais_${subIdPart(country.namePt)}`))}" rel="noopener sponsored">Ingressos de museus e atrações no Tiqets ↗</a></li>
+      <li><a href="${escapeHtml(tagPartnerUrl(PARTNERS.yesim.home, `pais_${subIdPart(country.namePt)}`))}" rel="noopener sponsored">Internet no destino: eSIM no Yesim ↗</a></li>
     </ul>
     <p class="muted"><small>Links de parceiro: o Vacationing pode receber comissão, sem custo extra para você. <a href="../../parceiros.html">Saiba mais</a></small></p>
 
-    <a class="cta" href="${globe}">Ver ${escapeHtml(country.namePt)} no globo e planejar a viagem</a>
+    ${planLinks(country.namePt, plan, globe)}
 
     <footer>
       Informações editoriais do Vacationing, revisadas em fontes públicas; preços e regras mudam. Atualizado em ${PAGES_UPDATED.split('-').reverse().join('/')}.
@@ -407,7 +448,15 @@ export function capitalPage(country, city) {
   const name = country.capital;
   const url = `${SITE_URL}${CITY_PAGES_DIR}/${capitalSlug(country)}/`;
   const countryPath = `../../${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/`;
-  const globe = `../../#/${country.alpha2}/i${city.index}`;
+  const cityRef = { country: country.alpha2, index: city.index };
+  const globe = `../../${cityHash(cityRef)}`;
+  const plan = `../../${planHash(country.alpha2, cityRef)}`;
+  const trail = breadcrumbs([
+    { name: 'Início', url: SITE_URL, href: '../../' },
+    { name: 'Países', url: `${SITE_URL}${COUNTRY_PAGES_DIR}/`, href: `../../${COUNTRY_PAGES_DIR}/` },
+    { name: country.namePt, url: `${SITE_URL}${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/`, href: countryPath },
+    { name, url }
+  ]);
   const landmarks = capitalLandmarks(country).filter(item => httpsUrl(item.media.url)).slice(0, 6);
   const visa = visaInfo(country);
   const months = bestMonths(country);
@@ -441,14 +490,15 @@ export function capitalPage(country, city) {
     '@context': 'https://schema.org',
     '@graph': [
       place,
-      { '@type': 'FAQPage', mainEntity: faq.map(([question, answer]) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer } })) }
+      { '@type': 'FAQPage', mainEntity: faq.map(([question, answer]) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer } })) },
+      trail.jsonLd
     ]
   };
 
   return `${head({ title, description, url, image, imageAlt: landmarks[0] ? `${landmarks[0].name}, ${name}` : name, jsonLd })}
 <body>
   <main>
-    <a class="back" href="${countryPath}">← Guia de ${escapeHtml(country.namePt)}</a>
+    ${trail.html}
     <div class="identity">
       <img src="https://flagcdn.com/w80/${country.alpha2.toLowerCase()}.png" alt="" width="56" height="42">
       <div>
@@ -456,7 +506,7 @@ export function capitalPage(country, city) {
         <h1>${escapeHtml(name)}</h1>
       </div>
     </div>
-    <a class="cta" href="${globe}">Abrir ${escapeHtml(name)} no globo 3D</a>
+    ${planLinks(name, plan, globe)}
 
     <dl class="facts">
 ${facts.map(([label, value]) => `      <div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('\n')}
@@ -482,7 +532,7 @@ ${country.airport && country.airport !== 'GRU' ? `    <section class="price" id=
       <p><span class="muted">a partir de</span> <strong class="price__value" data-price></strong></p>
       <p class="muted" data-when></p>
       <p><small data-seen></small></p>
-      <p><a class="cta" href="${escapeHtml(PARTNERS.aviasales.home)}" rel="noopener sponsored">Ver esse preço no Aviasales ↗</a></p>
+      <p><a class="cta" href="${escapeHtml(tagPartnerUrl(PARTNERS.aviasales.home, `cidade_${subIdPart(name)}`))}" rel="noopener sponsored">Ver esse preço no Aviasales ↗</a></p>
     </section>
     ${PRICE_SCRIPT}
 ` : ''}    <h2>Perguntas frequentes</h2>
@@ -493,15 +543,15 @@ ${faq.map(([question, answer]) => `      <h3>${escapeHtml(question)}</h3>
 
     <h2>Planeje com parceiros</h2>
     <ul class="partners">
-      <li><a href="${escapeHtml(klookUrl(name))}" rel="noopener sponsored">Passeios em ${escapeHtml(name)} no Klook ↗</a></li>
-      <li><a href="${escapeHtml(PARTNERS.tiqets.home)}" rel="noopener sponsored">Ingressos de museus e atrações no Tiqets ↗</a></li>
-      <li><a href="${escapeHtml(PARTNERS.radicalstorage.home)}" rel="noopener sponsored">Onde deixar a mala em ${escapeHtml(name)}: guarda-volumes no Radical Storage ↗</a></li>
-      <li><a href="${escapeHtml(PARTNERS.aviasales.home)}" rel="noopener sponsored">Comparar passagens no Aviasales ↗</a></li>
-      <li><a href="${escapeHtml(PARTNERS.yesim.home)}" rel="noopener sponsored">Internet no destino: eSIM no Yesim ↗</a></li>
+      <li><a href="${escapeHtml(tagPartnerUrl(klookUrl(name), `cidade_${subIdPart(name)}`))}" rel="noopener sponsored">Passeios em ${escapeHtml(name)} no Klook ↗</a></li>
+      <li><a href="${escapeHtml(tagPartnerUrl(PARTNERS.tiqets.home, `cidade_${subIdPart(name)}`))}" rel="noopener sponsored">Ingressos de museus e atrações no Tiqets ↗</a></li>
+      <li><a href="${escapeHtml(tagPartnerUrl(PARTNERS.radicalstorage.home, `cidade_${subIdPart(name)}`))}" rel="noopener sponsored">Onde deixar a mala em ${escapeHtml(name)}: guarda-volumes no Radical Storage ↗</a></li>
+      <li><a href="${escapeHtml(tagPartnerUrl(PARTNERS.aviasales.home, `cidade_${subIdPart(name)}`))}" rel="noopener sponsored">Comparar passagens no Aviasales ↗</a></li>
+      <li><a href="${escapeHtml(tagPartnerUrl(PARTNERS.yesim.home, `cidade_${subIdPart(name)}`))}" rel="noopener sponsored">Internet no destino: eSIM no Yesim ↗</a></li>
     </ul>
     <p class="muted"><small>Links de parceiro: o Vacationing pode receber comissão, sem custo extra para você. <a href="../../parceiros.html">Saiba mais</a></small></p>
 
-    <a class="cta" href="${globe}">Ver ${escapeHtml(name)} no globo e planejar a viagem</a>
+    ${planLinks(name, plan, globe)}
 
     <footer>
       Informações editoriais do Vacationing, revisadas em fontes públicas; preços e regras mudam. Atualizado em ${PAGES_UPDATED.split('-').reverse().join('/')}.
