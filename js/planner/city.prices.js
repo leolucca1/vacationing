@@ -47,6 +47,99 @@ export const CITY_PRICES = Object.freeze({
     }),
     // Quanto de cada item uma pessoa usa por dia (premissas visíveis na interface).
     perDay: Object.freeze({ meals: 2.5, rides: 4, attractions: 1 })
+  }),
+  // Levantamento de 06/12/2026 (sem hospedagem: nenhuma tarifa por quarto e noite com fonte).
+  'Argentina:buenos aires': Object.freeze({
+    city: 'Buenos Aires',
+    items: Object.freeze({
+      meal: { low: 16211, mid: 28590, high: 55000, currency: 'ARS', kind: 'survey', checkedOn: '2026-12', covers: '2 refeições em restaurante simples + café da manhã (meia refeição) por pessoa e dia', label: 'Numbeo, refeição em restaurante simples', url: 'https://www.numbeo.com/cost-of-living/in/Buenos-Aires' },
+      ride: { low: 1966, high: 2541, currency: 'ARS', kind: 'official', checkedOn: '2026-12-01', covers: '4 viagens por dia de metrô (Subte); menor valor com cartão SUBE registrado, maior sem registro; não inclui traslado do aeroporto, táxi nem bate-volta', label: 'Subte, tarifa desde 01/12/2026 (Resolução SBASE 265/2026, conforme El Cronista)', url: 'https://www.cronista.com/informacion-gral/cuanto-costara-el-boleto-en-subte-en-diciembre-2026-tras-el-nuevo-aumento/' },
+      attraction: { low: 37000, high: 37000, currency: 'ARS', kind: 'listing', checkedOn: '2026-12-06', covers: '1 atração paga por dia: visita guiada ao Teatro Colón, tarifa geral (turista); não inclui traslado', label: 'Teatro Colón (site oficial), visita guiada, tarifa General ARS 37.000', url: 'https://www.teatrocolon.org.ar/es/visitas-guiadas' }
+    }),
+    perDay: Object.freeze({ meals: 2.5, rides: 4, attractions: 1 })
+  }),
+  // Levantamento de 06/12/2026 (sem hospedagem: nenhuma tarifa por quarto e noite com fonte).
+  'Argentina:san carlos de bariloche': Object.freeze({
+    city: 'Bariloche',
+    items: Object.freeze({
+      meal: { low: 9724, mid: 32414, high: 70000, currency: 'ARS', kind: 'survey', checkedOn: '2026-12', covers: '2 refeições em restaurante simples + café da manhã (meia refeição) por pessoa e dia', label: 'Numbeo, refeição em restaurante simples', url: 'https://www.numbeo.com/cost-of-living/in/Bariloche-Argentina' }
+    }),
+    perDay: Object.freeze({ meals: 2.5, rides: 4, attractions: 1 })
+  }),
+  // Levantamento de 06/12/2026 (sem hospedagem: nenhuma tarifa por quarto e noite com fonte).
+  'Uruguay:montevideu': Object.freeze({
+    city: 'Montevidéu',
+    items: Object.freeze({
+      meal: { low: 400, mid: 750, high: 1000, currency: 'UYU', kind: 'survey', checkedOn: '2026-12', covers: '2 refeições em restaurante simples + café da manhã (meia refeição) por pessoa e dia', label: 'Numbeo, refeição em restaurante simples', url: 'https://www.numbeo.com/cost-of-living/in/Montevideo' },
+      ride: { low: 52, high: 64, currency: 'UYU', kind: 'official', checkedOn: '2026-01-05', covers: '4 viagens por dia de ônibus urbano (bilhete de 1 hora; menor valor com cartão STM, maior em dinheiro); não inclui traslado do aeroporto, táxi nem bate-volta', label: 'Intendencia de Montevideo, tarifas do transporte urbano desde 05/01/2026', url: 'https://montevideo.gub.uy/tipo/area-tematica/sistema-de-transporte-metropolitano/tarifas-del-transporte-colectivo-urbano' }
+    }),
+    perDay: Object.freeze({ meals: 2.5, rides: 4, attractions: 1 })
+  }),
+  // Levantamento de 06/12/2026 (sem hospedagem: nenhuma tarifa por quarto e noite com fonte).
+  'Portugal:lisboa': Object.freeze({
+    city: 'Lisboa',
+    items: Object.freeze({
+      meal: { low: 12, mid: 15, high: 20, currency: 'EUR', kind: 'survey', checkedOn: '2026-12', covers: '2 refeições em restaurante simples + café da manhã (meia refeição) por pessoa e dia', label: 'Numbeo, refeição em restaurante simples', url: 'https://www.numbeo.com/cost-of-living/in/Lisbon' },
+      ride: { low: 1.72, high: 1.92, currency: 'EUR', kind: 'official', checkedOn: '2026-12-06', covers: '4 viagens por dia de metrô ou ônibus (bilhete simples do Metro a pagamento com cartão bancário); não inclui traslado do aeroporto, táxi nem bate-volta', label: 'Metro de Lisboa (site oficial), bilhetes', url: 'https://www.metrolisboa.pt/en/buy/' },
+      attraction: { low: 25.5, high: 29.9, currency: 'EUR', kind: 'listing', checkedOn: '2026-12-06', covers: '1 atração paga por dia: Oceanário de Lisboa, adulto (preço varia pelo horário de entrada); não inclui combos', label: 'Oceanário de Lisboa (site oficial), bilhete adulto', url: 'https://www.oceanario.pt/en/visit/tickets' }
+    }),
+    perDay: Object.freeze({ meals: 2.5, rides: 4, attractions: 1 })
+  }),
+  // Levantamento de 06/12/2026 (sem hospedagem: nenhuma tarifa por quarto e noite com fonte).
+  'Spain:madri': Object.freeze({
+    city: 'Madri',
+    items: Object.freeze({
+      meal: { low: 12, mid: 16, high: 25, currency: 'EUR', kind: 'survey', checkedOn: '2026-12', covers: '2 refeições em restaurante simples + café da manhã (meia refeição) por pessoa e dia', label: 'Numbeo, refeição em restaurante simples', url: 'https://www.numbeo.com/cost-of-living/in/Madrid' },
+      ride: { low: 1.5, high: 2, currency: 'EUR', kind: 'official', checkedOn: '2026-12-06', covers: '4 viagens por dia de metrô (bilhete simples Zona A); não inclui o suplemento do aeroporto, táxi nem bate-volta', label: 'Metro de Madrid, tarifas do bilhete simples', url: 'https://www.metromadrid.es/es/viaja-en-metro/titulos-y-tarifas/tarifas' },
+      attraction: { low: 15, high: 15, currency: 'EUR', kind: 'listing', checkedOn: '2026-12-06', covers: '1 atração paga por dia: Museu do Prado, entrada geral; não inclui audioguia', label: 'Turismo oficial de Madri, Museo del Prado, entrada geral EUR 15', url: 'https://www.madridcitytourism.com/puntos-de-interes/museo-del-prado' }
+    }),
+    perDay: Object.freeze({ meals: 2.5, rides: 4, attractions: 1 })
+  }),
+  // Levantamento de 06/12/2026 (sem hospedagem: nenhuma tarifa por quarto e noite com fonte).
+  'France:paris': Object.freeze({
+    city: 'Paris',
+    items: Object.freeze({
+      meal: { low: 12, mid: 18, high: 25, currency: 'EUR', kind: 'survey', checkedOn: '2026-12', covers: '2 refeições em restaurante simples + café da manhã (meia refeição) por pessoa e dia', label: 'Numbeo, refeição em restaurante simples', url: 'https://www.numbeo.com/cost-of-living/in/Paris' },
+      ride: { low: 2.05, high: 2.55, currency: 'EUR', kind: 'official', checkedOn: '2026-01-01', covers: '4 viagens por dia (ônibus/bonde 2,05; metrô/RER 2,55); não inclui traslado do aeroporto, táxi nem bate-volta', label: 'RATP, tarifas 2026', url: 'https://www.bonjour-ratp.fr/en/actualites/articles/tarifs-forfaits-navigo-2026/' },
+      attraction: { low: 32, high: 32, currency: 'EUR', kind: 'listing', checkedOn: '2026-12-06', covers: '1 atração paga por dia: Museu do Louvre, ingresso geral para quem não é do Espaço Econômico Europeu; não inclui audioguia', label: 'Museu do Louvre (site oficial), ingresso geral EUR 32', url: 'https://www.louvre.fr/en/visit/hours-admission' }
+    }),
+    perDay: Object.freeze({ meals: 2.5, rides: 4, attractions: 1 })
+  }),
+  // Levantamento de 06/12/2026 (sem hospedagem: nenhuma tarifa por quarto e noite com fonte).
+  'Italy:roma': Object.freeze({
+    city: 'Roma',
+    items: Object.freeze({
+      meal: { low: 12, mid: 18, high: 25, currency: 'EUR', kind: 'survey', checkedOn: '2026-12', covers: '2 refeições em restaurante simples + café da manhã (meia refeição) por pessoa e dia', label: 'Numbeo, refeição em restaurante simples', url: 'https://www.numbeo.com/cost-of-living/in/Rome' },
+      ride: { low: 1.5, high: 1.5, currency: 'EUR', kind: 'official', checkedOn: '2026-12-06', covers: '4 viagens por dia de metrô ou ônibus (bilhete BIT, 100 minutos); não inclui traslado do aeroporto, táxi nem bate-volta', label: 'ATAC, bilhete BIT EUR 1,50', url: 'https://atac.roma.it/en/tickets-and-passes/bit' },
+      attraction: { low: 18, high: 18, currency: 'EUR', kind: 'listing', checkedOn: '2026-12-06', covers: '1 atração paga por dia: Coliseu, Fórum Romano e Palatino, ingresso inteiro; não inclui guia nem áreas especiais', label: 'Parco archeologico del Colosseo (site oficial), ingresso inteiro EUR 18', url: 'https://colosseo.it/biglietti/colosseo-foro-romano-palatino/' }
+    }),
+    perDay: Object.freeze({ meals: 2.5, rides: 4, attractions: 1 })
+  }),
+  // Levantamento de 06/12/2026 (sem hospedagem: nenhuma tarifa por quarto e noite com fonte).
+  'United States of America:new york city': Object.freeze({
+    city: 'Nova York',
+    items: Object.freeze({
+      meal: { low: 20, mid: 30, high: 50, currency: 'USD', kind: 'survey', checkedOn: '2026-12', covers: '2 refeições em restaurante simples + café da manhã (meia refeição) por pessoa e dia', label: 'Numbeo, refeição em restaurante simples', url: 'https://www.numbeo.com/cost-of-living/in/New-York' },
+      ride: { low: 3, high: 3, currency: 'USD', kind: 'official', checkedOn: '2026-01-04', covers: '4 viagens por dia de metrô ou ônibus local (há teto semanal de US$ 35); não inclui traslado do aeroporto, táxi nem bate-volta', label: 'MTA, tarifa de US$ 3,00 desde 04/01/2026', url: 'https://www.mta.info/press-release/mta-board-adopts-fare-and-toll-increases-take-effect-january-2026' }
+    }),
+    perDay: Object.freeze({ meals: 2.5, rides: 4, attractions: 1 })
+  }),
+  // Levantamento de 06/12/2026 (sem hospedagem: nenhuma tarifa por quarto e noite com fonte).
+  'United States of America:orlando': Object.freeze({
+    city: 'Orlando',
+    items: Object.freeze({
+      meal: { low: 14, mid: 23.5, high: 35, currency: 'USD', kind: 'survey', checkedOn: '2026-12', covers: '2 refeições em restaurante simples + café da manhã (meia refeição) por pessoa e dia', label: 'Numbeo, refeição em restaurante simples', url: 'https://www.numbeo.com/cost-of-living/in/Orlando' },
+      ride: { low: 2, high: 2, currency: 'USD', kind: 'official', checkedOn: '2026-12-06', covers: '4 viagens por dia de ônibus LYNX; não inclui traslado do aeroporto, táxi, aplicativo nem parques', label: 'LYNX, tarifa única US$ 2,00', url: 'https://golynx.com/plan-trip/riding-lynx/guidelines.stml' }
+    }),
+    perDay: Object.freeze({ meals: 2.5, rides: 4, attractions: 1 })
+  }),
+  // Levantamento de 06/12/2026 (sem hospedagem: nenhuma tarifa por quarto e noite com fonte).
+  'Mexico:cancun': Object.freeze({
+    city: 'Cancún',
+    items: Object.freeze({
+      meal: { low: 130, mid: 175, high: 494, currency: 'MXN', kind: 'survey', checkedOn: '2026-12', covers: '2 refeições em restaurante simples + café da manhã (meia refeição) por pessoa e dia', label: 'Numbeo, refeição em restaurante simples', url: 'https://www.numbeo.com/cost-of-living/in/Cancun' }
+    }),
+    perDay: Object.freeze({ meals: 2.5, rides: 4, attractions: 1 })
   })
 });
 
@@ -65,6 +158,7 @@ export function priceSources(item, rates) {
     return { label: sample.label, url: sample.url, kind: item.kind, checkedOn: sample.checkedOn, currency: sample.currency, low: sample.low, high: sample.high, ...(fx ? { fxRate: fx.rate, fxDate: fx.date } : {}) };
   });
 }
+const amountRange = item => `${item.currency} ${item.low === item.high ? item.low.toLocaleString('pt-BR') : `${item.low.toLocaleString('pt-BR')}–${item.high.toLocaleString('pt-BR')}`}`;
 const money = (currency, value) => `${currency} ${value.toLocaleString('pt-BR')}`;
 
 /** Quartos para o grupo: duplos para cada par de adultos e um individual para quem sobra. */
@@ -130,15 +224,15 @@ export function cityCostParts(entry, { days, nights, travelers = 1, lodging = 's
   const styleNote = factor => (factor === 1 ? '' : ` × ${String(factor).replace('.', ',')} (estilo)`);
   if (items.meal && (stay === null || stay === 'hotel')) {
     const value = range(items.meal, perDay.meals * days * count * styled.food);
-    if (value) parts.food = { ...value, sources: priceSources(items.meal, rates), covers: items.meal.covers, formula: `${days} dias × ${count} × ${String(perDay.meals).replace('.', ',')} refeições × CLP ${items.meal.low.toLocaleString('pt-BR')}–${items.meal.high.toLocaleString('pt-BR')}${styleNote(styled.food)}` };
+    if (value) parts.food = { ...value, sources: priceSources(items.meal, rates), covers: items.meal.covers, formula: `${days} dias × ${count} × ${String(perDay.meals).replace('.', ',')} refeições × ${amountRange(items.meal)}${styleNote(styled.food)}` };
   }
   if (items.ride && (transport === null || transport === 'public' || transport === 'mixed')) {
     const value = range(items.ride, perDay.rides * days * count);
-    if (value) parts.transport = { ...value, sources: priceSources(items.ride, rates), covers: items.ride.covers, formula: `${days} dias × ${count} × ${perDay.rides} viagens de metrô × CLP ${items.ride.low}–${items.ride.high}` };
+    if (value) parts.transport = { ...value, sources: priceSources(items.ride, rates), covers: items.ride.covers, formula: `${days} dias × ${count} × ${perDay.rides} viagens × ${amountRange(items.ride)}` };
   }
   if (items.attraction) {
     const value = range(items.attraction, perDay.attractions * days * count * styled.activities);
-    if (value) parts.activities = { ...value, sources: priceSources(items.attraction, rates), covers: items.attraction.covers, formula: `${days} dias × ${count} × 1 passeio pago × CLP ${items.attraction.low.toLocaleString('pt-BR')}–${items.attraction.high.toLocaleString('pt-BR')}${styleNote(styled.activities)}` };
+    if (value) parts.activities = { ...value, sources: priceSources(items.attraction, rates), covers: items.attraction.covers, formula: `${days} dias × ${count} × 1 passeio pago × ${amountRange(items.attraction)}${styleNote(styled.activities)}` };
   }
   return Object.keys(parts).length ? { city: entry.city, parts } : null;
 }
