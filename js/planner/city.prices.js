@@ -17,16 +17,26 @@ export const CITY_PRICES = Object.freeze({
   'Chile:santiago': Object.freeze({
     city: 'Santiago',
     items: Object.freeze({
-      // Quarto privativo simples (hostel ou pousada, não apartamento), por quarto e noite.
-      // Piso: filtro "quartos privativos" do Hostelworld. Teto: diária média do
-      // quarto duplo padrão de um hostel com quartos privativos em Bellavista.
+      // Quarto privativo simples, cobrado por quarto e noite, conforme a ocupação:
+      // 1 adulto = quarto individual; 2 adultos = quarto duplo (casal ou twin).
+      // Piso: tarifa publicada no site oficial do Hostal Forestal ("por noche
+      // desde"; o rodapé diz "los precios son por persona", o que no quarto
+      // individual dá o mesmo valor). Teto: diária média do quarto padrão do The
+      // Bellavista Hostel (Tripadvisor), por quarto, ocupação não informada.
+      // Referências de preço, não cotação para as datas da viagem.
       roomNight: {
         kind: 'listing',
-        covers: 'quarto privativo em hostel ou pousada simples; não inclui apartamento nem hotel 3★+',
-        samples: [
-          { low: 18, high: 30, currency: 'EUR', checkedOn: '2026-12-06', label: 'Hostelworld, quartos privativos em Santiago (anúncios)', url: 'https://www.hostelworld.com/hotels/south-america/chile/santiago/f/private-rooms/' },
-          { low: 64, high: 72, currency: 'USD', checkedOn: '2026-12-06', label: 'The Bellavista Hostel, quarto padrão (diária média, Tripadvisor)', url: 'https://www.tripadvisor.com/Hotel_Review-g294305-d304894-Reviews-or20-The_Bellavista_Hostel-Santiago_Santiago_Metropolitan_Region.html' }
-        ]
+        covers: 'quarto privativo em hostel ou pousada simples, banheiro compartilhado no piso; 1 adulto = quarto individual, 2 adultos = 1 quarto duplo; referência de preço, não cotação das suas datas',
+        rooms: {
+          single: {
+            low: { amount: 18000, currency: 'CLP', occupancy: '1 adulto', unit: 'por quarto e noite', checkedOn: '2026-12-06', label: 'Hostal Forestal (site oficial), "Habitación individual con baño compartido", "por noche desde" CLP 18.000', url: 'https://www.hostalforestal.com/habitaciones/' },
+            high: { amount: 72, currency: 'USD', occupancy: 'não informada', unit: 'por quarto e noite', checkedOn: '2026-12-06', label: 'The Bellavista Hostel, quarto padrão, diária média US$ 64–72 (Tripadvisor); usado como teto', url: 'https://www.tripadvisor.com/Hotel_Review-g294305-d304894-Reviews-or20-The_Bellavista_Hostel-Santiago_Santiago_Metropolitan_Region.html' }
+          },
+          double: {
+            low: { amount: 25000, currency: 'CLP', occupancy: '2 adultos', unit: 'por quarto e noite', checkedOn: '2026-12-06', label: 'Hostal Forestal (site oficial), "Habitación matrimonial/twin con baño compartido", "por noche desde" CLP 25.000', url: 'https://www.hostalforestal.com/habitaciones/' },
+            high: { amount: 72, currency: 'USD', occupancy: 'não informada', unit: 'por quarto e noite', checkedOn: '2026-12-06', label: 'The Bellavista Hostel, quarto padrão, diária média US$ 64–72 (Tripadvisor); usado como teto', url: 'https://www.tripadvisor.com/Hotel_Review-g294305-d304894-Reviews-or20-The_Bellavista_Hostel-Santiago_Santiago_Metropolitan_Region.html' }
+          }
+        }
       },
       // Refeição em restaurante simples, por pessoa.
       meal: { low: 5000, mid: 10000, high: 16000, currency: 'CLP', kind: 'survey', checkedOn: '2026-11', covers: '2 refeições em restaurante simples + café da manhã (meia refeição) por pessoa e dia', label: 'Numbeo, refeição em restaurante simples', url: 'https://www.numbeo.com/cost-of-living/in/Santiago' },
@@ -56,7 +66,40 @@ export function priceSources(item, rates) {
   });
 }
 const money = (currency, value) => `${currency} ${value.toLocaleString('pt-BR')}`;
-const sampleText = item => (item.samples ?? [item]).map(sample => `${money(sample.currency, sample.low)}–${sample.high.toLocaleString('pt-BR')}`).join(' a ');
+
+/** Quartos para o grupo: duplos para cada par de adultos e um individual para quem sobra. */
+export const roomPlan = travelers => ({ double: Math.floor(Math.max(1, travelers) / 2), single: Math.max(1, travelers) % 2 });
+
+function roomRange(roomNight, plan, nights, rates) {
+  let low = 0;
+  let high = 0;
+  for (const [type, count] of Object.entries(plan)) {
+    if (!count) continue;
+    const room = roomNight.rooms[type];
+    const lowBRL = convertToBRL(room.low.amount * count * nights, room.low.currency, rates);
+    const highBRL = convertToBRL(room.high.amount * count * nights, room.high.currency, rates);
+    if (!lowBRL || !highBRL) return null;
+    low += lowBRL.amountBRL;
+    high += highBRL.amountBRL;
+  }
+  return { low, high };
+}
+
+function roomSources(roomNight, plan, rates) {
+  const used = Object.entries(plan).filter(([, count]) => count).flatMap(([type]) => [roomNight.rooms[type].low, roomNight.rooms[type].high]);
+  return [...new Map(used.map(sample => [sample.label, sample])).values()].map(sample => {
+    const fx = convertToBRL(1, sample.currency, rates);
+    return { label: `${sample.label} · ${sample.unit}, ocupação: ${sample.occupancy}`, url: sample.url, kind: roomNight.kind, checkedOn: sample.checkedOn, currency: sample.currency, amount: sample.amount, occupancy: sample.occupancy, unit: sample.unit, ...(fx ? { fxRate: fx.rate, fxDate: fx.date } : {}) };
+  });
+}
+
+const ROOM_NAMES = { single: ['quarto individual', 'quartos individuais'], double: ['quarto duplo', 'quartos duplos'] };
+function roomFormula(roomNight, plan, nights) {
+  return Object.entries(plan).filter(([, count]) => count).map(([type, count]) => {
+    const room = roomNight.rooms[type];
+    return `${nights} noites × ${count} ${ROOM_NAMES[type][count === 1 ? 0 : 1]} × ${money(room.low.currency, room.low.amount)} a ${money(room.high.currency, room.high.amount)}`;
+  }).join(' + ');
+}
 
 /**
  * Custo por categoria a partir dos preços da cidade. Cada categoria só aparece
@@ -76,11 +119,12 @@ export function cityCostParts(entry, { days, nights, travelers = 1, lodging = 's
     return { low: Math.min(...values.map(([low]) => low.amountBRL)), high: Math.max(...values.map(([, high]) => high.amountBRL)) };
   };
 
-  // Hospedagem: só quarto privativo simples em hotel ou pousada (2 pessoas por quarto).
+  // Hospedagem: só quarto privativo simples em hotel ou pousada. O preço é do
+  // quarto inteiro: nunca dividido nem multiplicado pelos ocupantes.
   if ((stay === null || stay === 'hotel') && (lodging ?? 'simple') === 'simple' && items.roomNight) {
-    const rooms = Math.ceil(count / 2);
-    const value = range(items.roomNight, rooms * nights);
-    if (value) parts.lodging = { ...value, sources: priceSources(items.roomNight, rates), covers: items.roomNight.covers, formula: `${nights} noites × ${rooms} ${rooms === 1 ? 'quarto' : 'quartos'} × ${sampleText(items.roomNight)} por noite` };
+    const plan = roomPlan(count);
+    const value = roomRange(items.roomNight, plan, nights, rates);
+    if (value) parts.lodging = { ...value, rooms: plan, sources: roomSources(items.roomNight, plan, rates), covers: items.roomNight.covers, formula: roomFormula(items.roomNight, plan, nights) };
   }
   const styled = STYLE_FACTORS[style] ?? STYLE_FACTORS.balanced;
   const styleNote = factor => (factor === 1 ? '' : ` × ${String(factor).replace('.', ',')} (estilo)`);

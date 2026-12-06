@@ -478,8 +478,22 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
     const sclLocal = localCostRange(DESTINATION_PROFILES, scl, rates);
     assert.equal(sclLocal.nights, 14);
     for (const key of ['lodging', 'food', 'transport', 'activities']) assert.equal(sclLocal.parts[key].basis, 'sourced', `${key}: preço de Santiago com fonte`);
-    assert.equal(Math.round(sclLocal.parts.lodging.low), Math.round(18 * 14 * 6.5076), 'hospedagem: piso = noites × € 18 (quartos privativos)');
-    assert.equal(Math.round(sclLocal.parts.lodging.high), Math.round(72 * 14 * 5.6934), 'hospedagem: teto = noites × US$ 72 (quarto padrão)');
+    // Hospedagem cobrada por quarto e noite, conforme a ocupação.
+    const lodgingFor = travelers => localCostRange(DESTINATION_PROFILES, { ...scl, travelers }, rates).parts.lodging;
+    const one = lodgingFor(1);
+    assert.deepEqual(one.rooms, { double: 0, single: 1 }, '1 adulto: 1 quarto individual');
+    assert.equal(one.low, Math.round(18000 * 14 * 0.005882 * 100) / 100, '1 adulto: 14 × CLP 18.000 (quarto individual inteiro)');
+    assert.equal(one.high, Math.round(72 * 14 * 5.6934 * 100) / 100, '1 adulto: teto 14 × US$ 72');
+    const two = lodgingFor(2);
+    assert.deepEqual(two.rooms, { double: 1, single: 0 }, '2 adultos: 1 quarto duplo');
+    assert.equal(two.low, Math.round(25000 * 14 * 0.005882 * 100) / 100, '2 adultos: 14 × CLP 25.000, não 2 × individual nem metade');
+    assert.ok(two.low !== one.low * 2 && two.low !== one.low / 2, 'quarto não é duplicado nem dividido');
+    assert.equal(two.high, one.high, '2 adultos dividem o mesmo quarto: teto igual ao de 1 quarto');
+    const three = lodgingFor(3);
+    assert.deepEqual(three.rooms, { double: 1, single: 1 }, '3 adultos: duplo + individual');
+    assert.equal(Math.round(three.low * 100), Math.round((25000 + 18000) * 14 * 0.005882 * 100));
+    assert.ok(one.sources.every(source => source.unit === 'por quarto e noite' && source.occupancy), 'fonte com unidade e ocupação');
+    assert.match(one.sources[0].label, /Hostal Forestal.*individual.*18.000.*ocupação: 1 adulto/);
     for (const key of ['lodging', 'transport', 'activities']) assert.ok(sclLocal.parts[key].covers, `${key}: diz o que cobre`);
     assert.match(sclLocal.parts.transport.covers, /não inclui traslado/);
     assert.equal(Math.round(sclLocal.parts.transport.high), Math.round(15 * 4 * 895 * 0.005882), 'metrô = dias × 4 × tarifa pico');
