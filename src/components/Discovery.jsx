@@ -15,7 +15,7 @@ import { CloseButton, Flag, Provenance } from './ui.jsx';
 
 const MAX_RESULTS = 12;
 const MAX_INTERESTS = 2;
-const SEASONS = ['Evitar', 'Aceitável', 'Boa', 'Ideal'];
+const SEASONS = ['Menos indicada', 'Aceitável', 'Boa', 'Ideal'];
 const BUDGET_SHORT = { 5000: 'Até 5 mil', 8000: 'Até 8 mil', 12000: 'Até 12 mil', 18000: 'Até 18 mil', above: '18 mil+', any: 'Tanto faz' };
 const BUDGET_OPTIONS = BUDGETS.filter(band => band.id !== 'above').map(band => [band.id, BUDGET_SHORT[band.id] ?? band.label]);
 const plain = value => String(value ?? '').replace(/^[^\p{L}\d]+/u, '').trim();

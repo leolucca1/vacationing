@@ -4074,3 +4074,24 @@ h3.section-heading, h4.section-heading { margin-top: 0; }
 .trip-cost__reference span { color: var(--color-text-secondary); font-size: .8rem; font-weight: 600; }
 .trip-cost__reference small { color: var(--color-text-muted); font-size: .76rem; line-height: 1.45; }
 .planner-stay-length { grid-column: 1 / -1; margin: 0; }
+
+/* Aviso de idioma (en/es): a interface é traduzida, o conteúdo não. */
+.lang-notice {
+  position: fixed;
+  top: calc(var(--header-height) + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 150;
+  box-sizing: border-box;
+  max-width: min(640px, calc(100vw - 24px));
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: .75rem;
+  line-height: 1.35;
+  text-align: center;
+  pointer-events: none;
+}

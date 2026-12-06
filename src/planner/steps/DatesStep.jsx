@@ -71,7 +71,7 @@ function Months({ trip, country }) {
           );
         })}
       </div>
-      {scores && <p className="planner-legend" aria-hidden="true"><i className="planner-legend__great" />Ótima época <i className="planner-legend__good" />Boa <i className="planner-legend__low" />Evitar</p>}
+      {scores && <p className="planner-legend" aria-hidden="true"><i className="planner-legend__great" /><span className="planner-legend__title">Cores = clima e época:</span> <i className="planner-legend__great" />Ótima <i className="planner-legend__good" />Boa <i className="planner-legend__low" />Menos indicada</p>}
     </>
   );
 }

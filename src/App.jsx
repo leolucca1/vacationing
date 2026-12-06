@@ -19,6 +19,7 @@ import { HelpDialog } from './components/HelpDialog.jsx';
 import { Tour } from './components/Tour.jsx';
 import { Tooltip } from './components/Tooltip.jsx';
 import { ErrorBoundary } from './components/ErrorBoundary.jsx';
+import { useT } from './state/i18n.js';
 
 const MilesHub = lazy(() => import('./components/MilesHub.jsx'));
 const Planner = lazy(() => import('./planner/Planner.jsx'));
@@ -31,9 +32,14 @@ function useOnce(open) {
   return seen || open;
 }
 
-const Lazy = ({ children }) => <ErrorBoundary><Suspense fallback={<p className="planner-empty" role="status">Carregando…</p>}>{children}</Suspense></ErrorBoundary>;
+function Lazy({ children }) {
+  const t = useT();
+  return <ErrorBoundary><Suspense fallback={<p className="planner-empty" role="status">{t('app.loading')}</p>}>{children}</Suspense></ErrorBoundary>;
+}
 
 export function App({ onReady }) {
+  const t = useT();
+  const lang = useApp(state => state.lang);
   const hub = useApp(state => state.hub);
   const discoveryOpen = useApp(state => state.discoveryOpen);
   const routeActive = useApp(state => Boolean(state.route));
@@ -66,23 +72,24 @@ export function App({ onReady }) {
   return (
     <>
       <SkipLinks />
-      <h1 className="sr-only">Vacationing: explore o mundo</h1>
+      <h1 className="sr-only">{t('app.h1')}</h1>
+      {lang !== 'pt' && <p className="lang-notice" role="note" aria-label={t('notice.aria')}>{t('notice.text')}</p>}
       <Header inert={routeActive} />
       <Globe />
       <Dock inert={routeActive} />
 
-      <HubPanel hub="miles" open={hub === 'miles'} inert={routeActive} label="Milhas e pontos" eyebrow="Milhas" title="Milhas e pontos" subtitle="Converta pontos, veja quanto valem e se compensa usar." closeLabel="Fechar Milhas e Aeroportos">
+      <HubPanel hub="miles" open={hub === 'miles'} inert={routeActive} label={t('hub.miles.label')} eyebrow={t('hub.miles.eyebrow')} title={t('hub.miles.title')} subtitle={t('hub.miles.subtitle')} closeLabel={t('hub.miles.close')}>
         {milesReady && <Lazy><MilesHub /></Lazy>}
       </HubPanel>
-      <HubPanel hub="planner" open={hub === 'planner'} inert={routeActive} id="planner-panel" className="planner-panel" label="Planejamento de viagem" eyebrow="Planejamento de viagem" title="Minhas viagens" closeLabel="Fechar planejamento" reset>
+      <HubPanel hub="planner" open={hub === 'planner'} inert={routeActive} id="planner-panel" className="planner-panel" label={t('hub.planner.label')} eyebrow={t('hub.planner.eyebrow')} title={t('hub.planner.title')} closeLabel={t('hub.planner.close')} reset>
         <div className="planner" id="planner-content">
           {plannerReady && <Lazy><Planner /></Lazy>}
         </div>
       </HubPanel>
-      <HubPanel hub="saved" open={hub === 'saved'} inert={routeActive} id="saved-panel" className="saved-panel" label="Destinos salvos" eyebrow="Para ver depois" title="Destinos salvos" subtitle="Países, cidades e lugares que chamaram sua atenção. Salvar não cria viagem." closeLabel="Fechar destinos salvos" reset>
+      <HubPanel hub="saved" open={hub === 'saved'} inert={routeActive} id="saved-panel" className="saved-panel" label={t('hub.saved.label')} eyebrow={t('hub.saved.eyebrow')} title={t('hub.saved.title')} subtitle={t('hub.saved.subtitle')} closeLabel={t('hub.saved.close')} reset>
         {hub === 'saved' && <ErrorBoundary><Saved /></ErrorBoundary>}
       </HubPanel>
-      <HubPanel hub="places" open={hub === 'places'} inert={routeActive} id="places-panel" className="places-panel" label="Lista de países" eyebrow="Sem usar o globo" title="Lista de países" subtitle="Todos os países por continente. Escolha um para abrir o guia." closeLabel="Fechar lista de países">
+      <HubPanel hub="places" open={hub === 'places'} inert={routeActive} id="places-panel" className="places-panel" label={t('hub.places.label')} eyebrow={t('hub.places.eyebrow')} title={t('hub.places.title')} subtitle={t('hub.places.subtitle')} closeLabel={t('hub.places.close')}>
         {hub === 'places' && <Places />}
       </HubPanel>
 
@@ -102,16 +109,17 @@ export function App({ onReady }) {
 
 // Primeiros itens do Tab: levam direto ao que interessa sem passar pelo cabeçalho.
 function SkipLinks() {
+  const t = useT();
   const go = id => event => {
     event.preventDefault();
     document.getElementById(id)?.focus();
   };
   return (
-    <nav className="skip-links" aria-label="Atalhos">
-      <a className="skip-link" href="#country-search-input" onClick={go('country-search-input')}>Pular para a busca de países</a>
-      <button className="skip-link" type="button" onClick={() => openHub('places')}>Abrir a lista de países</button>
-      <a className="skip-link" href="#globe-stage" onClick={go('globe-stage')}>Pular para o globo</a>
-      <button className="skip-link" type="button" onClick={() => setHelpOpen(true)}>Atalhos de teclado</button>
+    <nav className="skip-links" aria-label={t('skip.aria')}>
+      <a className="skip-link" href="#country-search-input" onClick={go('country-search-input')}>{t('skip.search')}</a>
+      <button className="skip-link" type="button" onClick={() => openHub('places')}>{t('skip.list')}</button>
+      <a className="skip-link" href="#globe-stage" onClick={go('globe-stage')}>{t('skip.globe')}</a>
+      <button className="skip-link" type="button" onClick={() => setHelpOpen(true)}>{t('skip.help')}</button>
     </nav>
   );
 }

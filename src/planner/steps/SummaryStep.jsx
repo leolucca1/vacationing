@@ -7,6 +7,7 @@ import { useShare } from '../../components/ui.jsx';
 import { tripIcs } from '../../../js/planner/trip.export.js';
 import { countryName, tripFacts, tripName } from '../labels.js';
 import { goToStep, save } from '../Wizard.jsx';
+import { useT } from '../../state/i18n.js';
 import { SavedNote } from '../Planner.jsx';
 import { TripCost, useTripCost } from '../sections/TripCost.jsx';
 import { PartnerEsim } from '../sections/Partners.jsx';
@@ -97,6 +98,7 @@ function Itinerary({ trip }) {
 }
 
 export function SummaryStep({ trip, onDelete }) {
+  const t = useT();
   const [status, setStatus] = useState('');
   const [share, shareResult] = useShare();
   const cost = useTripCost(trip);
@@ -129,8 +131,8 @@ export function SummaryStep({ trip, onDelete }) {
           {PLANNER_STEPS.slice(0, -1).map((step, index) => (
             <li className={progress.done[index] ? 'planner-todo--done' : ''} key={step.id}>
               <span className="planner-todo__mark" aria-hidden="true">{progress.done[index] ? '✓' : ''}</span>
-              <span>{step.label}</span>
-              {progress.done[index] ? <small>Concluída</small> : <button className="planner-text-action" type="button" aria-label={`Completar a etapa ${step.label}`} onClick={() => goToStep(trip, index + 1)}>Completar</button>}
+              <span>{t(`step.${step.id}.label`)}</span>
+              {progress.done[index] ? <small>Concluída</small> : <button className="planner-text-action" type="button" aria-label={`Completar a etapa ${t(`step.${step.id}.label`)}`} onClick={() => goToStep(trip, index + 1)}>Completar</button>}
             </li>
           ))}
         </ul>

@@ -2,34 +2,37 @@
 import { useEffect, useRef } from 'react';
 import { useApp } from '../state/store.js';
 import { setHelpOpen } from '../state/actions.js';
+import { useT } from '../state/i18n.js';
 import { CloseButton } from './ui.jsx';
 
+// [teclas, chave do texto]; teclas traduzíveis usam { key }.
 const GROUPS = [
-  ['Em qualquer lugar', [
-    ['Tab / Shift + Tab', 'Próximo item / item anterior'],
-    ['Enter ou Espaço', 'Aciona o item em foco'],
-    ['Esc', 'Fecha o painel ou cartão de cima e volta para onde você estava'],
-    ['Ctrl + K', 'Busca de países'],
-    ['/', 'Busca de países (pode ser desligado)'],
-    ['?', 'Esta lista (pode ser desligado)']
+  ['help.g1', [
+    ['Tab / Shift + Tab', 'help.g1.1'],
+    [{ key: 'help.g1.keys2' }, 'help.g1.2'],
+    ['Esc', 'help.g1.3'],
+    ['Ctrl + K', 'help.g1.4'],
+    ['/', 'help.g1.5'],
+    ['?', 'help.g1.6']
   ]],
-  ['Globo (com o globo em foco)', [
-    ['← ↑ → ↓', 'Gira. Com Shift, gira mais rápido'],
-    ['+ e −', 'Aproxima e afasta'],
-    ['Enter', 'Abre o país ou a cidade no centro']
+  ['help.g2', [
+    ['← ↑ → ↓', 'help.g2.1'],
+    ['+ / −', 'help.g2.2'],
+    ['Enter', 'help.g2.3']
   ]],
-  ['Busca', [
-    ['↓ e ↑', 'Percorre as sugestões'],
-    ['Enter', 'Abre a sugestão marcada (ou a primeira)']
+  ['help.g3', [
+    ['↓ / ↑', 'help.g3.1'],
+    ['Enter', 'help.g3.2']
   ]],
-  ['Abas e menus', [
-    ['← e →', 'Troca de aba'],
-    ['Home e End', 'Primeira e última aba'],
-    ['↓ e ↑', 'Percorre as opções de um menu']
+  ['help.g4', [
+    ['← / →', 'help.g4.1'],
+    ['Home / End', 'help.g4.2'],
+    ['↓ / ↑', 'help.g4.3']
   ]]
 ];
 
 export function HelpDialog() {
+  const t = useT();
   const open = useApp(state => state.helpOpen);
   const dialog = useRef(null);
   useEffect(() => {
@@ -41,18 +44,18 @@ export function HelpDialog() {
       {open && (
         <>
           <div className="a11y-panel__head">
-            <h2 id="help-title">Atalhos de teclado</h2>
-            <CloseButton label="Fechar atalhos" onClick={() => setHelpOpen(false)} />
+            <h2 id="help-title">{t('help.title')}</h2>
+            <CloseButton label={t('help.close')} onClick={() => setHelpOpen(false)} />
           </div>
           {GROUPS.map(([title, items]) => (
             <section key={title}>
-              <h3>{title}</h3>
+              <h3>{t(title)}</h3>
               <dl className="help-dialog__keys">
-                {items.map(([keys, text]) => <div key={keys}><dt><kbd>{keys}</kbd></dt><dd>{text}</dd></div>)}
+                {items.map(([keys, text]) => <div key={text}><dt><kbd>{typeof keys === 'string' ? keys : t(keys.key)}</kbd></dt><dd>{t(text)}</dd></div>)}
               </dl>
             </section>
           ))}
-          <p className="a11y-panel__note">Não quer usar o globo? A <strong>Lista de países</strong> abre todos os guias em texto. Com leitor de tela, use também os títulos (tecla H) e as regiões da página (tecla D ou R).</p>
+          <p className="a11y-panel__note">{t('help.note.a')}<strong>{t('help.note.b')}</strong>{t('help.note.c')}</p>
         </>
       )}
     </dialog>

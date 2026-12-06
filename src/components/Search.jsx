@@ -5,8 +5,10 @@ import { app, useApp } from '../state/store.js';
 import { selectCountry } from '../state/actions.js';
 import { Icon } from './ui.jsx';
 import { Combobox } from './Combobox.jsx';
+import { useT } from '../state/i18n.js';
 
 export function Search() {
+  const t = useT();
   const [query, setQuery] = useState('');
   const root = useRef(null);
   const open = useApp(state => state.searchOpen);
@@ -28,7 +30,7 @@ export function Search() {
   return (
     <div className="search" id="country-search" role="search" ref={root}
       onBlur={() => setTimeout(() => { if (!root.current?.contains(document.activeElement)) collapse(); }, 120)}>
-      <label className="sr-only" htmlFor="country-search-input">Buscar país</label>
+      <label className="sr-only" htmlFor="country-search-input">{t('search.label')}</label>
       <Icon name="search" className="search__icon" />
       <Combobox
         id="country-search-input"
@@ -36,13 +38,13 @@ export function Search() {
         onQuery={setQuery}
         options={matches}
         onPick={pick}
-        listLabel="Sugestões de países"
-        emptyText="Nenhum país encontrado."
+        listLabel={t('search.list')}
+        emptyText={t('search.empty')}
         inputClassName="search__input"
         listClassName="search__results"
         openClassName="search__results--open"
         optionClassName="search__option"
-        inputProps={{ placeholder: 'Buscar país', 'aria-keyshortcuts': shortcuts ? '/ Control+K' : 'Control+K' }}
+        inputProps={{ placeholder: t('search.placeholder'), 'aria-keyshortcuts': shortcuts ? '/ Control+K' : 'Control+K' }}
         onEscape={() => {
           if (!query && !app.get().searchOpen) return false;
           setQuery('');

@@ -13,7 +13,9 @@ export const STORAGE_KEYS = Object.freeze({
   tripsBackupV1: 'traveling.trips.backup-v1',
   // Destinos salvos (países, cidades, lugares), separados das viagens.
   saved: 'traveling.saved',
-  globeHint: 'traveling.globeHint'
+  globeHint: 'traveling.globeHint',
+  // Idioma da interface: 'pt' (padrão), 'en' ou 'es'. Nunca detectado do navegador.
+  lang: 'traveling.lang'
 });
 
 export function readStorage(key) {

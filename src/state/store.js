@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { COUNTRIES } from '../../js/countries.dataset.js';
 import { STORAGE_KEYS, readJsonStorage, readStorage } from '../../js/core/storage.js';
 import { readSettings } from '../../js/accessibility.js';
+import { applyLang, normalizeLang } from '../../js/i18n/index.js';
 
 function createStore(initial) {
   let state = initial;
@@ -22,9 +23,12 @@ function createStore(initial) {
 }
 
 const savedTheme = readStorage(STORAGE_KEYS.theme);
+// Idioma salvo (padrão pt-BR; sem detecção pelo navegador). Já vale na primeira pintura.
+const savedLang = applyLang(normalizeLang(readStorage(STORAGE_KEYS.lang)));
 const visited = readJsonStorage(STORAGE_KEYS.visited, []);
 
 export const app = createStore({
+  lang: savedLang,
   theme: savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : 'dark',
   countryKey: null,
   countryOpen: false,

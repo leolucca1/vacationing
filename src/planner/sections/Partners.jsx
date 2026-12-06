@@ -24,7 +24,7 @@ export function PartnerFlight({ trip }) {
       {offer && <RecentFare offer={offer} />}
       {reference && (
         <>
-          <p className="planner-fare__reference"><strong>Referência do mês, fora do total.</strong> {reference.text}.</p>
+          <p className="planner-fare__reference"><strong>Referência do mês, fora do total.</strong> {reference.text}. Fora da melhor época a passagem costuma sair mais barata.</p>
           <p className="live-hotel__external">
             <PartnerLink href={url} from="voo_flex">Abrir no Aviasales e conferir datas próximas</PartnerLink>
             <small>O Aviasales não tem parâmetro de link para datas flexíveis (±3 dias). Na página da busca, use o calendário de preços para comparar dias vizinhos.</small>

@@ -8,7 +8,8 @@ import { tripStore } from '../state/services.js';
 import { importSharedTrip, newTrip } from '../state/actions.js';
 import { announce, focusSoon } from '../state/focus.js';
 import { Flag } from '../components/ui.jsx';
-import { Wizard, Stepper, STEP_LEADS } from './Wizard.jsx';
+import { Wizard, Stepper } from './Wizard.jsx';
+import { useT } from '../state/i18n.js';
 import { DestinationPicker } from './DestinationPicker.jsx';
 import { people, tripName, whenLabel } from './labels.js';
 
@@ -101,12 +102,13 @@ export function SavedNote() {
 // ---------- Primeira vez ----------
 
 function Welcome() {
+  const t = useT();
   return (
     <div className="planner-welcome">
       <h3 className="planner-welcome__title">Planeje sua próxima viagem</h3>
       <p className="planner-welcome__lead">Sete etapas rápidas, só tocando nas opções. A estimativa de custo acompanha cada escolha. Tudo fica salvo neste navegador.</p>
       <ol className="planner-welcome__steps">
-        {PLANNER_STEPS.map((step, index) => <li key={step.id}><span aria-hidden="true">{index + 1}</span><div><strong>{step.label}</strong></div></li>)}
+        {PLANNER_STEPS.map((step, index) => <li key={step.id}><span aria-hidden="true">{index + 1}</span><div><strong>{t(`step.${step.id}.label`)}</strong></div></li>)}
       </ol>
       <button className="primary-button planner-welcome__cta" type="button" onClick={startNew}>Começar a planejar</button>
     </div>
@@ -166,6 +168,7 @@ function Home({ trips, onDelete }) {
 }
 
 function TripItem({ trip, onDelete }) {
+  const t = useT();
   const country = COUNTRIES[trip.countryKey];
   const progress = tripProgress(trip);
   const status = STATUS[tripStatus(trip)];
@@ -180,7 +183,7 @@ function TripItem({ trip, onDelete }) {
         </span>
         <span className="planner-trip-card__side">
           <strong>{trip.style ? TRAVEL_STYLES[trip.style] : '—'}</strong>
-          <small>{progress.next ? `Etapa ${progress.next}: ${PLANNER_STEPS[progress.next - 1].label}` : 'Pronta ✓'}</small>
+          <small>{progress.next ? t('planner.nextStep', { n: progress.next, label: t(`step.${PLANNER_STEPS[progress.next - 1].id}.label`) }) : 'Pronta ✓'}</small>
         </span>
       </button>
       <TripMenu trip={trip} onDelete={onDelete} />
@@ -252,6 +255,7 @@ function BackToTrips() {
 }
 
 function NewTrip({ hasTrips }) {
+  const t = useT();
   const pick = countryKey => {
     const existing = tripStore.findByCountry(countryKey);
     if (existing) tripStore.setActive(existing.id);
@@ -264,9 +268,9 @@ function NewTrip({ hasTrips }) {
       {hasTrips && <BackToTrips />}
       <Stepper trip={null} current={1} />
       <section className="wizard__step" aria-labelledby="wizard-title">
-        <span className="eyebrow">Etapa 1 de {PLANNER_STEPS.length}</span>
-        <h3 className="wizard__title" id="wizard-title" tabIndex={-1}>{PLANNER_STEPS[0].title}</h3>
-        <p className="wizard__lead">{STEP_LEADS.destination}</p>
+        <span className="eyebrow">{t('planner.stepOf', { n: 1, total: PLANNER_STEPS.length })}</span>
+        <h3 className="wizard__title" id="wizard-title" tabIndex={-1}>{t('step.destination.title')}</h3>
+        <p className="wizard__lead">{t('step.destination.lead')}</p>
         <DestinationPicker onPick={pick} />
       </section>
     </div>

@@ -32,7 +32,7 @@ export function compareRows(countries, { month = new Date().getMonth() } = {}) {
       id: 'now', label: `Época em ${MONTHS[month]}`,
       cells: countries.map(country => {
         const value = Array.isArray(country.months) ? country.months[month] : null;
-        return value === 2 ? { text: 'Ótima', tone: 'good' } : value === 1 ? { text: 'Boa', tone: 'warn' } : value === 0 ? { text: 'Evitar', tone: 'bad' } : { text: '—' };
+        return value === 2 ? { text: 'Ótima', tone: 'good' } : value === 1 ? { text: 'Boa', tone: 'warn' } : value === 0 ? { text: 'Menos indicada', tone: 'bad' } : { text: '—' };
       })
     },
     {

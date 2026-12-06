@@ -7,6 +7,7 @@ import { applySettings, saveSettings } from '../../js/accessibility.js';
 import { cityHash, countryHash, pageUrl, parseHash, setHash } from '../../js/share.link.js';
 import { createTrip, normalizeCity } from '../../js/planner/trip.model.js';
 import { loadCities } from '../../js/geo/cities.js';
+import { applyLang, normalizeLang } from '../../js/i18n/index.js';
 import { app } from './store.js';
 import { COUNTRY_BY_ALPHA2, findSavedCity, globe, matchGlobeCity, savedStore, tripStore } from './services.js';
 import { announce, focusSoon, rememberOpener, restoreFocus, usingKeyboard } from './focus.js';
@@ -22,6 +23,13 @@ export function setTheme(theme) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#05070c' : '#f4f6f7');
   app.set({ theme });
   globe.map?.setTheme();
+}
+
+/** Idioma da interface (só a interface; o conteúdo continua em português). */
+export function setLang(value) {
+  const lang = applyLang(normalizeLang(value));
+  writeStorage(STORAGE_KEYS.lang, lang);
+  app.set({ lang });
 }
 
 export const toggleTheme = () => setTheme(app.get().theme === 'dark' ? 'light' : 'dark');

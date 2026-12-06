@@ -5,13 +5,17 @@ import { useApp } from '../state/store.js';
 import { VISA_FREE_KEYS, seasonKeys, selectContinent, setSeasonMonth, toggleVisaFilter } from '../state/actions.js';
 import { announce } from '../state/focus.js';
 import { Icon, Indicator } from './ui.jsx';
+import { useT } from '../state/i18n.js';
 
-const CONTINENTS = [['EU', 'Europa', 'Europa'], ['NA', 'Am. Norte', 'América do Norte'], ['SA', 'Am. Sul', 'América do Sul'], ['AF', 'África', 'África'], ['AS', 'Ásia', 'Ásia'], ['OC', 'Oceania', 'Oceania']];
-const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-const MONTH_NAMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const CONTINENTS = ['EU', 'NA', 'SA', 'AF', 'AS', 'OC'];
 const TOTAL = Object.keys(COUNTRIES).length;
 
+const MONTH_INDEXES = Array.from({ length: 12 }, (_, index) => index);
+
 export function Dock({ inert }) {
+  const t = useT();
+  const monthName = month => t(`month.name.${month}`);
+  const monthShort = month => t(`month.short.${month}`);
   const visited = useApp(state => state.visited.size);
   const continent = useApp(state => state.continent);
   const visaFilter = useApp(state => state.visaFilter);
@@ -25,45 +29,49 @@ export function Dock({ inert }) {
     setSeasonMonth(month);
     setPicking(false);
     seasonButton.current?.focus({ preventScroll: true });
-    announce(next === null ? 'Filtro de época desligado.' : `${seasonKeys(next).length} países em ótima época em ${MONTH_NAMES[next]}, destacados no globo.`);
+    announce(next === null ? t('dock.season.off') : t('dock.season.announce', { n: seasonKeys(next).length, month: monthName(next) }));
   };
 
   return (
     <>
-      <div className="dock" role="group" aria-label="Filtros do globo" inert={inert}>
-        <div className="dock__stat" title="Destinos marcados como visitados">
+      <div className="dock" role="group" aria-label={t('dock.group')} inert={inert}>
+        <div className="dock__stat" title={t('dock.visited.title')}>
           <Icon name="globe" />
-          <span className="sr-only">Visitados:</span>
+          <span className="sr-only">{t('dock.visited.sr')}</span>
           <strong id="visited-count">{visited}</strong><span className="dock__stat-total" id="visited-total">/ {TOTAL}</span>
         </div>
-        <div className="continent-nav has-indicator" role="group" aria-label="Ir para um continente">
+        <div className="continent-nav has-indicator" role="group" aria-label={t('dock.continents')}>
           <Indicator active=".continent-nav__button--active" dependency={continent} />
-          {CONTINENTS.map(([code, label, name]) => (
+          {CONTINENTS.map(code => {
+            const label = t(`dock.continent.${code}.short`);
+            const name = t(`dock.continent.${code}`);
+            return (
             <button className={`continent-nav__button${continent === code ? ' continent-nav__button--active' : ''}`} type="button" key={code} data-continent={code} aria-pressed={continent === code} aria-label={label === name ? undefined : `${label} (${name})`}
-              onClick={() => { selectContinent(code); announce(`${name} no globo.`); }}>{label}</button>
-          ))}
+              onClick={() => { selectContinent(code); announce(t('dock.continent.on', { name })); }}>{label}</button>
+            );
+          })}
         </div>
         <button className={`visa-filter${visaFilter ? ' visa-filter--active' : ''}`} id="visa-free-filter" type="button" aria-pressed={visaFilter}
-          title={`${visaFilter ? 'Desativar filtro de' : 'Mostrar'} destinos sem visto prévio nem autorização eletrônica`}
-          aria-label={`Sem visto: ${VISA_FREE_KEYS.length} destinos para brasileiros`}
+          title={t(visaFilter ? 'dock.visa.off' : 'dock.visa.on')}
+          aria-label={t('dock.visa.aria', { n: VISA_FREE_KEYS.length })}
           onClick={toggleVisaFilter}>
           <Icon name="shield" />
-          <span className="visa-filter__label">Sem visto</span>{' '}
+          <span className="visa-filter__label">{t('dock.visa.label')}</span>{' '}
           <strong className="visa-filter__count" id="visa-free-count">{VISA_FREE_KEYS.length}</strong>
         </button>
         <button className={`visa-filter season-filter${hasSeason ? ' visa-filter--active' : ''}`} id="season-filter" type="button" aria-expanded={picking} aria-controls="season-picker" ref={seasonButton}
-          aria-label={hasSeason ? `Quando ir: ótimo em ${MONTH_NAMES[seasonMonth]}, ${seasonKeys(seasonMonth).length} países. Trocar o mês` : 'Quando ir: destacar países em ótima época num mês'}
+          aria-label={hasSeason ? t('dock.season.active.aria', { month: monthName(seasonMonth), n: seasonKeys(seasonMonth).length }) : t('dock.season.aria')}
           onClick={() => setPicking(!picking)}>
           <span aria-hidden="true">📅</span>
-          <span className="visa-filter__label" id="season-label">{hasSeason ? `Ótimo em ${MONTHS[seasonMonth]} · ${seasonKeys(seasonMonth).length}` : 'Quando ir'}</span>
+          <span className="visa-filter__label" id="season-label">{hasSeason ? t('dock.season.active.label', { month: monthShort(seasonMonth), n: seasonKeys(seasonMonth).length }) : t('dock.season.label')}</span>
         </button>
       </div>
-      <div className="season-picker" id="season-picker" role="group" aria-label="Escolha o mês da viagem" hidden={!picking} inert={inert}
+      <div className="season-picker" id="season-picker" role="group" aria-label={t('dock.season.picker')} hidden={!picking} inert={inert}
         onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); setPicking(false); seasonButton.current?.focus(); } }}>
-        {MONTHS.map((label, month) => (
-          <button className="discovery-chip" type="button" key={label} data-season-month={month} aria-pressed={month === seasonMonth} aria-label={`${label} (${MONTH_NAMES[month]})`} onClick={() => chooseMonth(month)}>{label}</button>
+        {MONTH_INDEXES.map(month => (
+          <button className="discovery-chip" type="button" key={month} data-season-month={month} aria-pressed={month === seasonMonth} aria-label={`${monthShort(month)} (${monthName(month)})`} onClick={() => chooseMonth(month)}>{monthShort(month)}</button>
         ))}
-        {hasSeason && <button className="planner-text-action" type="button" data-season-month="off" onClick={() => chooseMonth(seasonMonth)}>Limpar</button>}
+        {hasSeason && <button className="planner-text-action" type="button" data-season-month="off" onClick={() => chooseMonth(seasonMonth)}>{t('dock.season.clear')}</button>}
       </div>
     </>
   );

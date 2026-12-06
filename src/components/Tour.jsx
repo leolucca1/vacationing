@@ -2,12 +2,13 @@
 // com "Pular", no último passo, com Esc ou ao abrir um país. Uma vez por navegador.
 import { useEffect, useRef, useState } from 'react';
 import { app, useApp } from '../state/store.js';
+import { useT } from '../state/i18n.js';
 
 const KEY = 'traveling.tour';
 const STEPS = [
-  { target: '#globe-stage', title: 'Explore o mundo', text: 'Gire o globo e toque num país para ver o guia: visto para brasileiros, melhor época, preços e o que fazer. Prefere uma lista? Use o botão "Lista de países".' },
-  { target: '#discover-button', title: 'Não sabe para onde ir?', text: 'Em Descobrir, diga o que você quer (praia, cultura, frio...) e o mês, e o Vacationing sugere destinos.' },
-  { target: '#trips-launcher', title: 'Planeje a viagem', text: 'Em Viagens, monte o roteiro passo a passo: voo, hospedagem, custo total e documentos.' }
+  { target: '#globe-stage', id: 1 },
+  { target: '#discover-button', id: 2 },
+  { target: '#trips-launcher', id: 3 }
 ];
 
 /** O tour já foi visto (ou não há como guardar que foi). */
@@ -49,6 +50,7 @@ function spotlight(step) {
 }
 
 function TourCard() {
+  const t = useT();
   const [index, setIndex] = useState(0);
   const [hole, setHole] = useState(null);
   const title = useRef(null);
@@ -83,17 +85,17 @@ function TourCard() {
       </div>
       <section className={`tour${below ? ' tour--below' : ''}`} style={cardStyle} role="dialog" aria-labelledby="tour-title" aria-describedby="tour-text">
         <div className="tour__head">
-          <span className="tour__count">Passo {index + 1} de {STEPS.length}</span>
+          <span className="tour__count">{t('tour.step', { n: index + 1, total: STEPS.length })}</span>
           <ol className="tour__dots" aria-hidden="true">{STEPS.map((item, i) => <li key={item.target} className={i === index ? 'is-current' : i < index ? 'is-done' : ''} />)}</ol>
         </div>
-        <h2 id="tour-title" tabIndex={-1} ref={title}>{step.title}</h2>
-        <p id="tour-text">{step.text}</p>
+        <h2 id="tour-title" tabIndex={-1} ref={title}>{t(`tour.${step.id}.title`)}</h2>
+        <p id="tour-text">{t(`tour.${step.id}.text`)}</p>
         <div className="tour__actions">
-          {!last && <button className="tour__skip" type="button" data-tour="skip" onClick={close}>Pular tutorial</button>}
-          {index > 0 && <button className="secondary-button" type="button" data-tour="back" onClick={() => go(index - 1)}>Voltar</button>}
+          {!last && <button className="tour__skip" type="button" data-tour="skip" onClick={close}>{t('tour.skip')}</button>}
+          {index > 0 && <button className="secondary-button" type="button" data-tour="back" onClick={() => go(index - 1)}>{t('tour.back')}</button>}
           {last
-            ? <button className="primary-button" type="button" data-tour="done" onClick={close}>Começar</button>
-            : <button className="primary-button" type="button" data-tour="next" onClick={() => go(index + 1)}>Próximo</button>}
+            ? <button className="primary-button" type="button" data-tour="done" onClick={close}>{t('tour.done')}</button>
+            : <button className="primary-button" type="button" data-tour="next" onClick={() => go(index + 1)}>{t('tour.next')}</button>}
         </div>
       </section>
     </>
