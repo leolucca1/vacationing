@@ -687,6 +687,14 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
   assert.ok(ics.includes('DTEND;VALUE=DATE:20270415\r\n'), 'DTEND exclusivo');
   assert.ok(ics.includes('SUMMARY:Viagem para Foz\\, Brasil\\; a\\nb\r\n'));
   assert.ok(ics.includes('DTSTAMP:20261206T100000Z'));
+  assert.equal((ics.match(/BEGIN:VALARM\r\n/g) || []).length, 2, 'dois alarmes');
+  assert.ok(ics.includes('ACTION:DISPLAY\r\n'));
+  assert.ok(ics.includes('TRIGGER:-P30D\r\n') && ics.includes('TRIGGER:-P3D\r\n'));
+  const unfolded = ics.replace(/\r\n /g, '');
+  assert.ok(unfolded.includes('DESCRIPTION:Conferir passaporte\\, visto e seguro da viagem para Foz\\, Brasil\\; a\\nb\r\n'));
+  assert.ok(unfolded.includes('DESCRIPTION:Check-in e documentos da viagem para Foz\\, Brasil\\; a\\nb\r\n'));
+  assert.ok(ics.split('\r\n').every(line => new TextEncoder().encode(line).length <= 75), 'linhas dobradas em 75 octetos');
+  assert.ok(ics.indexOf('END:VALARM') < ics.indexOf('END:VEVENT'), 'alarmes dentro do VEVENT');
   assert.equal(tripIcs({ id: 't_abc', title: 'x', startDate: '2027-12-31', endDate: '2027-12-31' }).includes('DTEND;VALUE=DATE:20280101'), true, 'virada de ano');
   assert.equal(tripIcs({ id: 't_abc', title: 'x', startDate: null, endDate: null }), null);
   assert.equal(tripIcs({ id: 't_abc', title: 'x', startDate: '2027-04-14', endDate: '2027-04-02' }), null);

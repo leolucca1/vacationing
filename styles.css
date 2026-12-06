@@ -2973,7 +2973,7 @@ body.route-mode .app-header__brand { pointer-events: none; }
 body.route-mode .globe-zoom, body.route-mode .globe-hint { visibility: hidden; }
 @media (max-width: 600px) {
   .globe-zoom { right: 10px; bottom: 84px; }
-  .globe-hint { bottom: 84px; font-size: .72rem; white-space: normal; width: max-content; max-width: calc(100vw - 90px); text-align: center; }
+  .globe-hint { bottom: 84px; font-size: .78rem; white-space: normal; width: max-content; max-width: calc(100vw - 90px); text-align: center; }
 }
 
 /* =====================================================================
@@ -3898,11 +3898,12 @@ body:has(.a11y-panel:not([hidden])) .globe-hint { visibility: hidden; }
 .tour__skip:hover { color: var(--color-text); }
 .tour-target { position: relative; z-index: 1; border-radius: 999px; }
 @media (max-width: 600px) {
-  .tour, .tour--below { top: auto; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); width: auto; transform: none; }
+  .tour, .tour--below { top: auto; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); width: auto; transform: none; }
   .tour--below::before { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .tour, .tour-shade, .tour-shade__hole { animation: none; transition: none; } }
 body:has(.tour) .globe-hint { visibility: hidden; }
+body:has(.tour) .globe-zoom { visibility: hidden; }
 
 /* Comparar destinos (painel de salvos) */
 .saved-compare-button { width: 100%; min-height: 44px; margin-bottom: 12px; }

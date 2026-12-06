@@ -90,7 +90,7 @@ for (const path of capitalPages) {
   assert.ok(scripts.every(tag => (tag.includes('src="https://static.cloudflareinsights.com/beacon.min.js"') || tag.includes('src="https://tpembars.com/NjA4ODkw.js?t=608890"'))), `${path}: script externo fora da lista`);
 }
 const sitemap = files['sitemap.xml'];
-assert.equal((sitemap.match(/<loc>/g) ?? []).length, countries.length + capitalPages.length + Object.keys(files).filter(path => path.startsWith('quanto-custa/')).length + 6, 'sitemap: início, índice, países, capitais, custos, cupons, parceiros, sobre e privacidade');
+assert.equal((sitemap.match(/<loc>/g) ?? []).length, countries.length + capitalPages.length + Object.keys(files).filter(path => path.startsWith('quanto-custa/') || path.startsWith('vistos/') || path.startsWith('quando-ir/')).length + 6, 'sitemap: início, índice, países, capitais, custos, vistos, meses, cupons, parceiros, sobre e privacidade');
 console.log(`Páginas de país: ${countries.length} páginas, ${capitalPages.length} de capitais, índice e sitemap em dia com os dados.`);
 
 // Páginas "Quanto custa": uma por cidade com preços de fonte, no sitemap, com o planejador e a tabela.
@@ -103,3 +103,34 @@ for (const path of costPages) {
   assert.ok(files['sitemap.xml'].includes(path.replace('index.html', '')), `${path}: no sitemap`);
 }
 console.log(`Páginas de custo: ${costPages.length} cidades.`);
+
+// Listas por regra de entrada: cada país da regra aparece uma vez, com link para o guia.
+const { VISA_PAGES, countriesByVisa } = await import('./build-country-pages.js');
+const visaGroups = countriesByVisa(Object.values(COUNTRIES).filter(country => country.alpha2 && country.namePt));
+for (const page of VISA_PAGES) {
+  const path = `vistos/${page.slug}/index.html`;
+  const expected = visaGroups.get(page.kind) ?? [];
+  if (!expected.length) continue;
+  const html = files[path];
+  assert.ok(html, `${path}: gerada`);
+  const listed = [...html.matchAll(/<li><a href="\.\.\/\.\.\/paises\/([^/]+)\/">/g)].map(match => match[1]);
+  assert.equal(listed.length, expected.length, `${path}: ${expected.length} países`);
+  assert.equal(new Set(listed).size, listed.length, `${path}: sem repetição`);
+  for (const slug of listed) assert.ok(files[`paises/${slug}/index.html`], `${path}: guia ${slug} existe`);
+  assert.ok(files['sitemap.xml'].includes(`vistos/${page.slug}/`), `${path}: no sitemap`);
+}
+console.log(`Listas por regra de entrada: ${VISA_PAGES.filter(page => (visaGroups.get(page.kind) ?? []).length).length} páginas.`);
+
+// "Para onde viajar em <mês>": 12 páginas, cada uma com os países em que o mês é ideal.
+const { WHEN_MONTHS, bestIn } = await import('./build-country-pages.js');
+const allCountries = Object.values(COUNTRIES).filter(country => country.alpha2 && country.namePt);
+WHEN_MONTHS.forEach((month, index) => {
+  const path = `quando-ir/${month.slug}/index.html`;
+  const html = files[path];
+  assert.ok(html, `${path}: gerada`);
+  const listed = [...html.matchAll(/<li><a href="\.\.\/\.\.\/paises\/([^/]+)\/">/g)].map(match => match[1]);
+  assert.equal(listed.length, bestIn(allCountries, index).length, `${path}: países do mês`);
+  for (const slug of listed) assert.ok(files[`paises/${slug}/index.html`], `${path}: guia ${slug} existe`);
+  assert.ok(files['sitemap.xml'].includes(`quando-ir/${month.slug}/`), `${path}: no sitemap`);
+});
+console.log('Para onde viajar: 12 meses.');

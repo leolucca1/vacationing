@@ -91,6 +91,7 @@ export function SummaryStep({ trip, onDelete }) {
         <button className="secondary-button" type="button" onClick={print}>Imprimir / salvar PDF</button>
         <button className="secondary-button" type="button" onClick={() => showCountryFromPlanner(trip.countryKey)}>Ver guia de {countryName(trip)}</button>
       </div>
+      {tripIcs({ id: trip.id, title: 'x', startDate: trip.startDate, endDate: trip.endDate }) && <p className="planner-hint">O calendário avisa 30 e 3 dias antes da viagem para você conferir os documentos.</p>}
       <p className="planner-hint" role="status" aria-live="polite">{status}</p>
       <div className="planner-footer">
         <SavedNote />

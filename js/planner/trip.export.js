@@ -13,6 +13,22 @@ export function priceStaleness(checkedOn, now = new Date()) {
 }
 
 const icsEscape = text => String(text).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+// RFC 5545 3.1: linhas com mais de 75 octetos são dobradas (CRLF + espaço), sem cortar caracteres UTF-8.
+function icsFold(line) {
+  const encoder = new TextEncoder();
+  const parts = [];
+  let current = '';
+  let size = 0;
+  for (const char of line) {
+    const bytes = encoder.encode(char).length;
+    if (size + bytes > (parts.length ? 74 : 75)) { parts.push(current); current = ''; size = 0; }
+    current += char;
+    size += bytes;
+  }
+  parts.push(current);
+  return parts.join('\r\n ');
+}
+const icsAlarm = (days, text) => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEscape(text)}`, `TRIGGER:-P${days}D`, 'END:VALARM'];
 const icsDay = iso => iso.replace(/-/g, '');
 
 /** Texto .ics (CRLF) de um evento de dia inteiro, da ida até a volta (DTEND exclusivo). null sem datas exatas. */
@@ -21,10 +37,14 @@ export function tripIcs({ id, title, startDate, endDate }, now = new Date()) {
   const [y, m, d] = endDate.split('-').map(Number);
   const next = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+  const place = String(title).replace(/^Viagem para /, '');
   return [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Vacationing//Planejador//PT-BR', 'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT', `UID:${icsEscape(id)}@vacationing`, `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${icsDay(startDate)}`, `DTEND;VALUE=DATE:${icsDay(next)}`,
-    `SUMMARY:${icsEscape(title)}`, 'END:VEVENT', 'END:VCALENDAR'
-  ].join('\r\n') + '\r\n';
+    `SUMMARY:${icsEscape(title)}`,
+    ...icsAlarm(30, `Conferir passaporte, visto e seguro da viagem para ${place}`),
+    ...icsAlarm(3, `Check-in e documentos da viagem para ${place}`),
+    'END:VEVENT', 'END:VCALENDAR'
+  ].map(icsFold).join('\r\n') + '\r\n';
 }

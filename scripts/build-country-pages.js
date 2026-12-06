@@ -572,6 +572,140 @@ ${faq.map(([question, answer]) => `      <h3>${escapeHtml(question)}</h3>
 `;
 }
 
+// ---------- "Para onde viajar em <mês>" (quando-ir/<mês>/) ----------
+// Uma página por mês com os países em que o mês é um dos melhores (months[i] === 2
+// nos dados dos guias: clima e temporada), por continente, com a regra de visto.
+export const WHEN_PAGES_DIR = 'quando-ir';
+const MONTH_FULL = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+export const WHEN_MONTHS = Object.freeze(MONTH_FULL.map(name => ({ name, slug: name.normalize('NFD').replace(/[\u0300-\u036f]/g, '') })));
+
+/** Países em que o mês (0–11) é um dos melhores, em ordem alfabética. */
+export function bestIn(countries, index) {
+  return countries.filter(country => Array.isArray(country.months) && country.months[index] === 2)
+    .sort((a, b) => a.namePt.localeCompare(b.namePt, 'pt-BR'));
+}
+
+export function whenPage(index, countries) {
+  const month = WHEN_MONTHS[index];
+  const list = bestIn(countries, index);
+  const url = `${SITE_URL}${WHEN_PAGES_DIR}/${month.slug}/`;
+  const title = `Para onde viajar em ${month.name}: destinos na melhor época`;
+  const description = clip(`${list.length} destinos em que ${month.name} está entre os melhores meses para viajar, por continente, com a regra de visto para brasileiros de cada um.`, 158);
+  const trail = breadcrumbs([
+    { name: 'Início', url: SITE_URL, href: '../../' },
+    { name: 'Países', url: `${SITE_URL}${COUNTRY_PAGES_DIR}/`, href: `../../${COUNTRY_PAGES_DIR}/` },
+    { name: `Para onde viajar em ${month.name}`, url }
+  ]);
+  const byContinent = new Map();
+  for (const country of list) {
+    const label = CONTINENT_LABELS[country.continent] ?? country.region;
+    if (!byContinent.has(label)) byContinent.set(label, []);
+    byContinent.get(label).push(country);
+  }
+  const continents = [...byContinent].sort(([a], [b]) => a.localeCompare(b, 'pt-BR'));
+  const jsonLd = { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'ItemList', name: `Para onde viajar em ${month.name}`, numberOfItems: list.length, itemListElement: list.map((country, position) => ({ '@type': 'ListItem', position: position + 1, name: country.namePt, url: `${SITE_URL}${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/` })) },
+    trail.jsonLd
+  ] };
+  return `${head({ title, description, url, image: `${SITE_URL}og-image.png`, imageAlt: `Para onde viajar em ${month.name}`, jsonLd })}
+<body>
+  <main>
+    ${trail.html}
+    <h1>Para onde viajar em ${escapeHtml(month.name)}</h1>
+    <p class="lead">Em ${list.length} países, ${escapeHtml(month.name)} está entre os melhores meses para a viagem, segundo os guias do Vacationing (clima e temporada). Ao lado de cada destino, a regra de entrada para brasileiros.</p>
+    <nav aria-label="Meses"><p class="muted">${WHEN_MONTHS.map((other, position) => (position === index ? `<strong aria-current="page">${MONTHS[position]}</strong>` : `<a href="../${other.slug}/">${MONTHS[position]}</a>`)).join(' · ')}</p></nav>
+${continents.map(([label, items]) => `
+    <h2>${escapeHtml(label)} <small class="muted">(${items.length})</small></h2>
+    <ul class="list">
+${items.map(country => `      <li><a href="../../${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/">${escapeHtml(country.namePt)}</a> <small>${escapeHtml(VISA_SHORT[country.visaPolicyBR?.eligibility] ?? VISA_SHORT.unknown)}</small></li>`).join('\n')}
+    </ul>`).join('\n')}
+
+    <p class="note">A melhor época de cada guia considera clima e temporada. Feriados, eventos e preços mudam a cada ano: confira o guia do destino antes de decidir.</p>
+    <a class="cta" href="../../">Explorar destinos no globo 3D</a>
+
+    <footer>
+      Lista gerada a partir da melhor época dos guias do Vacationing. Atualizado em ${PAGES_UPDATED.split('-').reverse().join('/')}.
+      <br><a href="../../${COUNTRY_PAGES_DIR}/">Todos os países</a> · <a href="../../${VISA_PAGES_DIR}/sem-visto/">Países sem visto</a> · <a href="../../cupons.html">Cupons</a> · <a href="../../parceiros.html">Parceiros</a> · <a href="../../sobre.html">Sobre</a> · <a href="../../privacidade.html">Privacidade</a>
+    </footer>
+  </main>
+</body>
+</html>
+`;
+}
+
+// ---------- Países por regra de entrada (vistos/<regra>/) ----------
+// Uma página por regra (sem visto, visto eletrônico...), com os países
+// agrupados por continente e o link para o guia de cada um, onde fica a fonte
+// oficial. A regra vem de visaPolicyBR.eligibility, a mesma dos guias.
+export const VISA_PAGES_DIR = 'vistos';
+export const VISA_PAGES = Object.freeze([
+  { kind: 'visa-free', slug: 'sem-visto', title: 'Países sem visto para brasileiros', h1: 'Países que não exigem visto de brasileiros', link: 'Todos os países sem visto para brasileiros', intro: count => `${count} países recebem turistas brasileiros sem visto. Em muitos basta o passaporte válido; alguns pedem passagem de volta, seguro de viagem ou comprovante de hospedagem.` },
+  { kind: 'evisa', slug: 'visto-eletronico', title: 'Países com visto eletrônico para brasileiros', h1: 'Países com visto eletrônico (e-Visa) para brasileiros', link: 'Todos os países com visto eletrônico para brasileiros', intro: count => `${count} países pedem que o brasileiro solicite o visto pela internet antes de embarcar.` },
+  { kind: 'visa-on-arrival', slug: 'visto-na-chegada', title: 'Países com visto na chegada para brasileiros', h1: 'Países que dão visto na chegada a brasileiros', link: 'Todos os países com visto na chegada para brasileiros', intro: count => `${count} países emitem o visto do brasileiro no aeroporto ou na fronteira, na chegada.` },
+  { kind: 'authorization', slug: 'autorizacao-eletronica', title: 'Países com autorização eletrônica para brasileiros', h1: 'Países que pedem autorização eletrônica a brasileiros', link: 'Todos os países com autorização eletrônica para brasileiros', intro: count => `${count} países não exigem visto do brasileiro, mas pedem uma autorização eletrônica de viagem antes do embarque.` },
+  { kind: 'visa-required', slug: 'exigem-visto', title: 'Países que exigem visto de brasileiros', h1: 'Países que exigem visto de brasileiros', link: 'Todos os países que exigem visto de brasileiros', intro: count => `${count} países exigem do brasileiro um visto emitido antes da viagem, em geral pelo consulado ou pela embaixada.` }
+]);
+
+/** Países de cada regra: Map(kind → países em ordem alfabética). */
+export function countriesByVisa(countries) {
+  const groups = new Map(VISA_PAGES.map(page => [page.kind, []]));
+  for (const country of countries) groups.get(country.visaPolicyBR?.eligibility)?.push(country);
+  for (const list of groups.values()) list.sort((a, b) => a.namePt.localeCompare(b.namePt, 'pt-BR'));
+  return groups;
+}
+
+export function visaListPage(page, groups) {
+  const list = groups.get(page.kind) ?? [];
+  const url = `${SITE_URL}${VISA_PAGES_DIR}/${page.slug}/`;
+  const title = `${page.title}: lista por continente`;
+  const description = clip(`Lista dos ${list.length} ${page.title.charAt(0).toLowerCase()}${page.title.slice(1)}, por continente, com o tempo de permanência e o guia de cada destino. Regras conferidas em fontes oficiais.`, 158);
+  const trail = breadcrumbs([
+    { name: 'Início', url: SITE_URL, href: '../../' },
+    { name: 'Países', url: `${SITE_URL}${COUNTRY_PAGES_DIR}/`, href: `../../${COUNTRY_PAGES_DIR}/` },
+    { name: page.title, url }
+  ]);
+  const byContinent = new Map();
+  for (const country of list) {
+    const label = CONTINENT_LABELS[country.continent] ?? country.region;
+    if (!byContinent.has(label)) byContinent.set(label, []);
+    byContinent.get(label).push(country);
+  }
+  const continents = [...byContinent].sort(([a], [b]) => a.localeCompare(b, 'pt-BR'));
+  const jsonLd = { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'ItemList', name: page.h1, numberOfItems: list.length, itemListElement: list.map((country, index) => ({ '@type': 'ListItem', position: index + 1, name: country.namePt, url: `${SITE_URL}${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/` })) },
+    trail.jsonLd
+  ] };
+  const others = VISA_PAGES.filter(other => other !== page && (groups.get(other.kind) ?? []).length);
+  return `${head({ title, description, url, image: `${SITE_URL}og-image.png`, imageAlt: page.h1, jsonLd })}
+<body>
+  <main>
+    ${trail.html}
+    <h1>${escapeHtml(page.h1)}</h1>
+    <p class="lead">${escapeHtml(page.intro(list.length))}</p>
+    <p class="note">Regras mudam. Cada guia mostra a fonte oficial e a data em que a regra foi conferida: confira antes de comprar a passagem.</p>
+${continents.map(([label, items]) => `
+    <h2>${escapeHtml(label)} <small class="muted">(${items.length})</small></h2>
+    <ul class="list">
+${items.map(country => { const days = stayDays(country); return `      <li><a href="../../${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/">${escapeHtml(country.namePt)}</a>${days ? ` <small>até ${days} dias</small>` : ''}</li>`; }).join('\n')}
+    </ul>`).join('\n')}
+
+    <h2>Outras regras de entrada</h2>
+    <ul class="partners">
+${others.map(other => `      <li><a href="../${other.slug}/">${escapeHtml(other.title)}</a> <small>(${(groups.get(other.kind) ?? []).length})</small></li>`).join('\n')}
+    </ul>
+
+    <a class="cta" href="../../">Explorar destinos no globo 3D</a>
+
+    <footer>
+      Lista gerada a partir das regras de entrada dos guias do Vacationing, revisadas em fontes oficiais. Atualizado em ${PAGES_UPDATED.split('-').reverse().join('/')}.
+      <br><a href="../../${COUNTRY_PAGES_DIR}/">Todos os países</a> · <a href="../../cupons.html">Cupons</a> · <a href="../../parceiros.html">Parceiros</a> · <a href="../../sobre.html">Sobre</a> · <a href="../../privacidade.html">Privacidade</a>
+    </footer>
+  </main>
+</body>
+</html>
+`;
+}
+
 // ---------- "Quanto custa viajar para <cidade>" (quanto-custa/<cidade>/) ----------
 // Só para cidades com preços de fonte (js/planner/city.prices.js): as contas são
 // as mesmas do planejador (localCostRange), para 7 dias, com o câmbio do BCB de
@@ -798,7 +932,7 @@ export function notFoundPage(countries, capitals = []) {
 `;
 }
 
-export function sitemap(countries, capitals = [], costs = []) {
+export function sitemap(countries, capitals = [], costs = [], visas = [], months = []) {
   const entry = (path, changefreq, priority) => `  <url><loc>${SITE_URL}${path}</loc><changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -808,6 +942,8 @@ ${[
     ...countries.map(country => entry(`${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/`, 'monthly', '0.7')),
     ...capitals.map(({ country }) => entry(`${CITY_PAGES_DIR}/${capitalSlug(country)}/`, 'monthly', '0.6')),
     ...costs.map(slug => entry(`${COST_PAGES_DIR}/${slug}/`, 'monthly', '0.7')),
+    ...visas.map(slug => entry(`${VISA_PAGES_DIR}/${slug}/`, 'monthly', '0.7')),
+    ...months.map(slug => entry(`${WHEN_PAGES_DIR}/${slug}/`, 'monthly', '0.6')),
     entry('cupons.html', 'weekly', '0.6'),
     entry('parceiros.html', 'monthly', '0.3'),
     entry('sobre.html', 'monthly', '0.4'),
@@ -824,6 +960,8 @@ export async function buildAll() {
     .sort((a, b) => a.namePt.localeCompare(b.namePt, 'pt-BR'));
   const capitals = await capitalsWithPages(countries);
   const capitalPaths = new Map(capitals.map(({ country }) => [country.alpha2, `../../${CITY_PAGES_DIR}/${capitalSlug(country)}/`]));
+  const visaGroups = countriesByVisa(countries);
+  const visaPages = VISA_PAGES.filter(page => (visaGroups.get(page.kind) ?? []).length);
   const fx = JSON.parse(await readFile(new URL('data/fx-snapshot.json', ROOT), 'utf8'));
   const rates = rateTable({ snapshot: fx });
   const costs = [];
@@ -835,11 +973,52 @@ export async function buildAll() {
     costs.push(item.slug);
     costFiles[`${COST_PAGES_DIR}/${item.slug}/index.html`] = html;
   }
-  const files = { [`${COUNTRY_PAGES_DIR}/index.html`]: indexPage(countries, capitals), 'sitemap.xml': sitemap(countries, capitals, costs), '404.html': notFoundPage(countries, capitals), ...costFiles };
+  const files = { [`${COUNTRY_PAGES_DIR}/index.html`]: indexPage(countries, capitals), 'sitemap.xml': sitemap(countries, capitals, costs, visaPages.map(page => page.slug), WHEN_MONTHS.map(month => month.slug)), '404.html': notFoundPage(countries, capitals), ...costFiles,
+    ...Object.fromEntries(visaPages.map(page => [`${VISA_PAGES_DIR}/${page.slug}/index.html`, visaListPage(page, visaGroups)])),
+    ...Object.fromEntries(WHEN_MONTHS.map((month, index) => [`${WHEN_PAGES_DIR}/${month.slug}/index.html`, whenPage(index, countries)])) };
   for (const country of countries) {
     files[`${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/index.html`] = countryPage(country, summaries.countries?.[country.alpha2], capitalPaths.get(country.alpha2));
   }
   for (const { country, city } of capitals) files[`${CITY_PAGES_DIR}/${capitalSlug(country)}/index.html`] = capitalPage(country, city);
+  // Links entre guias: os 4 países mais próximos do mesmo continente (distância
+  // entre os centros, js/countries.dataset.js latlng), com a regra de visto.
+  const nearby = country => countries
+    .filter(other => other !== country && other.continent === country.continent && Array.isArray(other.latlng) && Array.isArray(country.latlng))
+    .map(other => ({ other, distance: Math.hypot(other.latlng[0] - country.latlng[0], (other.latlng[1] - country.latlng[1]) * Math.cos(country.latlng[0] * Math.PI / 180)) }))
+    .sort((x, y) => x.distance - y.distance || x.other.namePt.localeCompare(y.other.namePt, 'pt-BR'))
+    .slice(0, 4)
+    .map(({ other }) => other);
+  for (const country of countries) {
+    const path = `${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/index.html`;
+    const list = nearby(country);
+    if (!files[path] || !list.length) continue;
+    const items = list.map(other => `      <li><a href="../${countrySlug(other.namePt)}/">${escapeHtml(other.namePt)}</a> <small>${escapeHtml(VISA_SHORT[other.visaPolicyBR?.eligibility] ?? VISA_SHORT.unknown)}</small></li>`).join('\n');
+    files[path] = files[path].replace('\n    <footer>', `\n    <h2>Perto de ${escapeHtml(country.namePt)}</h2>\n    <ul class="partners">\n${items}\n    </ul>\n\n    <footer>`);
+  }
+  // Guias (país e capital): "Meses mais indicados" com link para a página de cada mês.
+  const monthLinks = country => {
+    const indexes = (Array.isArray(country.months) ? country.months : []).map((value, index) => (value === 2 ? index : -1)).filter(index => index >= 0);
+    if (!indexes.length) return null;
+    return [`    <p class="muted">Meses mais indicados: ${escapeHtml(indexes.map(index => MONTHS[index]).join(', '))}.</p>`,
+      `    <p class="muted">Meses mais indicados: ${indexes.map(index => `<a href="../../${WHEN_PAGES_DIR}/${WHEN_MONTHS[index].slug}/">${MONTHS[index]}</a>`).join(', ')}.</p>`];
+  };
+  for (const country of countries) {
+    const swap = monthLinks(country);
+    if (!swap) continue;
+    const paths = [`${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/index.html`];
+    if (capitalPaths.has(country.alpha2)) paths.push(`${CITY_PAGES_DIR}/${capitalSlug(country)}/index.html`);
+    for (const path of paths) if (files[path]) files[path] = files[path].replace(swap[0], swap[1]);
+  }
+  // Índice e guias apontam para as listas por regra de entrada.
+  files[`${COUNTRY_PAGES_DIR}/index.html`] = files[`${COUNTRY_PAGES_DIR}/index.html`].replace('<a class="cta" href="../">Abrir o globo 3D</a>',
+    `<a class="cta" href="../">Abrir o globo 3D</a>\n    <p class="note">Por regra de entrada: ${visaPages.map(page => `<a href="../${VISA_PAGES_DIR}/${page.slug}/">${escapeHtml(page.title.replace(/ (para|de) brasileiros$/, '').replace(/^Países /, '').replace(/^que /, ''))}</a> (${visaGroups.get(page.kind).length})`).join(' · ')}.</p>`);
+  for (const page of visaPages) {
+    for (const country of visaGroups.get(page.kind)) {
+      const path = `${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/index.html`;
+      if (files[path]) files[path] = files[path].replace('Regras mudam: confirme antes de comprar a passagem.</small></p>',
+        `Regras mudam: confirme antes de comprar a passagem.</small></p>\n    <p><small><a href="../../${VISA_PAGES_DIR}/${page.slug}/">${escapeHtml(page.link)}</a></small></p>`);
+    }
+  }
   // Guias do país e da capital apontam para a página de custo (links internos).
   // Argentina tem duas cidades: os links ficam juntos num parágrafo só.
   const costLinks = new Map();
@@ -865,6 +1044,8 @@ async function main() {
   await rm(new URL(`${COUNTRY_PAGES_DIR}/`, ROOT), { recursive: true, force: true });
   await rm(new URL(`${CITY_PAGES_DIR}/`, ROOT), { recursive: true, force: true });
   await rm(new URL(`${COST_PAGES_DIR}/`, ROOT), { recursive: true, force: true });
+  await rm(new URL(`${VISA_PAGES_DIR}/`, ROOT), { recursive: true, force: true });
+  await rm(new URL(`${WHEN_PAGES_DIR}/`, ROOT), { recursive: true, force: true });
   for (const [path, content] of Object.entries(files)) {
     const target = new URL(path, ROOT);
     await mkdir(new URL('./', target), { recursive: true });
