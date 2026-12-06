@@ -55,7 +55,7 @@ for (const [key, country] of african) {
       && country.months.every(value => [0, 1, 2].includes(value))
       && new Set(country.months).size > 1
       && noFallback([country.bestTime, country.voltage]),
-    Entry: entry && ['verified', 'needs-review'].includes(entry.status) && entry.verifiedAt === '2026-09'
+    Entry: entry && ['verified', 'needs-review'].includes(entry.status) && ['2026-09', '2026-12'].includes(entry.verifiedAt)
       && https(entry.officialSource) && https(country.healthSource)
       && ['visaPolicyBR', 'maxStay', 'passportValidity', 'documents', 'health'].every(field => text(entry[field]))
       && country.visaPolicyBR?.source === entry.officialSource

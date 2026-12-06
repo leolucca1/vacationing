@@ -263,6 +263,54 @@ export const AMERICAS_ENTRY_CORRECTIONS = Object.freeze({
       verifiedOn: '2026-12-06'
     }
   },
+  Ecuador: {
+    visaPolicyBR: {
+      eligibility: 'visa-free',
+      detail: 'A lista oficial da Chancelaria do Equador de países cujos cidadãos devem apresentar visto para entrar não inclui o Brasil. A página não informa o prazo de permanência para brasileiros (a Lei Orgânica de Mobilidade Humana prevê regra própria para sul-americanos): confirme o prazo carimbado na entrada.',
+      source: 'https://www.cancilleria.gob.ec/2020/06/30/lista-de-paises-que-deben-presentar-visa-al-ingresar-al-ecuador/',
+      verifiedOn: '2026-12-06'
+    }
+  },
+  Venezuela: {
+    visaPolicyBR: {
+      eligibility: 'visa-free',
+      detail: 'O Brasil consta (item 12) na lista oficial de países cujos cidadãos não precisam de visto de turista para entrar na Venezuela, publicada pelo consulado venezuelano de Barcelona. A página não informa prazo de permanência nem a data da lista: confirme com o consulado antes de viajar.',
+      source: 'https://consuladobarcelona.gob.ve/webalterna/paises-cuyos-ciudadanos-no-requieren-visado-de-turista-para-ingresar-en-venezuela/',
+      verifiedOn: '2026-12-06'
+    }
+  },
+  Guyana: {
+    visaPolicyBR: {
+      eligibility: 'visa-free',
+      detail: 'O Brasil consta (item 14) na lista oficial de países cujos nacionais não precisam de visto para entrar na Guiana, publicada pelo Alto Comissariado da Guiana em Londres (2024). A lista não informa o prazo de permanência para brasileiros: confirme o prazo concedido na chegada.',
+      source: 'https://londonhc.mission.gov.gy/sites/default/files/2024-02/Schedule-%20COUNTRIES%20WHOSE%20NATIONALS%20DO%20NOT%20REQUIRE%20VISAS%20TO%20ENTER%20GUYANA.pdf',
+      verifiedOn: '2026-12-06'
+    }
+  },
+  Haiti: {
+    visaPolicyBR: {
+      eligibility: 'visa-free',
+      detail: 'A embaixada do Haiti informa que turistas em geral não precisam de visto e lista apenas nove nacionalidades que exigem (República Dominicana, Panamá, Colômbia, Cuba, Síria, Líbia, Irã, Vietnã e Iêmen); o Brasil não está entre elas, mas também não é citado nominalmente. Taxa de US$ 10 na chegada. A página não fixa prazo de permanência.',
+      source: 'https://www.haiti.org/tourist-visa/',
+      verifiedOn: '2026-12-06'
+    }
+  },
+  Dominica: {
+    visaPolicyBR: {
+      eligibility: 'unknown',
+      detail: 'O decreto oficial de isenção de visto de 2015 (Aliens (Visa Exemption) Regulations, S.R.O. 7) isenta cidadãos do Brasil em visitas de até 3 meses, mas a página atual do governo sobre visto (que lista Venezuela e Argentina, entre outros) não cita o Brasil. Como as fontes oficiais divergem, confirme com a imigração de Dominica antes de comprar passagem.',
+      source: 'https://www.dominica.gov.dm/laws/2015/Aliens%20(Visa%20Exemption)%20Regulations,%202015.pdf',
+      verifiedOn: '2026-12-06'
+    }
+  },
+  'St. Vincent & Grenadines': {
+    visaPolicyBR: {
+      eligibility: 'unknown',
+      detail: 'A página do governo de São Vicente e Granadinas informa que não há exigência de visto para viajar ao país (passaporte válido, passagem de volta e recursos suficientes) e a lista de nacionalidades que exigem visto não cita o Brasil, mas as páginas oficiais constam como expiradas e não nomeiam o Brasil. Confirme com a imigração antes de viajar.',
+      source: 'https://foreign.gov.vc/foreign/index.php?view=article&id=8%3Avisas-for-visitors&catid=3',
+      verifiedOn: '2026-12-06'
+    }
+  },
   Uruguay: {
     visaPolicyBR: {
       eligibility: 'visa-free',

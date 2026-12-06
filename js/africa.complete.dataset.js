@@ -140,7 +140,7 @@ const ENTRY = {
   Comoros: e('arrival', 'Visto comoriano necessário; a legislação exige visto e a emissão para turistas na chegada deve ser confirmada com a companhia aérea.', 'Conforme visto concedido na fronteira.', 'https://justice.gouv.km/texte/loi-n88-025-relative-aux-conditions-de-sejour-des-etrangers-aux-comores/', { status: 'needs-review', docs: 'Comprovante de saída, hospedagem, dinheiro para taxa e confirmação prévia da emissão no aeroporto de Moroni.' }),
   Congo: e('visa', 'Visto exigido para visita à República do Congo (Brazzaville); não confundir com as regras da RDC.', 'Conforme visto consular concedido.', 'https://www.afro.who.int/sites/default/files/2024-07/AFR-RC74-INF-01%20Information%20Bulletin.pdf', { status: 'needs-review', docs: 'Solicite confirmação consular sobre visto antecipado, convite/hospedagem e eventual emissão em Brazzaville.' }),
   'D.R. Congo': e('evisa', 'Visto exigido; a Direção Geral de Migração mantém portal oficial de e-Visa.', 'Conforme e-Visa aprovado.', 'https://evisa.gouv.cd/', { docs: 'e-Visa aprovado, passaporte, reserva ou convite, passagem de saída e eventuais exigências para a região visitada.' }),
-  'Ivory Coast': e('unknown', 'Há divergência entre documentação institucional que lista brasileiros como isentos e orientação geral de visto/e-Visa; confirme o regime do passaporte comum com a embaixada antes de viajar.', 'Permanência a confirmar com a embaixada da Costa do Marfim.', 'https://bresil.diplomatie.gouv.ci/services.php?lang=&num=&type=', { status: 'needs-review', docs: 'Peça confirmação escrita da isenção ou do e-Visa; leve passagem de saída, hospedagem e passaporte válido.' }),
+  'Ivory Coast': e('unknown', 'O portal oficial de vistos da Costa do Marfim (SNEDAI, lista de países isentos publicada em 2024) não inclui o Brasil entre os isentos de visto, o que indica visto ou e-Visa para o passaporte comum; a Embaixada em Brasília não traz a regra para brasileiros e há divergência com documentação institucional que lista brasileiros como isentos. Confirme o regime com a embaixada antes de viajar.', 'Permanência a confirmar com a embaixada da Costa do Marfim.', 'https://snedai.com/e-visa/', { verifiedAt: '2026-12', status: 'needs-review', docs: 'Peça confirmação escrita da isenção ou do e-Visa; leve passagem de saída, hospedagem e passaporte válido.' }),
   Djibouti: e('evisa', 'Visto exigido; solicite e-Visa no portal da direção de imigração antes da viagem.', 'Conforme e-Visa emitido.', 'https://www.evisa.gouv.dj/', { passport: 'Passaporte válido por pelo menos seis meses.', docs: 'e-Visa aprovado, reserva de transporte e endereço de hospedagem ou convite.' }),
   Egypt: e('evisa', 'Brasileiros podem pedir visto de turismo no portal oficial do Egito; confirme a modalidade no sistema antes do embarque.', 'Visto turístico eletrônico usualmente até 30 dias por entrada.', 'https://www.visa2egypt.gov.eg/eVisa/FAQ', { docs: 'e-Visa impresso ou digital, hospedagem, roteiro e passagem de saída; confira validade e número de entradas.' }),
   'Eq. Guinea': e('evisa', 'Visto eletrônico é operado pelo governo da Guiné Equatorial desde 2023; isenções de passaporte oficial não devem ser presumidas para o comum.', 'Conforme visto eletrônico concedido.', 'https://www.guineaecuatorialpress.com/index.php/noticias/el_ejecutivo_evalua_la_gestion_del_proyecto_de_visado_electronico', { status: 'needs-review', docs: 'Confirme no portal/embaixada a elegibilidade do passaporte brasileiro comum e o aeroporto de entrada.' }),
@@ -281,7 +281,7 @@ export const AFRICA_COMPLETE_ENRICHMENT = Object.freeze(Object.fromEntries(
       documents: border.docs,
       health,
       officialSource: border.source,
-      verifiedAt: '2026-09',
+      verifiedAt: border.verifiedAt || '2026-09',
       status: border.status || 'verified'
     };
     return [key, {
@@ -305,7 +305,7 @@ export const AFRICA_COMPLETE_ENRICHMENT = Object.freeze(Object.fromEntries(
       healthSource: HEALTH_SOURCE,
       visaPolicyBR: {
         eligibility: border.kind === 'visa-free' ? 'visa-free' : border.kind === 'eta' ? 'authorization' : border.kind === 'unknown' ? 'unknown' : 'visa-required',
-        detail: border.policy, verifiedOn: '2026-09', source: border.source
+        detail: border.policy, verifiedOn: border.verifiedAt || '2026-09', source: border.source
       },
       visa: border.kind === 'visa-free' ? 'free' : border.kind === 'unknown' ? 'cond' : 'req',
       visaText: border.policy,
