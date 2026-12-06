@@ -21,6 +21,12 @@ for (const country of countries) {
   const html = files[`paises/${countrySlug(country.namePt)}/index.html`];
   assert.ok(html, `${country.namePt}: sem página`);
   for (const tag of ['og:title', 'og:description', 'og:image', 'og:url']) assert.match(html, new RegExp(`property="${tag}" content="[^"]+"`), `${country.namePt}: ${tag}`);
+  // Resultado do Google: título até ~65 caracteres, descrição inteira (sem corte) até 158.
+  const shownTitle = /<title>([^<]*)<\/title>/.exec(html)?.[1].replaceAll('&#39;', "'") ?? '';
+  const shownDescription = /name="description" content="([^"]*)"/.exec(html)?.[1] ?? '';
+  assert.ok(shownTitle.length > 20 && shownTitle.length <= 65, `${country.namePt}: título com ${shownTitle.length} caracteres`);
+  assert.ok(shownDescription.length <= 158 && !shownDescription.endsWith('…'), `${country.namePt}: descrição cortada`);
+  assert.match(shownDescription, /brasileiro|nacional/, `${country.namePt}: descrição responde a regra de entrada`);
   assert.match(html, /property="og:image" content="https:\/\//, `${country.namePt}: imagem https`);
   assert.ok(html.includes(`href="../../#/${country.alpha2}"`), `${country.namePt}: link para o globo`);
   assert.ok(html.includes(`<link rel="canonical" href="${SITE_URL}paises/${countrySlug(country.namePt)}/">`), `${country.namePt}: canonical`);

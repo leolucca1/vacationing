@@ -84,9 +84,69 @@ const VISA_SHORT = {
   unknown: 'regras de entrada para brasileiros'
 };
 
+// ---------- Título e descrição no Google ----------
+// O título responde a busca de quem vai viajar ("precisa de visto?", "melhor
+// época") e a descrição dá a resposta curta + o que a página tem. Sem preço:
+// as faixas de custo do país são editoriais, não cotações.
+
+/** Meses ideais em faixas: [2,2,1,...] → "jan–fev e nov–dez". */
+export function monthSpans(country) {
+  const months = Array.isArray(country.months) ? country.months : [];
+  const good = months.map(value => value === 2);
+  if (!good.some(Boolean) || good.every(Boolean)) return good.every(Boolean) && good.length === 12 ? 'o ano todo' : null;
+  // Começa num mês ruim para não partir uma faixa que vira o ano (nov–fev).
+  const start = good.findIndex(value => !value);
+  const spans = [];
+  let run = null;
+  for (let step = 1; step <= 12; step += 1) {
+    const index = (start + step) % 12;
+    if (good[index]) run = run ? { ...run, end: index } : { begin: index, end: index };
+    else if (run) { spans.push(run); run = null; }
+  }
+  if (run) spans.push(run);
+  spans.sort((a, b) => a.begin - b.begin);
+  const text = spans.map(({ begin, end }) => (begin === end ? MONTHS[begin] : `${MONTHS[begin]}–${MONTHS[end]}`));
+  return text.length > 1 ? `${text.slice(0, -1).join(', ')} e ${text.at(-1)}` : text[0];
+}
+
+/** Dias de permanência sem visto, quando a regra oficial diz ("até 30 dias"). */
+function stayDays(country) {
+  const match = /até (\d{1,3}) dias/.exec(plain(country.visaPolicyBR?.detail));
+  return match ? Number(match[1]) : null;
+}
+
+const VISA_TITLE = {
+  'visa-free': name => `${name} sem visto para brasileiros: melhor época e o que ver`,
+  evisa: name => `${name}: visto eletrônico para brasileiros e melhor época`,
+  'visa-on-arrival': name => `${name}: visto na chegada para brasileiros e melhor época`,
+  authorization: name => `${name}: autorização eletrônica para brasileiros e melhor época`,
+  'visa-required': name => `Visto para ${name}: o que o brasileiro precisa e melhor época`,
+  domestic: name => `${name}: guia de viagem, melhor época e o que ver`,
+  unknown: name => `${name}: guia para brasileiros, melhor época e o que ver`
+};
+const VISA_ANSWER = {
+  'visa-free': (name, days) => `${name}: brasileiro entra sem visto${days ? ` por até ${days} dias` : ''}.`,
+  evisa: name => `${name}: brasileiro pede visto eletrônico antes de embarcar.`,
+  'visa-on-arrival': name => `${name}: brasileiro tira o visto na chegada.`,
+  authorization: name => `${name}: brasileiro faz autorização eletrônica antes de embarcar.`,
+  'visa-required': name => `${name}: brasileiro precisa de visto; veja o que é exigido.`,
+  domestic: name => `${name}: viagem nacional, só com documento de identidade.`,
+  unknown: name => `${name}: veja as regras de entrada para brasileiros.`
+};
+
+/** Título da página do país, sem passar de ~65 caracteres. */
+export function pageTitle(country) {
+  const kind = VISA_TITLE[country.visaPolicyBR?.eligibility] ? country.visaPolicyBR.eligibility : 'unknown';
+  const title = VISA_TITLE[kind](country.namePt);
+  return title.length <= 65 ? title : title.replace(/ e o que ver$/, '').replace(/ e melhor época$/, '');
+}
+
 export function pageDescription(country) {
-  const visa = VISA_SHORT[country.visaPolicyBR?.eligibility] ?? VISA_SHORT.unknown;
-  return clip(`${country.namePt}: ${visa}, capital ${country.capital}, moeda ${country.currency}, melhor época e o que ver. Guia de viagem no globo 3D do Vacationing.`, 158);
+  const kind = VISA_ANSWER[country.visaPolicyBR?.eligibility] ? country.visaPolicyBR.eligibility : 'unknown';
+  const span = monthSpans(country);
+  const answer = `${VISA_ANSWER[kind](country.namePt, stayDays(country))}${span ? ` Melhor época: ${span}.` : ''}`;
+  const full = `${answer} O que ver, moeda e custo: planeje grátis no Vacationing.`;
+  return full.length <= 158 ? full : clip(`${answer} Planeje grátis no Vacationing.`, 158);
 }
 
 const STYLE = `
@@ -173,7 +233,7 @@ export function countryPage(country, summary, capitalPath = null) {
   const cover = landmarks[0];
   const image = cover ? cover.media.url : `${SITE_URL}og-image.png`;
   const imageAlt = cover ? `${cover.name}, ${country.namePt}` : 'Globo 3D do Vacationing';
-  const title = `${country.namePt}: guia de viagem para brasileiros | Vacationing`;
+  const title = pageTitle(country);
   const description = pageDescription(country);
   const months = bestMonths(country);
   const foods = (Array.isArray(country.foods) ? country.foods : []).slice(0, 4);
@@ -352,8 +412,11 @@ export function capitalPage(country, city) {
   const visa = visaInfo(country);
   const months = bestMonths(country);
   const image = landmarks[0]?.media.url ?? `${SITE_URL}og-image.png`;
-  const title = `${name}, ${country.namePt}: o que ver e guia para brasileiros | Vacationing`;
-  const description = clip(`${name}, capital de ${country.namePt}: ${landmarks.slice(0, 3).map(item => item.name).join(', ')}. Visto, melhor época, moeda e preço de passagem.`, 158);
+  const longTitle = name === country.namePt ? `O que fazer em ${name}: pontos turísticos e dicas` : `O que fazer em ${name}, ${country.namePt}: pontos turísticos e dicas`;
+  const title = longTitle.length <= 65 ? longTitle : `O que fazer em ${name}: pontos turísticos e dicas`;
+  const span = monthSpans(country);
+  const visaShort = VISA_SHORT[country.visaPolicyBR?.eligibility] ?? VISA_SHORT.unknown;
+  const description = clip(`${name}: ${landmarks.slice(0, 3).map(item => item.name).join(', ')}. ${visaShort.charAt(0).toUpperCase()}${visaShort.slice(1)}${span ? `; melhor época: ${span}` : ''}. Planeje a viagem grátis no Vacationing.`, 158);
   const population = populationText(city.population);
   const sentence = text => (/[.!?]$/.test(text) ? text : `${text}.`);
   const facts = [
