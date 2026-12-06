@@ -18,6 +18,12 @@ import { CITY_PAGES_DIR, COUNTRY_PAGES_DIR, capitalLandmarks, capitalPagePath, c
 import { PARTNERS, klookUrl, subIdPart, tagPartnerUrl } from '../js/planner/partners.js';
 import { cityHash, countryHash, planHash } from '../js/share.link.js';
 import { withCsp, DRIVE_SCRIPT_TAG } from './csp.js';
+import { DESTINATION_PROFILES } from '../js/destination.profiles.js';
+import { localCostRange } from '../js/planner/cost.model.js';
+import { createTrip } from '../js/planner/trip.model.js';
+import { rateTable } from '../js/planner/currency.js';
+import { CITY_PRICES } from '../js/planner/city.prices.js';
+import { displayCityName } from '../js/geo/city.names.js';
 
 // Endereço público do site. Ao trocar de domínio, mude aqui e rode o gerador.
 export const SITE_URL = 'https://vacationing.com.br/';
@@ -194,6 +200,9 @@ const STYLE = `
     .partners { display: grid; gap: 8px; padding: 0; list-style: none; }
     .partners a { display: block; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); text-decoration: none; font-weight: 600; }
     .list { columns: 2 180px; padding-left: 18px; }
+    table.cost { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: .95rem; }
+    table.cost th, table.cost td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    table.cost td.num, table.cost th.num { text-align: right; white-space: nowrap; }
     footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: .85rem; }`;
 
 const THEME_SCRIPT = `<script>
@@ -563,6 +572,131 @@ ${faq.map(([question, answer]) => `      <h3>${escapeHtml(question)}</h3>
 `;
 }
 
+// ---------- "Quanto custa viajar para <cidade>" (quanto-custa/<cidade>/) ----------
+// Só para cidades com preços de fonte (js/planner/city.prices.js): as contas são
+// as mesmas do planejador (localCostRange), para 7 dias, com o câmbio do BCB de
+// data/fx-snapshot.json. Sem página por mês: o mês muda só a passagem, e a
+// passagem fica com o preço real do parceiro (link) em vez de estimativa.
+export const COST_PAGES_DIR = 'quanto-custa';
+const plainName = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const costSlug = name => subIdPart(name).replaceAll('_', '-');
+const brl = value => `R$ ${Math.round(value / 10) * 10 >= 1000 ? (Math.round(value / 10) * 10).toLocaleString('pt-BR') : Math.round(value).toLocaleString('pt-BR')}`;
+const brlRange = (low, high) => (Math.round(low) === Math.round(high) ? brl(low) : `${brl(low)} a ${brl(high)}`);
+const COST_LABELS = { lodging: 'Hospedagem', food: 'Alimentação', transport: 'Transporte na cidade', activities: 'Passeios' };
+const PERIOD = { start: '2027-03-08', end: '2027-03-14' }; // 7 dias; o mês não muda os gastos na cidade.
+
+/** Cidades com página de custo: [{ country, city: { index, name }, entry, slug }]. */
+export async function costCities() {
+  const list = [];
+  for (const [key, entry] of Object.entries(CITY_PRICES)) {
+    const [countryKey, cityKey] = key.split(':');
+    const country = COUNTRIES[countryKey];
+    if (!country?.alpha2) continue;
+    let admin;
+    try { admin = JSON.parse(await readFile(new URL(`data/admin/${country.alpha2}.json`, ROOT), 'utf8')); } catch { continue; }
+    const index = (admin.cities ?? []).findIndex(row => plainName(displayCityName(country.alpha2, row[4], row[0])) === cityKey);
+    if (index < 0) continue;
+    const row = admin.cities[index];
+    list.push({ country, countryKey, city: { index, name: displayCityName(country.alpha2, row[4], row[0]), lat: row[1], lng: row[2] }, entry, slug: costSlug(entry.city) });
+  }
+  return list.sort((a, b) => a.entry.city.localeCompare(b.entry.city, 'pt-BR'));
+}
+
+export function costPage({ country, countryKey, city, entry, slug }, rates, fxDate, guidePath = null) {
+  const name = entry.city;
+  const url = `${SITE_URL}${COST_PAGES_DIR}/${slug}/`;
+  const cityRef = { country: country.alpha2, index: city.index };
+  const plan = `../../${planHash(country.alpha2, cityRef)}`;
+  const tripFor = travelers => createTrip({ countryKey, city: { id: `${country.alpha2}-${city.index}`, name: city.name, lat: city.lat, lng: city.lng }, startDate: PERIOD.start, endDate: PERIOD.end, travelers, now: new Date('2026-12-06T12:00:00Z') });
+  const one = localCostRange(DESTINATION_PROFILES, tripFor(1), rates);
+  const two = localCostRange(DESTINATION_PROFILES, tripFor(2), rates);
+  if (!one || !two) return null;
+  const keys = ['lodging', 'food', 'transport', 'activities'];
+  const total = (range, edge) => keys.reduce((sum, key) => sum + range.parts[key][edge], 0);
+  const soloLow = total(one, 'low'), soloHigh = total(one, 'high');
+  const pairLow = total(two, 'low'), pairHigh = total(two, 'high');
+  const sourced = keys.filter(key => one.parts[key].basis === 'sourced');
+  const sources = [];
+  for (const key of sourced) for (const source of one.parts[key].sources ?? []) if (!sources.some(item => item.url === source.url)) sources.push({ ...source, part: COST_LABELS[key] });
+  const tag = `custo_${subIdPart(name)}`;
+  const trail = breadcrumbs([
+    { name: 'Início', url: SITE_URL, href: '../../' },
+    { name: 'Países', url: `${SITE_URL}${COUNTRY_PAGES_DIR}/`, href: `../../${COUNTRY_PAGES_DIR}/` },
+    { name: country.namePt, url: `${SITE_URL}${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/`, href: `../../${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/` },
+    { name: `Quanto custa: ${name}`, url }
+  ]);
+  const title = `Quanto custa viajar para ${name}: gastos de 7 dias`;
+  const description = clip(`Gastos de 7 dias em ${name} sem passagem: ${brlRange(soloLow, soloHigh)} para 1 pessoa e ${brlRange(pairLow, pairHigh)} para 2. ${sourced.map(key => COST_LABELS[key].toLowerCase()).join(', ')} com fonte e data.`, 158);
+  const faq = [
+    [`Quanto custa uma semana em ${name}?`, `Sem passagem, de ${brlRange(soloLow, soloHigh)} para uma pessoa e de ${brlRange(pairLow, pairHigh)} para duas, em hospedagem simples, com câmbio do Banco Central de ${fxDate.split('-').reverse().join('/')}.`],
+    [`Quanto custa comer em ${name}?`, one.parts.food.basis === 'sourced' ? `Cerca de ${brlRange(one.parts.food.low / 7, one.parts.food.high / 7)} por pessoa por dia, com 2 refeições em restaurante simples e um café da manhã.` : ''],
+    [`Quanto custa o transporte em ${name}?`, one.parts.transport.basis === 'sourced' ? `Cerca de ${brlRange(one.parts.transport.low / 7, one.parts.transport.high / 7)} por pessoa por dia, com 4 viagens de transporte público.` : '']
+  ].filter(([, answer]) => answer);
+  const jsonLd = { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'WebPage', name: title, description, url, dateModified: '2026-12-06' },
+    { '@type': 'FAQPage', mainEntity: faq.map(([question, answer]) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer } })) },
+    trail.jsonLd
+  ] };
+  const row = key => `      <tr><th scope="row">${COST_LABELS[key]}</th><td class="num">${brlRange(one.parts[key].low, one.parts[key].high)}</td><td class="num">${brlRange(two.parts[key].low, two.parts[key].high)}</td><td>${one.parts[key].basis === 'sourced' ? 'com fonte' : 'estimativa'}</td></tr>`;
+  const date = value => String(value).split('-').reverse().join('/');
+  return `${head({ title, description, url, image: `${SITE_URL}og-image.png`, imageAlt: `Quanto custa viajar para ${name}`, jsonLd })}
+<body>
+  <main>
+    ${trail.html}
+    <div class="identity">
+      <img src="https://flagcdn.com/w80/${country.alpha2.toLowerCase()}.png" alt="" width="56" height="42">
+      <div>
+        <div class="eyebrow">${escapeHtml(country.namePt)} · custo da viagem</div>
+        <h1>Quanto custa viajar para ${escapeHtml(name)}</h1>
+      </div>
+    </div>
+    <p class="lead">Uma semana em ${escapeHtml(name)}, sem a passagem, sai de <strong>${brlRange(soloLow, soloHigh)}</strong> para uma pessoa e de <strong>${brlRange(pairLow, pairHigh)}</strong> para duas (um quarto de casal).</p>
+    <a class="cta" href="${plan}">Calcular a minha viagem para ${escapeHtml(name)}</a>
+
+    <h2>Gastos de 7 dias na cidade</h2>
+    <table class="cost">
+      <thead><tr><th scope="col">Categoria</th><th scope="col" class="num">1 pessoa</th><th scope="col" class="num">2 pessoas</th><th scope="col">Base</th></tr></thead>
+      <tbody>
+${keys.map(row).join('\n')}
+      <tr><th scope="row">Total</th><td class="num"><strong>${brlRange(soloLow, soloHigh)}</strong></td><td class="num"><strong>${brlRange(pairLow, pairHigh)}</strong></td><td></td></tr>
+      </tbody>
+    </table>
+    <p class="muted"><small>Hospedagem simples (quarto privativo), 2 refeições e meia por dia, 4 viagens de transporte público por dia e 1 passeio pago por dia. Valores em reais com o câmbio do Banco Central de ${date(fxDate)}. "Estimativa" é a faixa editorial do Vacationing para a região; "com fonte" usa os preços abaixo.</small></p>
+
+    <h2>Passagem</h2>
+    <p>O preço da passagem muda muito com a data e a cidade de saída. Veja o valor real para as suas datas:</p>
+    <p><a href="${escapeHtml(tagPartnerUrl(PARTNERS.aviasales.home, tag))}" rel="noopener sponsored">Comparar passagens para ${escapeHtml(name)} no Aviasales ↗</a></p>
+
+${sources.length ? `    <h2>De onde vêm os preços</h2>
+    <ul class="partners">
+${sources.map(source => `      <li>${escapeHtml(source.part)}: <a href="${escapeHtml(source.url)}" rel="noopener">${escapeHtml(source.label)}</a> <small class="muted">(${source.kind === 'survey' ? 'levantamento de' : 'conferido em'} ${date(source.checkedOn)})</small></li>`).join('\n')}
+    </ul>
+` : ''}
+    <h2>Perguntas frequentes</h2>
+    <div class="faq">
+${faq.map(([question, answer]) => `      <h3>${escapeHtml(question)}</h3>
+      <p>${escapeHtml(answer)}</p>`).join('\n')}
+    </div>
+
+    <h2>Economize na viagem</h2>
+    <ul class="partners">
+      <li><a href="${escapeHtml(tagPartnerUrl(klookUrl(name), tag))}" rel="noopener sponsored">Passeios em ${escapeHtml(name)} no Klook ↗</a></li>
+      <li><a href="${escapeHtml(tagPartnerUrl(PARTNERS.yesim.home, tag))}" rel="noopener sponsored">Internet no destino: eSIM no Yesim ↗</a></li>
+    </ul>
+    <p class="muted"><small>Links de parceiro: o Vacationing pode receber comissão, sem custo extra para você. <a href="../../parceiros.html">Saiba mais</a></small></p>
+
+    <a class="cta" href="${plan}">Calcular a minha viagem para ${escapeHtml(name)}</a>
+
+    <footer>
+      Preços mudam: confira as datas de cada fonte. Atualizado em 06/12/2026.
+      <br>${guidePath ? `<a href="${guidePath}">Guia de ${escapeHtml(name)}</a> · ` : ''}<a href="../../${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/">Guia de ${escapeHtml(country.namePt)}</a> · <a href="../../${COUNTRY_PAGES_DIR}/">Todos os países</a> · <a href="../../cupons.html">Cupons</a> · <a href="../../parceiros.html">Parceiros</a> · <a href="../../privacidade.html">Privacidade</a>
+    </footer>
+  </main>
+</body>
+</html>
+`;
+}
+
 /** Capitais com página: [{ country, city }], com a linha da capital (rank 0) em data/admin. */
 export async function capitalsWithPages(countries) {
   const list = [];
@@ -664,7 +798,7 @@ export function notFoundPage(countries, capitals = []) {
 `;
 }
 
-export function sitemap(countries, capitals = []) {
+export function sitemap(countries, capitals = [], costs = []) {
   const entry = (path, changefreq, priority) => `  <url><loc>${SITE_URL}${path}</loc><changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -673,8 +807,10 @@ ${[
     entry(`${COUNTRY_PAGES_DIR}/`, 'monthly', '0.8'),
     ...countries.map(country => entry(`${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/`, 'monthly', '0.7')),
     ...capitals.map(({ country }) => entry(`${CITY_PAGES_DIR}/${capitalSlug(country)}/`, 'monthly', '0.6')),
+    ...costs.map(slug => entry(`${COST_PAGES_DIR}/${slug}/`, 'monthly', '0.7')),
     entry('cupons.html', 'weekly', '0.6'),
     entry('parceiros.html', 'monthly', '0.3'),
+    entry('sobre.html', 'monthly', '0.4'),
     entry('privacidade.html', 'monthly', '0.3')
   ].join('\n')}
 </urlset>
@@ -688,11 +824,37 @@ export async function buildAll() {
     .sort((a, b) => a.namePt.localeCompare(b.namePt, 'pt-BR'));
   const capitals = await capitalsWithPages(countries);
   const capitalPaths = new Map(capitals.map(({ country }) => [country.alpha2, `../../${CITY_PAGES_DIR}/${capitalSlug(country)}/`]));
-  const files = { [`${COUNTRY_PAGES_DIR}/index.html`]: indexPage(countries, capitals), 'sitemap.xml': sitemap(countries, capitals), '404.html': notFoundPage(countries, capitals) };
+  const fx = JSON.parse(await readFile(new URL('data/fx-snapshot.json', ROOT), 'utf8'));
+  const rates = rateTable({ snapshot: fx });
+  const costs = [];
+  const costFiles = {};
+  for (const item of await costCities()) {
+    const capital = capitals.find(({ country, city }) => country.alpha2 === item.country.alpha2 && city.index === item.city.index);
+    const html = costPage(item, rates, fx.date, capital ? `../../${CITY_PAGES_DIR}/${capitalSlug(capital.country)}/` : null);
+    if (!html) continue;
+    costs.push(item.slug);
+    costFiles[`${COST_PAGES_DIR}/${item.slug}/index.html`] = html;
+  }
+  const files = { [`${COUNTRY_PAGES_DIR}/index.html`]: indexPage(countries, capitals), 'sitemap.xml': sitemap(countries, capitals, costs), '404.html': notFoundPage(countries, capitals), ...costFiles };
   for (const country of countries) {
     files[`${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/index.html`] = countryPage(country, summaries.countries?.[country.alpha2], capitalPaths.get(country.alpha2));
   }
   for (const { country, city } of capitals) files[`${CITY_PAGES_DIR}/${capitalSlug(country)}/index.html`] = capitalPage(country, city);
+  // Guias do país e da capital apontam para a página de custo (links internos).
+  // Argentina tem duas cidades: os links ficam juntos num parágrafo só.
+  const costLinks = new Map();
+  for (const item of await costCities()) {
+    if (!costs.includes(item.slug)) continue;
+    const anchor = `<a href="../../${COST_PAGES_DIR}/${item.slug}/">${escapeHtml(item.entry.city)}</a>`;
+    const targets = [`${COUNTRY_PAGES_DIR}/${countrySlug(item.country.namePt)}/index.html`];
+    const capital = capitals.find(({ country, city }) => country.alpha2 === item.country.alpha2 && city.index === item.city.index);
+    if (capital) targets.push(`${CITY_PAGES_DIR}/${capitalSlug(capital.country)}/index.html`);
+    for (const path of targets) costLinks.set(path, [...(costLinks.get(path) ?? []), anchor]);
+  }
+  for (const [path, anchors] of costLinks) {
+    if (!files[path]) continue;
+    files[path] = files[path].replace('\n    <footer>', `\n    <p class="note">Quanto custa uma semana em ${anchors.join(' e ')}: gastos com fontes e datas.</p>\n\n    <footer>`);
+  }
   // Content-Security-Policy com o hash dos scripts inline de cada página (scripts/csp.js).
   for (const path of Object.keys(files)) if (path.endsWith('.html')) files[path] = withCsp(files[path]);
   return files;
@@ -702,6 +864,7 @@ async function main() {
   const files = await buildAll();
   await rm(new URL(`${COUNTRY_PAGES_DIR}/`, ROOT), { recursive: true, force: true });
   await rm(new URL(`${CITY_PAGES_DIR}/`, ROOT), { recursive: true, force: true });
+  await rm(new URL(`${COST_PAGES_DIR}/`, ROOT), { recursive: true, force: true });
   for (const [path, content] of Object.entries(files)) {
     const target = new URL(path, ROOT);
     await mkdir(new URL('./', target), { recursive: true });

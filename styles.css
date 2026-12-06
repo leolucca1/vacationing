@@ -2315,7 +2315,8 @@ select optgroup {
   to { opacity: 1; translate: 0 0; }
 }
 
-@media (max-width: 1279px) {
+/* Rótulos de texto do topo aparecem a partir de 900px; abaixo ficam só os ícones. */
+@media (max-width: 900px) {
   .header-action:not(.header-action--primary) .header-action__label { display: none; }
   .header-action:not(.header-action--primary):not(.header-action--theme) { padding: 0 10px; }
   /* Painéis abertos ocupam o espaço livre: o dock sai de cena. */
@@ -3237,6 +3238,17 @@ body.route-mode .city-card { visibility: hidden; }
   grid-template-columns: minmax(var(--header-side, max-content), 1fr) minmax(0, 440px) minmax(var(--header-side, max-content), 1fr);
 }
 .app-header .search { width: 100%; }
+/* Topo largo (901px+): rótulo curto abaixo do ícone, para as ações ocuparem pouco
+   e a busca manter espaço. Até 1199px as colunas deixam de ser simétricas. */
+@media (min-width: 901px) {
+  .header-action:not(.header-action--primary):not(.header-action--theme) { flex-direction: column; gap: 1px; height: 46px; min-width: 52px; padding: 0 7px; border-radius: var(--radius-md); }
+  .header-action:not(.header-action--primary) .header-action__label { font-size: .6875rem; line-height: 1.1; font-weight: 600; letter-spacing: .01em; }
+  .header-action--live::after { top: 4px; right: 4px; }
+  .header-action__badge { position: absolute; top: 1px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; font-size: .625rem; line-height: 16px; }
+}
+@media (min-width: 901px) and (max-width: 1199px) {
+  .app-header { grid-template-columns: auto minmax(0, 1fr) auto; }
+}
 /* Celular: a marca é a coluna que cede (encolhe e, no limite, corta a palavra
    com reticências); as ações ficam no tamanho natural. Assim nada se sobrepõe,
    seja qual for a fonte carregada. Alvos de toque de 40px. */
@@ -3456,11 +3468,6 @@ body.route-mode .city-card { visibility: hidden; }
 .saved-empty { display: grid; gap: 6px; padding: var(--space-5); border: 1px dashed var(--color-border); border-radius: var(--radius-md); color: var(--color-text-secondary); text-align: center; }
 .saved-empty strong { color: var(--color-text); }
 .saved-empty p { margin: 0; font-size: .85rem; }
-/* O rótulo "Salvos" só aparece com folga; abaixo disso fica o ícone (com nome acessível). */
-@media (max-width: 1439px) {
-  #saved-launcher .header-action__label { display: none; }
-  #saved-launcher { padding: 0 10px; }
-}
 /* Planner, etapa Voo: origem livre e rota no globo. */
 .planner-origin-other { display: grid; gap: 6px; margin-top: var(--space-3); }
 .planner-origin-other .form-field__control { max-width: 160px; text-transform: uppercase; }

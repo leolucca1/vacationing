@@ -31,9 +31,9 @@ for (const [path, content] of Object.entries(files)) {
 }
 // Links curtos da Travelpayouts levam a origem do clique (SubID: pais_/cidade_ + nome).
 for (const [path, content] of Object.entries(files)) {
-  if (!/^(paises|cidades)\/[^/]+\/index\.html$/.test(path)) continue;
+  if (!/^(paises|cidades|quanto-custa)\/[^/]+\/index\.html$/.test(path)) continue;
   for (const [, href] of content.matchAll(/href="(https:\/\/[a-z]+\.tpm\.lv\/[^"]+)"/g)) {
-    assert.match(href, /\?sub_id=(pais|cidade)_[a-z0-9_]+$/, `${path}: link de parceiro sem SubID (${href})`);
+    assert.match(href, /\?sub_id=(pais|cidade|custo)_[a-z0-9_]+$/, `${path}: link de parceiro sem SubID (${href})`);
   }
 }
 const dirs = (await readdir(new URL('paises/', root), { withFileTypes: true })).filter(entry => entry.isDirectory()).map(entry => entry.name);
@@ -90,5 +90,16 @@ for (const path of capitalPages) {
   assert.ok(scripts.every(tag => (tag.includes('src="https://static.cloudflareinsights.com/beacon.min.js"') || tag.includes('src="https://tpembars.com/NjA4ODkw.js?t=608890"'))), `${path}: script externo fora da lista`);
 }
 const sitemap = files['sitemap.xml'];
-assert.equal((sitemap.match(/<loc>/g) ?? []).length, countries.length + capitalPages.length + 5, 'sitemap: início, índice, países, capitais, cupons, parceiros e privacidade');
+assert.equal((sitemap.match(/<loc>/g) ?? []).length, countries.length + capitalPages.length + Object.keys(files).filter(path => path.startsWith('quanto-custa/')).length + 6, 'sitemap: início, índice, países, capitais, custos, cupons, parceiros, sobre e privacidade');
 console.log(`Páginas de país: ${countries.length} páginas, ${capitalPages.length} de capitais, índice e sitemap em dia com os dados.`);
+
+// Páginas "Quanto custa": uma por cidade com preços de fonte, no sitemap, com o planejador e a tabela.
+const costPages = Object.keys(files).filter(path => path.startsWith('quanto-custa/'));
+assert.ok(costPages.length >= 10, 'páginas de custo geradas');
+for (const path of costPages) {
+  const html = files[path];
+  assert.match(html, /<a class="cta" href="\.\.\/\.\.\/#\/[A-Z]{2}\/(i|c)\d+\/planejar">/, `${path}: botão do planejador com a cidade`);
+  assert.match(html, /<table class="cost">/, `${path}: tabela de custos`);
+  assert.ok(files['sitemap.xml'].includes(path.replace('index.html', '')), `${path}: no sitemap`);
+}
+console.log(`Páginas de custo: ${costPages.length} cidades.`);

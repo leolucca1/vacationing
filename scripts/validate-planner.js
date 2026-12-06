@@ -10,6 +10,7 @@ import { createTripStore } from '../js/planner/trip.store.js';
 import {
   AWARD_PROGRAMS, awardComparison, compareCashAndMiles, flightLine, flightSuggestion, localCostSuggestion, localLine, repriceLines
 } from '../js/planner/planner.estimates.js';
+import { priceStaleness, tripIcs } from '../js/planner/trip.export.js';
 import { convertToBRL, currencyChoices, rateFor, rateTable } from '../js/planner/currency.js';
 
 let counter = 0;
@@ -665,4 +666,29 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
   assert.deepEqual(normalizeStore({ version: 3, trips: [{ ...trip, id: 't_new1', step: 3 }] }).trips[0].step, 3, 'versão 3 não muda');
   assert.equal(normalizeTrip({ countryKey: 'Japan', stay: 'castle' }, { idFactory }).stay, null);
   console.log('Planner: hospedagem (casa própria, amigos, aluguel), estilo, locomoção e região de custo verificados.');
+}
+
+// Validade das fontes de preço e exportação .ics.
+{
+  const today = new Date(2026, 11, 6);
+  assert.equal(priceStaleness('2026-12-06', today), null);
+  assert.equal(priceStaleness('2026-06-06', today), null, 'exatamente 6 meses ainda vale');
+  assert.equal(priceStaleness('2026-06', today), null);
+  assert.equal(priceStaleness('2026-05-30', today), 'preço de mai/2026, pode ter mudado');
+  assert.equal(priceStaleness('2025-11', today), 'preço de nov/2025, pode ter mudado');
+  assert.equal(priceStaleness(undefined, today), null);
+  assert.equal(priceStaleness('lixo', today), null);
+
+  const ics = tripIcs({ id: 't_abc', title: 'Viagem para Foz, Brasil; a\nb', startDate: '2027-04-02', endDate: '2027-04-14' }, new Date(Date.UTC(2026, 11, 6, 10, 0, 0)));
+  assert.ok(ics.endsWith('END:VCALENDAR\r\n'));
+  assert.ok(!/[^\r]\n/.test(ics), 'só CRLF');
+  assert.ok(ics.includes('UID:t_abc@vacationing\r\n'));
+  assert.ok(ics.includes('DTSTART;VALUE=DATE:20270402\r\n'));
+  assert.ok(ics.includes('DTEND;VALUE=DATE:20270415\r\n'), 'DTEND exclusivo');
+  assert.ok(ics.includes('SUMMARY:Viagem para Foz\\, Brasil\\; a\\nb\r\n'));
+  assert.ok(ics.includes('DTSTAMP:20261206T100000Z'));
+  assert.equal(tripIcs({ id: 't_abc', title: 'x', startDate: '2027-12-31', endDate: '2027-12-31' }).includes('DTEND;VALUE=DATE:20280101'), true, 'virada de ano');
+  assert.equal(tripIcs({ id: 't_abc', title: 'x', startDate: null, endDate: null }), null);
+  assert.equal(tripIcs({ id: 't_abc', title: 'x', startDate: '2027-04-14', endDate: '2027-04-02' }), null);
+  console.log('Planner: validade das fontes de preço e exportação .ics verificadas.');
 }

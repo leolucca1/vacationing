@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { INTERESTS, PLANNER_STEPS, tripProgress } from '../../../js/planner/trip.model.js';
 import { showCountryFromPlanner, tripShareUrl } from '../../state/actions.js';
 import { useShare } from '../../components/ui.jsx';
-import { countryName, tripFacts } from '../labels.js';
+import { tripIcs } from '../../../js/planner/trip.export.js';
+import { countryName, tripFacts, tripName } from '../labels.js';
 import { goToStep } from '../Wizard.jsx';
 import { SavedNote } from '../Planner.jsx';
 import { TripCost, useTripCost } from '../sections/TripCost.jsx';
@@ -32,6 +33,17 @@ function print() {
   window.addEventListener('afterprint', done);
   window.print();
   setTimeout(done, 1000);
+}
+
+function downloadIcs(trip) {
+  const text = tripIcs({ id: trip.id, title: `Viagem para ${tripName(trip)}`, startDate: trip.startDate, endDate: trip.endDate });
+  if (!text) return;
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'viagem-vacationing.ics';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function SummaryStep({ trip, onDelete }) {
@@ -75,6 +87,7 @@ export function SummaryStep({ trip, onDelete }) {
       <div className="planner-actions">
         <button className="secondary-button" type="button" onClick={copy}>Copiar resumo</button>
         <button className="secondary-button" type="button" onClick={() => share({ title: `Viagem para ${countryName(trip)}`, text: `Olha o roteiro da viagem para ${countryName(trip)} no Vacationing`, url: tripShareUrl(trip) })}>{shareResult || 'Compartilhar viagem'}</button>
+        {tripIcs({ id: trip.id, title: 'x', startDate: trip.startDate, endDate: trip.endDate }) && <button className="secondary-button" type="button" onClick={() => downloadIcs(trip)}>Adicionar ao calendário</button>}
         <button className="secondary-button" type="button" onClick={print}>Imprimir / salvar PDF</button>
         <button className="secondary-button" type="button" onClick={() => showCountryFromPlanner(trip.countryKey)}>Ver guia de {countryName(trip)}</button>
       </div>

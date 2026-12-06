@@ -7,6 +7,7 @@ import { rates, usdRate } from '../../state/services.js';
 import { useRecentFare, useRoute } from '../../hooks/useRoute.js';
 import { ExternalLink, Provenance } from '../../components/ui.jsx';
 import { COUNTRIES } from '../../../js/countries.dataset.js';
+import { priceStaleness } from '../../../js/planner/trip.export.js';
 import { PARTNERS, aviasalesUrl, klookUrl, tagPartnerUrl } from '../../../js/planner/partners.js';
 
 // "Ver preço" ao lado da linha do custo: só onde há parceiro afiliado para aquilo.
@@ -83,7 +84,7 @@ function Row({ row, partner, onStep }) {
       {row.formula && <small className="trip-cost__note">{row.formula}</small>}
       {row.covers && <small className="trip-cost__note">Cobre: {row.covers}</small>}
       {row.sources?.length > 0 && (
-        <small className="trip-cost__note">Fonte: {row.sources.map((source, index) => <span key={source.url}>{index > 0 && '; '}<ExternalLink href={source.url}>{source.label}</ExternalLink>{source.fxDate && `, câmbio BCB ${source.fxDate.split('-').reverse().join('/')}`}</span>)}</small>
+        <small className="trip-cost__note">Fonte: {row.sources.map((source, index) => <span key={source.url}>{index > 0 && '; '}<ExternalLink href={source.url}>{source.label}</ExternalLink>{source.fxDate && `, câmbio BCB ${source.fxDate.split('-').reverse().join('/')}`}{priceStaleness(source.checkedOn) && <em className="trip-cost__stale"> ({priceStaleness(source.checkedOn)})</em>}</span>)}</small>
       )}
       <div className="trip-cost__foot">
         <Provenance kind={kind} tag="span" {...options} />

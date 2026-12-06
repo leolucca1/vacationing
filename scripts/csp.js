@@ -38,7 +38,7 @@ export const DRIVE_SCRIPT_TAG = `<script async data-cmp-ab="2" src="${DRIVE_SCRI
 export const DRIVE_ORIGINS = Object.freeze(['https://tpembars.com', 'https://tpembar.com', 'https://tp-em.cc', 'https://emrld.cc', 'https://mn-tz.ltd', 'https://mn-tz.com', 'https://mntzco.com', 'https://tp.media']);
 const DRIVE_DIRECTIVES = ['script-src', 'connect-src', 'img-src'];
 
-export const HAND_WRITTEN_PAGES = ['index.html', 'parceiros.html', 'privacidade.html', 'cupons.html'];
+export const HAND_WRITTEN_PAGES = ['index.html', 'parceiros.html', 'privacidade.html', 'cupons.html', 'sobre.html'];
 
 const SCRIPT = /<script(\s[^>]*)?>([\s\S]*?)<\/script>/g;
 const META = /<meta\s+http-equiv="Content-Security-Policy"\s+content="[^"]*">/;

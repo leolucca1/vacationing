@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/three@0.160.1/ https://static.cloudflareinsights.com 'sha256-C2Mh1tPi3rLOB19Ib9Jm+rVu0gkCrpT474YqPWEMh+M='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://flagcdn.com https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org; connect-src 'self' https://cdn.jsdelivr.net/npm/ https://olinda.bcb.gov.br https://traveling-api.travelingorgsenac.workers.dev https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Sobre o Vacationing: quem faz, como o site ganha dinheiro, de onde vêm os preços e como avisar um erro.">
+  <title>Sobre — Vacationing</title>
+  <script>
+    try {
+      var savedTheme = localStorage.getItem('traveling.theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.dataset.theme = savedTheme;
+    } catch (error) { /* armazenamento bloqueado: tema escuro */ }
+  </script>
+  <style>
+    :root { color-scheme: dark; --bg: #05070c; --surface: #0d121c; --text: #e8edf3; --muted: #9aa8b8; --accent: #7cc9f5; --border: rgba(255, 255, 255, .1); }
+    [data-theme='light'] { color-scheme: light; --bg: #eef1f3; --surface: #ffffff; --text: #0b1220; --muted: #5f6f82; --accent: #0a6fa8; --border: #d3dbe1; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+    a { color: var(--accent); }
+    .back { display: inline-block; margin-bottom: 24px; font-size: .9rem; text-decoration: none; }
+    h1 { margin: 0 0 4px; font: 600 2rem/1.2 'Playfair Display', Georgia, serif; }
+    .updated { margin: 0 0 32px; color: var(--muted); font-size: .85rem; }
+    h2 { margin: 32px 0 8px; font-size: 1.15rem; }
+    .foot-links { margin-top: 40px; font-size: .85rem; color: var(--muted); }
+    .note { padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="./">← Voltar ao Vacationing</a>
+    <h1>Sobre o Vacationing</h1>
+    <p class="updated">Atualizado em 06/12/2026</p>
+
+    <h2>Quem faz</h2>
+    <p>O Vacationing é um projeto <strong>independente e brasileiro</strong> de planejamento de viagens. Ele ajuda a comparar destinos, estimar custos e organizar um roteiro; não vende passagens nem reservas e não recebe pagamentos.</p>
+
+    <h2>Como o site ganha dinheiro</h2>
+    <p>Alguns links para reservar são <strong>links de afiliado</strong> da <a href="https://www.travelpayouts.com/" rel="noopener">Travelpayouts</a>. Se você reservar por eles, o Vacationing pode receber uma comissão do parceiro, <strong>sem custo extra para você</strong>. A comissão não muda a ordem dos preços nem as estimativas mostradas. Veja a lista em <a href="parceiros.html">parceiros</a> e os descontos em <a href="cupons.html">cupons</a>.</p>
+
+    <h2>Fontes e metodologia</h2>
+    <p>Os valores do site são de três tipos:</p>
+    <ul>
+      <li><strong>Preço observado:</strong> passagens consultadas via Travelpayouts/Aviasales, mostradas com a data da consulta. É um preço visto naquele momento, não uma garantia: confirme no site do parceiro antes de comprar.</li>
+      <li><strong>Preço com fonte:</strong> valores de referência por cidade, cada um com fonte, moeda de origem e data de verificação. As fontes incluem levantamentos de preços (como o Numbeo), tarifas oficiais de transporte, ingressos oficiais e anúncios de hospedagem vistos numa data. Cobrem só as categorias e cidades que a fonte alcança e são referências, não cotações para as suas datas.</li>
+      <li><strong>Estimativa:</strong> onde não há preço com fonte, o site usa faixas editoriais por perfil de destino e por estação. São ordens de grandeza para comparar destinos, não cotações.</li>
+    </ul>
+    <p><strong>Câmbio:</strong> as conversões para reais usam as cotações de fechamento (PTAX) do Banco Central do Brasil, guardadas num arquivo com a data da cotação, que pode ser anterior ao dia em que você acessa.</p>
+    <p><strong>Vistos e entrada:</strong> o texto de visto de cada país é um resumo editorial para brasileiros, com base em fontes oficiais (embaixadas, consulados e governos) listadas no repositório do projeto. As regras mudam: <strong>confirme sempre em fonte consular oficial antes de viajar</strong>.</p>
+
+    <h2>Correções</h2>
+    <p>Achou um erro de preço, regra de visto ou texto? Abra uma issue no <a href="https://github.com/leolucca1/vacationing/issues" target="_blank" rel="noopener noreferrer">repositório do projeto</a>, indicando a página e, se possível, a fonte correta. Mais detalhes em <a href="privacidade.html">privacidade</a>.</p>
+
+    <p class="foot-links"><a href="sobre.html">Sobre</a> · <a href="parceiros.html">Parceiros</a> · <a href="cupons.html">Cupons</a> · <a href="privacidade.html">Privacidade</a></p>
+  </main>
+</body>
+</html>

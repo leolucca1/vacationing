@@ -277,6 +277,86 @@ export const AMERICAS_ENTRY_CORRECTIONS = Object.freeze({
       'verified'
     ), verifiedAt: '2026-11', modality: 'free' }
   },
+  Grenada: {
+    visa: 'free',
+    visaText: 'Turismo sem visto para brasileiros, com permanência de até 90 dias como visitante (lista oficial de requisitos de visto de Granada).',
+    borderNote: 'Turismo sem visto para brasileiros, até 90 dias como visitante.',
+    passport: 'Passaporte válido para toda a estadia; confirme a margem exigida pela companhia aérea.',
+    visaPolicyBR: {
+      detail: 'Turismo sem visto para brasileiros, com permanência de até 90 dias como visitante, segundo a lista oficial de requisitos de visto de Granada (atualizada em fevereiro de 2021; reconfirme antes de viajar).',
+      source: 'https://gndembassyprc.mofa.gov.gd/wp-content/uploads/2023/08/Visa-Requirements-for-Grenada-final-UPDATED-February-2021-Approved1.pdf',
+      verifiedOn: '2026-12-06'
+    },
+    entryRequirements: { ...entry(
+      'Brasileiros não precisam de visto para visitar Granada como turistas (lista oficial de requisitos de visto).',
+      'Até 90 dias como visitante.',
+      'Passaporte válido para toda a estadia.',
+      'Leve passagem de saída e endereço de hospedagem.',
+      'Confira exigências sanitárias em fonte oficial antes de embarcar.',
+      'https://gndembassyprc.mofa.gov.gd/wp-content/uploads/2023/08/Visa-Requirements-for-Grenada-final-UPDATED-February-2021-Approved1.pdf',
+      'verified'
+    ), verifiedAt: '2026-12', modality: 'free' }
+  },
+  'St. Kitts & Nevis': {
+    visa: 'free',
+    visaText: 'Turismo sem visto para brasileiros: o Brasil não consta na lista oficial de países que exigem visto para entrar em São Cristóvão e Névis.',
+    borderNote: 'Sem visto para brasileiros; o prazo de permanência não é informado na lista oficial.',
+    passport: 'Passaporte válido para toda a estadia; confirme a margem exigida pela companhia aérea.',
+    visaPolicyBR: {
+      detail: 'O Brasil não consta na lista oficial de países e territórios cujos nacionais exigem visto para entrar em São Cristóvão e Névis (67 itens). O prazo de permanência não é informado na lista e é definido pela imigração na chegada.',
+      source: 'https://www.mofa.gov.kn/visa-required-countries-for-entry-2/',
+      verifiedOn: '2026-12-06'
+    },
+    entryRequirements: { ...entry(
+      'Brasileiros não precisam de visto para visitar São Cristóvão e Névis: o Brasil não consta na lista oficial de países que exigem visto.',
+      'Não informado na lista oficial; definido pela imigração na chegada. Confirme o prazo carimbado no passaporte.',
+      'Passaporte válido para toda a estadia.',
+      'Leve passagem de saída e endereço de hospedagem.',
+      'Confira exigências sanitárias em fonte oficial antes de embarcar.',
+      'https://www.mofa.gov.kn/visa-required-countries-for-entry-2/',
+      'verified'
+    ), verifiedAt: '2026-12', modality: 'free' }
+  },
+  'St. Lucia': {
+    visa: 'free',
+    visaText: 'Turismo sem visto para brasileiros com passaporte comum, por até 90 dias (Lei nº 20 de 2025 de Santa Lúcia, acordo de dispensa de visto de curta duração com o Brasil).',
+    borderNote: 'Sem visto para brasileiros, até 90 dias, prorrogáveis por mais 90 (máximo de 180 dias no ano).',
+    passport: 'Passaporte válido para toda a estadia; confirme a margem exigida pela companhia aérea.',
+    visaPolicyBR: {
+      detail: 'Brasileiros com passaporte comum podem entrar sem visto por até 90 dias, prorrogáveis por mais até 90 dias, sem exceder 180 dias no ano, conforme a Lei nº 20 de 2025 de Santa Lúcia (acordo Brasil–Santa Lúcia). O acordo entra em vigor 90 dias após a troca das notas diplomáticas; reconfirme a vigência antes de viajar.',
+      source: 'https://npc.govt.lc/laws/acts/2025',
+      verifiedOn: '2026-12-06'
+    },
+    entryRequirements: { ...entry(
+      'Brasileiros com passaporte comum entram sem visto por até 90 dias (Lei nº 20 de 2025 de Santa Lúcia). Reconfirme a vigência do acordo.',
+      'Até 90 dias, prorrogáveis por mais até 90 dias, sem exceder 180 dias no ano.',
+      'Passaporte válido e atualizado durante a estadia.',
+      'Leve passagem de saída e endereço de hospedagem; o formulário eletrônico de imigração pode ser exigido.',
+      'Confira exigências sanitárias em fonte oficial antes de embarcar.',
+      'https://npc.govt.lc/laws/acts/2025',
+      'verified'
+    ), verifiedAt: '2026-12', modality: 'free' }
+  },
+  'Trinidad & Tobago': {
+    visa: 'free',
+    visaText: 'Turismo sem visto para brasileiros, por até 90 dias (Ministério das Relações Exteriores e CARICOM de Trinidad e Tobago).',
+    borderNote: 'Sem visto para brasileiros, até 90 dias; trabalho ou estudo exigem permissão específica.',
+    passport: 'Passaporte válido para toda a estadia; confirme a margem exigida pela companhia aérea.',
+    visaPolicyBR: {
+      detail: 'Brasileiros não precisam de visto para visitas de até 90 dias, segundo o Ministério das Relações Exteriores e CARICOM de Trinidad e Tobago. Trabalho ou estudo exigem permissão específica.',
+      source: 'https://foreign.gov.tt/missions-consuls/tt-missions-abroad/diplomatic-missions/embassy-brasilia-brazil/faq-embassy-brasila-brazil/',
+      verifiedOn: '2026-12-06'
+    },
+    entryRequirements: { ...entry(
+      'Brasileiros não precisam de visto para visitar Trinidad e Tobago por até 90 dias.',
+      'Até 90 dias.',
+      'Passaporte válido para toda a estadia.',
+      'Leve passagem de saída e endereço de hospedagem.',
+      'Confira exigências sanitárias em fonte oficial antes de embarcar.',
+      'https://foreign.gov.tt/missions-consuls/tt-missions-abroad/diplomatic-missions/embassy-brasilia-brazil/faq-embassy-brasila-brazil/',
+      'verified'
+    ), verifiedAt: '2026-12', modality: 'free' }
+  },
   'Fr. Guiana': {
     visa: 'req',
     visaText: 'Brasileiros com passaporte comum precisam de visto específico para a Guiana Francesa; visto Schengen não equivale a essa autorização.',
