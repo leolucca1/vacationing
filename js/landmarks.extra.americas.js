@@ -1,9 +1,9 @@
 // Pontos turísticos extras (americas), no mesmo formato de LANDMARK_MEDIA: { CountryKey: [ { name, city, countryCode, wikidataId, coordinates, media } ] }.
 // Somados aos de landmarks.media.js (não substituem). Cada foto conferida no Commons (autor e licença via API imageinfo/extmetadata, 2026-12).
 const commonsFile = (file, author, license, verifiedAt = '2026-12') => ({
-  url: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file.replaceAll(' ', '_'))}?width=960`,
+  url: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file.replaceAll(' ', '_')).replaceAll("'", '%27')}?width=960`,
   source: 'Wikimedia Commons',
-  sourcePage: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file.replaceAll(' ', '_'))}`,
+  sourcePage: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file.replaceAll(' ', '_')).replaceAll("'", '%27')}`,
   author, license, verified: true, verifiedAt
 });
 

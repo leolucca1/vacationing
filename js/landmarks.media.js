@@ -14,9 +14,9 @@ const commons = (file, hash, author, license) => ({
 // thumbnail de até 960 px. Cada título abaixo foi conferido na página do
 // arquivo, inclusive assunto, crédito e licença; não há fallback fotográfico.
 const commonsFile = (file, author, license, verifiedAt = '2026-09') => ({
-  url: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file.replaceAll(' ', '_'))}?width=960`,
+  url: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file.replaceAll(' ', '_')).replaceAll("'", '%27')}?width=960`,
   source: 'Wikimedia Commons',
-  sourcePage: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file.replaceAll(' ', '_'))}`,
+  sourcePage: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file.replaceAll(' ', '_')).replaceAll("'", '%27')}`,
   author, license, verified: true, verifiedAt
 });
 
@@ -85,7 +85,7 @@ const BASE_MEDIA = {
   Chile: [{ name: 'Torres del Paine', city: 'Parque Nacional Torres del Paine', countryCode: 'CL', wikidataId: 'Q901646', coordinates: [-50.983056, -72.966389], media: commonsFile('Torres del Paine, Laguna Azul 09.jpg', 'LBM1948', 'CC BY-SA 4.0') },
     { name: "Valle de la Luna", city: "San Pedro de Atacama", countryCode: 'CL', wikidataId: 'Q119498', coordinates: [-22.9112, -68.323], media: commonsFile("El Valle de la Luna (Chile).jpg", "Carlos Teixidor Cadenas", 'CC BY 4.0', '2026-12') }],
   Colombia: [{ name: 'Castillo de San Felipe de Barajas', city: 'Cartagena', countryCode: 'CO', wikidataId: 'Q91110', coordinates: [10.42222, -75.53806], media: commonsFile('Panorama Castillo San Felipe de Barajas CTG 11 2019 2864.jpg', 'Mario Roberto Durán Ortiz', 'CC BY-SA 4.0') },
-    { name: "Cidade Murada de Cartagena", city: "Cartagena das Índias", countryCode: 'CO', wikidataId: 'Q6091925', coordinates: [10.4167, -75.5333], media: commonsFile("Sunset-cartagena-tower-dewired.jpg", "Igvir Ramirez", 'CC BY-SA 2.0', '2026-12') },
+    { name: "Cidade Murada de Cartagena", city: "Cartagena", countryCode: 'CO', wikidataId: 'Q6091925', coordinates: [10.4167, -75.5333], media: commonsFile("Sunset-cartagena-tower-dewired.jpg", "Igvir Ramirez", 'CC BY-SA 2.0', '2026-12') },
     { name: "Parque Nacional Natural Tayrona", city: "Santa Marta", countryCode: 'CO', wikidataId: 'Q1225209', coordinates: [11.31, -73.997], media: commonsFile("2019 Santa Marta - Ensenadas en el Parque nacional natural Tayrona.jpg", "Felipe Restrepo Acosta", 'CC BY-SA 4.0', '2026-12') }],
   'Costa Rica': [{ name: 'Teatro Nacional de Costa Rica', city: 'San José', countryCode: 'CR', wikidataId: 'Q1138822', coordinates: [9.933169, -84.076969], media: commonsFile('Teatro Nacional CRI 07 2019 8963.jpg', 'Mario Roberto Durán Ortiz', 'CC BY-SA 4.0') },
     { name: "Parque Nacional Manuel Antonio", city: "Quepos", countryCode: 'CR', wikidataId: 'Q112854', coordinates: [9.3756, -84.1358], media: commonsFile("Manuel Antonio CRI 07 2016 7495.jpg", "Mariordo (Mario Roberto Durán Ortiz)", 'CC BY-SA 4.0', '2026-12') }],
