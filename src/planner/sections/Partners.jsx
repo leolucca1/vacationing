@@ -1,6 +1,6 @@
 // Links de parceiros no planejador (só links, nenhum script de terceiros).
 import { COUNTRIES } from '../../../js/countries.dataset.js';
-import { PARTNERS, aviasalesUrl, esimOffer, klookUrl, tagPartnerUrl } from '../../../js/planner/partners.js';
+import { PARTNERS, aviasalesUrl, esimOffer, monthFareReference, klookUrl, tagPartnerUrl } from '../../../js/planner/partners.js';
 import { useRecentFare, useRoute } from '../../hooks/useRoute.js';
 import { ExternalLink, Provenance } from '../../components/ui.jsx';
 import { PartnerNote } from '../../components/PartnerNote.jsx';
@@ -13,6 +13,8 @@ const Note = () => <PartnerNote plural={false} className="" />;
 export function PartnerFlight({ trip }) {
   const route = useRoute(trip);
   const offer = useRecentFare(trip, route);
+  const monthOffer = useRecentFare(trip, route, { monthOnly: true });
+  const reference = monthFareReference(trip, offer, monthOffer, wholeReais);
   const ready = route?.status === 'ready';
   const url = aviasalesUrl(trip, ready ? { origin: route.origin.iata, destination: route.destination.iata } : {});
   const filled = url !== PARTNERS.aviasales.home;
@@ -20,6 +22,15 @@ export function PartnerFlight({ trip }) {
     <section className="planner-card" aria-label="Comparar passagens">
       <h4 className="planner-block-title">Comparar passagens</h4>
       {offer && <RecentFare offer={offer} />}
+      {reference && (
+        <>
+          <p className="planner-fare__reference"><strong>Referência do mês, fora do total.</strong> {reference.text}.</p>
+          <p className="live-hotel__external">
+            <PartnerLink href={url} from="voo_flex">Abrir no Aviasales e conferir datas próximas</PartnerLink>
+            <small>O Aviasales não tem parâmetro de link para datas flexíveis (±3 dias). Na página da busca, use o calendário de preços para comparar dias vizinhos.</small>
+          </p>
+        </>
+      )}
       <p className="live-hotel__external">
         <PartnerLink href={url} from="voo">{filled ? `Ver voos ${route.origin.iata} → ${route.destination.iata} no Aviasales` : 'Buscar voos no Aviasales'}</PartnerLink>
         <small>{filled ? 'Abre a busca com aeroportos, datas e passageiros da viagem.' : 'Defina datas exatas para abrir a busca já preenchida.'}</small>

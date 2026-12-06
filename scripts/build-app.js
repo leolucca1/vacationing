@@ -7,7 +7,7 @@
 //   pacote e é importado como ../js/..., o mesmo arquivo que os validadores leem.
 // - app/build.json guarda o hash das fontes; validate-react.js reprova a interface
 //   compilada fora de dia, sem precisar do esbuild.
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { outputHash, sourceHash } from './app-hash.js';
@@ -58,6 +58,12 @@ export async function buildApp() {
   for (const file of outputFiles) await writeFile(file.path, file.contents);
   const hashes = { source: await sourceHash(ROOT), output: await outputHash(ROOT) };
   await writeFile(path.join(OUT, 'build.json'), `${JSON.stringify(hashes, null, 2)}\n`);
+  // Versão do cache offline = hash da interface compilada: cada publicação com app/
+  // novo troca o cache e o service worker apaga o antigo (ver sw.js e validate-pwa.js).
+  const swPath = path.join(ROOT, 'sw.js');
+  const sw = await readFile(swPath, 'utf8');
+  const next = sw.replace(/^const CACHE = 'traveling-[\w.-]+';/m, `const CACHE = 'traveling-${hashes.output.slice(0, 12)}';`);
+  if (next !== sw) await writeFile(swPath, next);
   return { files: outputFiles.length, kb: Math.round(outputFiles.reduce((sum, file) => sum + file.contents.length, 0) / 1024) };
 }
 

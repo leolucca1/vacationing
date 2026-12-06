@@ -7673,7 +7673,11 @@ function normalizedVisaPolicy(key, country, entryRequirements) {
   const eligibility = key === 'Brazil'
     ? 'domestic'
     : VISA_CATEGORY_BY_MODALITY[entryRequirements?.modality] ?? existing.eligibility;
-  return { ...existing, eligibility };
+  // Sem fonte própria na regra, usa a fonte oficial das regras de entrada, se já conferida.
+  const inherited = !existing.source && entryRequirements?.status === 'verified' && /^https:///.test(entryRequirements.officialSource ?? '')
+    ? { source: entryRequirements.officialSource, verifiedOn: entryRequirements.verifiedAt ?? null }
+    : {};
+  return { ...existing, ...inherited, eligibility };
 }
 
 function baseCountry(key, meta) {

@@ -19,6 +19,12 @@ export const AMERICAS_PRIORITY_ENRICHMENT = Object.freeze({
     visa: 'req', visaText: 'Visto de visitante é a regra. Para chegada ou trânsito aéreo, brasileiro com visto canadense de visitante emitido nos últimos 10 anos ou visto americano de não imigrante válido ao solicitar pode ser elegível à eTA. Por terra ou mar, exige-se visto canadense.',
     passport: 'Passaporte válido durante a viagem; para solicitar visto, o governo canadense recomenda pelo menos 6 meses de validade na data prevista da viagem.',
     vaccines: 'Confira exigências sanitárias da rota e de conexões antes de embarcar; seguro médico de viagem é recomendado.',
+    visaPolicyBR: {
+      eligibility: 'visa-required',
+      detail: 'Visto de visitante é a regra. O governo do Canadá lista o Brasil entre os países elegíveis à eTA apenas para viagem aérea (chegada ou trânsito), estadia temporária e quem tenha tido visto canadense de visitante nos últimos 10 anos ou tenha visto americano de não imigrante válido ao solicitar. Por terra, ônibus, trem ou navio (inclusive cruzeiro), é preciso visto.',
+      source: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/eta/eligibility/eta-x.html',
+      verifiedOn: '2026-12-06'
+    },
     entryRequirements: { ...entry(
       'Visto de visitante para brasileiros, salvo elegibilidade à eTA em viagem aérea: visto canadense de visitante nos últimos 10 anos ou visto americano de não imigrante válido na solicitação. Chegada por terra ou mar exige visto; visto canadense válido dispensa eTA.',
       'Normalmente até 6 meses, conforme decisão do agente de fronteira; o prazo pode ser diferente.',
@@ -81,6 +87,12 @@ export const AMERICAS_PRIORITY_ENRICHMENT = Object.freeze({
     passport: 'Válido por ao menos 6 meses desde a entrada.',
     vaccines: 'Viajantes procedentes do Brasil devem apresentar comprovante de vacinação contra febre amarela.',
     entryDeclaration: 'Preencher DViajeros antes do embarque e apresentar o QR code.',
+    visaPolicyBR: {
+      eligibility: 'evisa',
+      detail: 'Visto de turista obrigatório (entrada única), emitido online pelo eVisaCuba, em consulado ou por agência; permanência de até 90 dias, prorrogável por mais 90; passaporte válido por 6 meses desde a entrada. A página oficial de turismo de Cuba não cita o Brasil nominalmente.',
+      source: 'https://www.cuba.travel/en/useful-information/regulations-and-formalities',
+      verifiedOn: '2026-12-06'
+    },
     entryRequirements: { ...entry('Visto turístico obrigatório; pode ser solicitado eletronicamente.', 'Até 90 dias, com possibilidade de prorrogação por mais 90 mediante autorização local.', 'Mínimo de 6 meses desde a data de entrada.', 'Passagem de ida e volta, QR code do DViajeros e seguro com cobertura médica.', 'Comprovante de vacina contra febre amarela para quem vem do Brasil; seguro médico obrigatório.', 'https://www.cuba.travel/en/useful-information/regulations-and-formalities'), modality: 'evisa' },
     healthSource: 'https://www.gov.br/mre/pt-br/embaixada-havana/consular-1/recomendacoes-a-turistas-e-visitantes-brasileiros',
     foods: [
@@ -160,6 +172,12 @@ export const AMERICAS_PRIORITY_ENRICHMENT = Object.freeze({
     visa: 'free', visaText: 'Sem visto para brasileiro em visita inferior a três meses, segundo turismo oficial das Bahamas.',
     passport: 'Planeje 6 meses de validade na entrada; a página oficial em português diverge da versão inglesa, confirme com imigração/companhia.',
     vaccines: 'Certificado de febre amarela exigido de viajantes vindos do Brasil segundo turismo oficial.',
+    visaPolicyBR: {
+      eligibility: 'visa-free',
+      detail: 'Visto não exigido para estadia inferior a três meses, segundo a página oficial de turismo das Bahamas (seção para latino-americanos; o texto não cita o Brasil nominalmente). Exige passaporte válido por ao menos 6 meses, passagem de saída, hospedagem e comprovação de recursos, se solicitada.',
+      source: 'https://www.bahamas.com/plan-your-trip/island-faq/visa-immigration',
+      verifiedOn: '2026-12-06'
+    },
     entryRequirements: entry('Isenção de visto para visita inferior a três meses.', 'Menos de 3 meses sem visto; duração autorizada pela imigração.', 'Planeje pelo menos 6 meses de validade; páginas oficiais em idiomas diferentes divergem.', 'Passagem de saída, endereço da hospedagem e prova de recursos se solicitada.', 'Certificado de febre amarela para quem chega do Brasil, conforme turismo oficial.', 'https://www.bahamas.com/plan-your-trip/island-faq/visa-immigration', 'needs-review'),
     healthSource: 'https://www.bahamas.com/pt/plan-your-trip/island-faq/visa-immigration',
     foods: [
@@ -214,6 +232,12 @@ export const AMERICAS_ENTRY_CORRECTIONS = Object.freeze({
     visaText: 'Turismo sem visto para brasileiros; RG válido com cartão migratório ou passaporte são aceitos no acordo bilateral.',
     borderNote: 'Turismo sem visto para brasileiros, com RG válido e cartão migratório ou passaporte.',
     passport: 'RG válido e em bom estado com cartão migratório ou passaporte; confirme documentos para conexões.',
+    visaPolicyBR: {
+      eligibility: 'visa-free',
+      detail: 'Acordo bilateral (Decreto 5.541/2005): turismo, negócios ou fins oficiais sem visto, com documento de identidade nacional válido (RG de validade nacional) e cartão migratório; passaporte é facultativo. Permanência de até 90 dias, prorrogável por mais 90 em um ano.',
+      source: 'https://planalto.gov.br/ccivil_03/_ato2004-2006/2005/decreto/d5541.htm',
+      verifiedOn: '2026-12-06'
+    },
     entryRequirements: { ...entry(
       'Brasileiros podem entrar para turismo sem visto com RG válido e cartão migratório; passaporte também é aceito.',
       'Até 90 dias, prorrogáveis por mais 90 no período de um ano.',
@@ -222,6 +246,54 @@ export const AMERICAS_ENTRY_CORRECTIONS = Object.freeze({
       'As normas sanitárias locais continuam aplicáveis; confira febre amarela conforme a rota.',
       'https://planalto.gov.br/ccivil_03/_ato2004-2006/2005/decreto/d5541.htm'
     ), modality: 'free' }
+  },
+  Argentina: {
+    visaPolicyBR: {
+      eligibility: 'visa-free',
+      detail: 'Cidadãos do Brasil (Estado parte do Mercosul) entram como turistas sem visto por até 90 dias, segundo o portal oficial do governo argentino. O documento aceito depende do país emissor; confira se o RG é aceito na sua rota.',
+      source: 'https://www.argentina.gob.ar/tema/extranjeros',
+      verifiedOn: '2026-12-06'
+    }
+  },
+  Chile: {
+    visaPolicyBR: {
+      eligibility: 'visa-free',
+      detail: 'Permanência Transitória (turismo) de até 90 dias, em regra sem visto nem autorização prévia; o Serviço Nacional de Migrações ressalva que alguns países podem ter visto exigido. A página não cita o Brasil nem o uso de RG: confirme o documento aceito antes de viajar.',
+      source: 'https://serviciomigraciones.cl/en/permanencia-transitoria-permit/subcategories/tourists/',
+      verifiedOn: '2026-12-06'
+    }
+  },
+  Uruguay: {
+    visaPolicyBR: {
+      eligibility: 'visa-free',
+      detail: 'A tabela oficial de regime de visas do Ministério do Interior do Uruguai indica Brasil como "No necesita visa" (passaporte comum, diplomático e de serviço). A tabela não informa prazo de permanência nem aceitação de RG.',
+      source: 'https://www.gub.uy/ministerio-interior/comunicacion/publicaciones/regimen-visas-admision',
+      verifiedOn: '2026-12-06'
+    }
+  },
+  Paraguay: {
+    visaPolicyBR: {
+      eligibility: 'visa-free',
+      detail: 'A Migração do Paraguai aceita, para brasileiros, RG com validade nacional, Registro de Identidade Civil, cédula de estrangeiro ou passaporte (acordo do Mercosul), salvo se a nacionalidade exigir visto. A página não declara expressamente a isenção de visto nem o prazo para turistas do Brasil.',
+      source: 'https://migraciones.gov.py/documentos-de-viaje-validos-del-mercosur/',
+      verifiedOn: '2026-12-06'
+    }
+  },
+  Colombia: {
+    visaPolicyBR: {
+      eligibility: 'visa-free',
+      detail: 'O portal oficial de turismo da Colômbia lista o Brasil entre os países cujos cidadãos não precisam de visto em estadias temporárias; o prazo costuma ser de até 90 dias, concedido pela autoridade migratória.',
+      source: 'https://colombia.travel/en/practical-information/visas-and-embassies',
+      verifiedOn: '2026-12-06'
+    }
+  },
+  Peru: {
+    visaPolicyBR: {
+      eligibility: 'visa-free',
+      detail: 'O portal oficial de turismo do Peru (PromPerú) informa que cidadãos do Brasil podem entrar com documento nacional de identidade válido; o prazo máximo geral é de 183 dias, sem prorrogação. A página não cita visto para o Brasil nem prazo específico.',
+      source: 'https://www.peru.travel/yourperfectperu/about-peru/entering-leaving-peru',
+      verifiedOn: '2026-12-06'
+    }
   },
   Suriname: {
     visa: 'free',

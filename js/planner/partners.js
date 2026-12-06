@@ -64,6 +64,22 @@ export function aviasalesUrl(trip, { origin = null, destination = null } = {}) {
   return `https://www.aviasales.com/search/${path}?marker=${PARTNER_MARKER}`;
 }
 
+/**
+ * Datas exatas sem preço visto: a tarifa do mês vira referência explícita, fora
+ * de qualquer total. Devolve { price, seen, text } ou null (sem datas exatas,
+ * com preço visto para elas, ou sem tarifa do mês). `price` já formatado por `format`.
+ * O Aviasales não documenta parâmetro de flexibilidade (±3 dias) na busca por
+ * link; por isso não há link "flexível" inventado: só esta referência do mês.
+ */
+export function monthFareReference(trip, exactOffer, monthOffer, format = value => String(value)) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trip?.startDate ?? '') || exactOffer) return null;
+  const amount = Number(monthOffer?.price?.amount);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const seen = /^\d{4}-\d{2}-\d{2}/.test(monthOffer.foundOn ?? '') ? monthOffer.foundOn.split('-').reverse().slice(0, 2).join('/') : null;
+  const price = format(amount);
+  return { price, seen, text: `Para essas datas não há preço visto; no mês, a partir de ${price}${seen ? ` (visto em ${seen})` : ''}` };
+}
+
 // Klook: o link de parceiro aceita o destino em k_site, então abre a busca de
 // passeios da cidade (ou do país) da viagem.
 const KLOOK_AID = 'api|13694|06faab81c58f40e7a915a1d89-806253|pid|806253';

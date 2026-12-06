@@ -560,6 +560,14 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
   assert.equal(aviasalesUrl(trip, { origin: 'GRU', destination: 'GRU' }), PARTNERS.aviasales.home);
   assert.equal(aviasalesUrl(trip, {}), PARTNERS.aviasales.home);
   assert.ok(Object.values(PARTNERS).every(partner => partner.home.startsWith('https://')));
+  const { monthFareReference } = await import('../js/planner/partners.js');
+  const monthOffer = { price: { amount: '3200' }, foundOn: '2026-11-20' };
+  assert.equal(monthFareReference(trip, null, monthOffer, value => `R$ ${value}`).text, 'Para essas datas não há preço visto; no mês, a partir de R$ 3200 (visto em 20/11)');
+  assert.equal(monthFareReference(trip, { price: { amount: '3000' } }, monthOffer), null, 'com preço visto nas datas: sem referência');
+  assert.equal(monthFareReference({ ...trip, startDate: null }, null, monthOffer), null, 'sem datas exatas');
+  assert.equal(monthFareReference(trip, null, null), null, 'sem tarifa do mês');
+  assert.equal(monthFareReference(trip, null, { price: { amount: 'x' } }), null);
+  assert.equal(monthFareReference(trip, null, { price: { amount: '10' } }).seen, null, 'sem data de visto');
   const { klookUrl } = await import('../js/planner/partners.js');
   const klook = new URL(klookUrl('São Paulo'));
   assert.equal(klook.origin + klook.pathname, 'https://affiliate.klook.com/redirect');

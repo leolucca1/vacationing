@@ -65,7 +65,7 @@ const escapeHtml = value => String(value ?? '')
   .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const plain = value => String(value ?? '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 const httpsUrl = value => (/^https:\/\/[^\s"'<>]+$/.test(value ?? '') ? value : null);
-const brDate = iso => (/^\d{4}-\d{2}$/.test(iso ?? '') ? `${iso.slice(5, 7)}/${iso.slice(0, 4)}` : null);
+const brDate = iso => (/^\d{4}-\d{2}(-\d{2})?$/.test(iso ?? '') ? `${iso.slice(5, 7)}/${iso.slice(0, 4)}` : null);
 const clip = (text, max) => (text.length <= max ? text : `${text.slice(0, max - 1).replace(/\s+\S*$/, '')}…`);
 
 function bestMonths(country) {
