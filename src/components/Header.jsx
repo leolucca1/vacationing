@@ -28,7 +28,10 @@ export function Header({ inert }) {
     return () => observer.disconnect();
   }, []);
 
+  const openSearch = () => { app.set({ searchOpen: true }); requestAnimationFrame(() => document.getElementById('country-search-input')?.focus()); };
+
   return (
+    <>
     <header className="app-header" ref={header} inert={inert}>
       <button className="app-header__brand" id="home-button" type="button" aria-label="Vacationing: voltar à visão global" ref={brand} onClick={home}>
         <Icon name="globe" className="app-header__brand-mark" />
@@ -39,7 +42,7 @@ export function Header({ inert }) {
 
       <nav className="app-header__actions" aria-label="Principal" ref={actions}>
         <button className="header-action header-action--search" id="search-toggle" type="button" aria-label="Buscar país" aria-controls="country-search"
-          onClick={() => { app.set({ searchOpen: true }); requestAnimationFrame(() => document.getElementById('country-search-input')?.focus()); }}>
+          onClick={openSearch}>
           <Icon name="search" />
         </button>
         <button className="header-action header-action--primary" id="discover-button" type="button" aria-label="Descobrir destino" title="Encontrar um destino para sua viagem" aria-expanded={discoveryOpen} aria-controls="discovery-panel" onClick={openDiscovery}>
@@ -67,5 +70,10 @@ export function Header({ inert }) {
         </button>
       </nav>
     </header>
+    {/* Celular, tela inicial: atalho visível para a mesma busca do topo (o CSS esconde em painéis, tour e telas largas). */}
+    <button className="search-pill" id="search-pill" type="button" aria-label="Buscar país ou cidade" aria-controls="country-search" inert={inert} onClick={openSearch}>
+      <Icon name="search" /><span>Buscar país ou cidade</span>
+    </button>
+    </>
   );
 }

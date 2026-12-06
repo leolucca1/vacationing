@@ -4,7 +4,9 @@ import { COUNTRIES } from '../../../js/countries.dataset.js';
 import { checklistGroups, checklistProgress } from '../../../js/checklist.engine.js';
 import { entryPresentation } from '../../../js/entry.presentation.js';
 import { setChecklistItems, tripMonth } from '../../../js/planner/trip.model.js';
-import { tripStore } from '../../state/services.js';
+import { documentFeesFor, TRAVEL_INSURANCE_NOTE } from '../../../js/planner/document.fees.js';
+import { formatBRL } from '../../../js/planner/money.js';
+import { rates, tripStore } from '../../state/services.js';
 import { announce } from '../../state/focus.js';
 import { ExternalLink, Provenance } from '../../components/ui.jsx';
 import { MONTH_NAMES } from '../labels.js';
@@ -17,6 +19,7 @@ export function PrepStep({ trip }) {
       <div id="planner-prep">
         <h4 className="planner-block-title">Documentos e entrada</h4>
         <div className="planner-card" id="planner-prep-entry"><Entry country={country} /></div>
+        <Fees trip={trip} country={country} />
         <label className="planner-confirm">
           <input type="checkbox" checked={trip.entryReviewed} onChange={event => save(trip, { entryReviewed: event.target.checked })} />
           <span>
@@ -28,6 +31,28 @@ export function PrepStep({ trip }) {
         <div className="planner-card" id="planner-prep-checklist"><Checklist trip={trip} country={country} /></div>
       </div>
     </>
+  );
+}
+
+const feeAmount = fee => (fee.currency === 'BRL' ? formatBRL(fee.amount, { cents: true }) : `${fee.currency} ${fee.amount.toLocaleString('pt-BR')}${fee.amountBRL ? ` (cerca de ${formatBRL(fee.amountBRL, { cents: true })})` : ''}`);
+
+// Taxas oficiais dos documentos que este país exige, com fonte e data. Seguro: só recomendação.
+function Fees({ trip, country }) {
+  const fees = documentFeesFor(trip.countryKey, country, rates());
+  if (!fees.length) return null;
+  return (
+    <div className="planner-card" id="planner-prep-fees">
+      <strong>Taxas dos documentos</strong>
+      <ul className="entry-list">
+        {fees.map(fee => (
+          <li key={fee.id}>
+            <strong>{fee.label}:</strong> {feeAmount(fee)} por pessoa{fee.when ? `, ${fee.when}` : ''}. {fee.note}{' '}
+            <ExternalLink href={fee.url}>{fee.sourceLabel}</ExternalLink>, conferido em {fee.checkedOn.split('-').reverse().join('/')}{fee.fxDate && `, câmbio BCB ${fee.fxDate.split('-').reverse().join('/')}`}.
+          </li>
+        ))}
+      </ul>
+      <p className="planner-hint">{TRAVEL_INSURANCE_NOTE}</p>
+    </div>
   );
 }
 

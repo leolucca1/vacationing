@@ -503,6 +503,33 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
     assert.equal(comfort.parts.lodging.basis, 'editorial', 'categoria sem fonte continua estimativa editorial');
     const noRates = localCostRange(DESTINATION_PROFILES, scl, null);
     assert.equal(noRates.parts.food.basis, 'editorial', 'sem câmbio, sem conversão de preço em peso');
+    // Traslado do aeroporto: categoria própria, só com tarifa oficial; Santiago não tem item.
+    assert.equal(sclLocal.parts.transfer, undefined, 'Santiago sem fonte oficial de traslado: sem categoria');
+    assert.ok(!tripCostSummary({ trip: scl, local: sclLocal, now: at }).rows.some(row => row.id === 'transfer'), 'sem item, sem linha de traslado');
+    const { CITY_PRICES } = await import('../js/planner/city.prices.js');
+    for (const [key, entry] of Object.entries(CITY_PRICES)) {
+      if (!entry.items.airport) continue;
+      const item = entry.items.airport;
+      assert.ok(item.url?.startsWith('https://') && /^\d{4}-\d{2}-\d{2}$/.test(item.checkedOn) && item.currency && item.kind === 'official', `${key}: traslado com url, data, moeda e tarifa oficial`);
+    }
+    const rome = createTrip({ countryKey: 'Italy', city: { id: 'IT-1', name: 'Roma', lat: 41.9, lng: 12.5 }, startDate: '2026-12-10', endDate: '2026-12-17', travelers: 2, stay: 'hotel', lodging: 'simple', idFactory });
+    const romeLocal = localCostRange(DESTINATION_PROFILES, rome, rates);
+    assert.equal(romeLocal.parts.transfer.low, Math.round(14 * 2 * 2 * 6.5076 * 100) / 100, 'Roma: 2 pessoas × 2 trechos × EUR 14 (Leonardo Express)');
+    assert.equal(romeLocal.parts.transfer.basis, 'sourced');
+    const romeRow = tripCostSummary({ trip: rome, local: romeLocal, now: at }).rows.find(row => row.id === 'transfer');
+    assert.equal(romeRow.label, 'Traslado do aeroporto');
+    assert.ok(romeRow.sources[0].url && romeRow.sources[0].checkedOn && romeRow.sources[0].currency === 'EUR', 'linha de traslado com fonte, data e moeda');
+    // Documentos com valor: só o que o país exige; passaporte fora de viagem nacional.
+    const { documentFeesFor, DOCUMENT_FEES } = await import('../js/planner/document.fees.js');
+    for (const fee of DOCUMENT_FEES) assert.ok(fee.url.startsWith('https://') && /^\d{4}-\d{2}-\d{2}$/.test(fee.checkedOn) && fee.currency && fee.amount > 0, `${fee.id}: taxa com url, data e moeda`);
+    const feeIds = key => documentFeesFor(key, COUNTRIES[key], rates).map(fee => fee.id);
+    assert.deepEqual(feeIds('United States of America'), ['passport', 'us-visa']);
+    assert.deepEqual(feeIds('United Kingdom'), ['passport', 'uk-eta']);
+    assert.deepEqual(feeIds('Canada'), ['passport', 'ca-eta']);
+    assert.deepEqual(feeIds('Portugal'), ['passport'], 'país sem visto: só o passaporte');
+    assert.deepEqual(feeIds('Mexico'), ['passport'], 'México: sem taxa publicada para brasileiros');
+    assert.equal(documentFeesFor('Brazil', COUNTRIES.Brazil, rates).length, 0, 'viagem nacional: sem taxa de documento');
+    assert.equal(documentFeesFor('United States of America', COUNTRIES['United States of America'], rates).find(fee => fee.id === 'us-visa').amountBRL, Math.round(185 * 5.6934 * 100) / 100);
     // Datas exatas: tarifa observada de outros dias fica fora do total, como referência.
     const otherDays = { amount: 1617, foundOn: '2026-11-30', departureAt: '2026-12-16T22:40:00-03:00', returnAt: '2026-12-20T06:15:00-03:00' };
     const sclSummary = tripCostSummary({ trip: scl, local: sclLocal, flight: { low: 1980, high: 3480 }, seen: otherDays, now: at });

@@ -79,6 +79,8 @@ export const CITY_PRICES = Object.freeze({
   'Portugal:lisboa': Object.freeze({
     city: 'Lisboa',
     items: Object.freeze({
+      // Traslado aeroporto → centro: metrô (linha vermelha, estação Aeroporto), mesma tarifa do bilhete simples; ida e volta = 2 trechos por pessoa.
+      airport: { low: 1.72, high: 1.92, currency: 'EUR', kind: 'official', checkedOn: '2026-12-06', covers: 'ida e volta aeroporto ↔ centro de metrô (2 trechos por pessoa, bilhete simples); não inclui táxi nem aplicativo', label: 'Metro de Lisboa (site oficial), bilhetes', url: 'https://www.metrolisboa.pt/en/buy/' },
       meal: { low: 12, mid: 15, high: 20, currency: 'EUR', kind: 'survey', checkedOn: '2026-12', covers: '2 refeições em restaurante simples + café da manhã (meia refeição) por pessoa e dia', label: 'Numbeo, refeição em restaurante simples', url: 'https://www.numbeo.com/cost-of-living/in/Lisbon' },
       ride: { low: 1.72, high: 1.92, currency: 'EUR', kind: 'official', checkedOn: '2026-12-06', covers: '4 viagens por dia de metrô ou ônibus (bilhete simples do Metro a pagamento com cartão bancário); não inclui traslado do aeroporto, táxi nem bate-volta', label: 'Metro de Lisboa (site oficial), bilhetes', url: 'https://www.metrolisboa.pt/en/buy/' },
       attraction: { low: 25.5, high: 29.9, currency: 'EUR', kind: 'listing', checkedOn: '2026-12-06', covers: '1 atração paga por dia: Oceanário de Lisboa, adulto (preço varia pelo horário de entrada); não inclui combos', label: 'Oceanário de Lisboa (site oficial), bilhete adulto', url: 'https://www.oceanario.pt/en/visit/tickets' }
@@ -89,6 +91,8 @@ export const CITY_PRICES = Object.freeze({
   'Spain:madri': Object.freeze({
     city: 'Madri',
     items: Object.freeze({
+      // Traslado: metrô linha 8 até o aeroporto = bilhete simples Zona A + suplemento do aeroporto de EUR 3,00 por trecho.
+      airport: { low: 4.5, high: 5, currency: 'EUR', kind: 'official', checkedOn: '2026-12-06', covers: 'ida e volta aeroporto ↔ centro de metrô (2 trechos por pessoa): bilhete simples Zona A EUR 1,50–2,00 + suplemento do aeroporto EUR 3,00 por trecho; não inclui táxi nem aplicativo', label: 'Metro de Madrid, tarifas e suplemento do aeroporto (vigentes desde 01/01/2026, BOCM 31/12/2025)', url: 'https://www.metromadrid.es/en/viaja-en-metro/titulos-y-tarifas/aeropuerto' },
       meal: { low: 12, mid: 16, high: 25, currency: 'EUR', kind: 'survey', checkedOn: '2026-12', covers: '2 refeições em restaurante simples + café da manhã (meia refeição) por pessoa e dia', label: 'Numbeo, refeição em restaurante simples', url: 'https://www.numbeo.com/cost-of-living/in/Madrid' },
       ride: { low: 1.5, high: 2, currency: 'EUR', kind: 'official', checkedOn: '2026-12-06', covers: '4 viagens por dia de metrô (bilhete simples Zona A); não inclui o suplemento do aeroporto, táxi nem bate-volta', label: 'Metro de Madrid, tarifas do bilhete simples', url: 'https://www.metromadrid.es/es/viaja-en-metro/titulos-y-tarifas/tarifas' },
       attraction: { low: 15, high: 15, currency: 'EUR', kind: 'listing', checkedOn: '2026-12-06', covers: '1 atração paga por dia: Museu do Prado, entrada geral; não inclui audioguia', label: 'Turismo oficial de Madri, Museo del Prado, entrada geral EUR 15', url: 'https://www.madridcitytourism.com/puntos-de-interes/museo-del-prado' }
@@ -99,6 +103,8 @@ export const CITY_PRICES = Object.freeze({
   'France:paris': Object.freeze({
     city: 'Paris',
     items: Object.freeze({
+      // Traslado: RER B até Roissy-CDG, bilhete Paris Região ↔ Aeroportos.
+      airport: { low: 14, high: 14, currency: 'EUR', kind: 'official', checkedOn: '2026-12-06', covers: 'ida e volta CDG ↔ Paris de RER B (2 trechos por pessoa, bilhete Paris Região ↔ Aeroportos EUR 14 por trecho); não inclui táxi nem aplicativo', label: 'Île-de-France Mobilités, bilhete Paris Région Aéroports, tarifa 2026', url: 'https://www.iledefrance-mobilites.fr/es/tickets-fares/detail/paris-region-airports-ticket' },
       meal: { low: 12, mid: 18, high: 25, currency: 'EUR', kind: 'survey', checkedOn: '2026-12', covers: '2 refeições em restaurante simples + café da manhã (meia refeição) por pessoa e dia', label: 'Numbeo, refeição em restaurante simples', url: 'https://www.numbeo.com/cost-of-living/in/Paris' },
       ride: { low: 2.05, high: 2.55, currency: 'EUR', kind: 'official', checkedOn: '2026-01-01', covers: '4 viagens por dia (ônibus/bonde 2,05; metrô/RER 2,55); não inclui traslado do aeroporto, táxi nem bate-volta', label: 'RATP, tarifas 2026', url: 'https://www.bonjour-ratp.fr/en/actualites/articles/tarifs-forfaits-navigo-2026/' },
       attraction: { low: 32, high: 32, currency: 'EUR', kind: 'listing', checkedOn: '2026-12-06', covers: '1 atração paga por dia: Museu do Louvre, ingresso geral para quem não é do Espaço Econômico Europeu; não inclui audioguia', label: 'Museu do Louvre (site oficial), ingresso geral EUR 32', url: 'https://www.louvre.fr/en/visit/hours-admission' }
@@ -109,6 +115,8 @@ export const CITY_PRICES = Object.freeze({
   'Italy:roma': Object.freeze({
     city: 'Roma',
     items: Object.freeze({
+      // Traslado: Leonardo Express, Fiumicino ↔ Roma Termini.
+      airport: { low: 14, high: 14, currency: 'EUR', kind: 'official', checkedOn: '2026-12-06', covers: 'ida e volta Fiumicino ↔ Roma Termini de Leonardo Express (2 trechos por pessoa, EUR 14 por trecho); não inclui táxi nem aplicativo', label: 'Trenitalia, Leonardo Express, bilhete EUR 14', url: 'https://www.trenitalia.com/it/regionale/collegamenti-regionale/leonardo-express.html' },
       meal: { low: 12, mid: 18, high: 25, currency: 'EUR', kind: 'survey', checkedOn: '2026-12', covers: '2 refeições em restaurante simples + café da manhã (meia refeição) por pessoa e dia', label: 'Numbeo, refeição em restaurante simples', url: 'https://www.numbeo.com/cost-of-living/in/Rome' },
       ride: { low: 1.5, high: 1.5, currency: 'EUR', kind: 'official', checkedOn: '2026-12-06', covers: '4 viagens por dia de metrô ou ônibus (bilhete BIT, 100 minutos); não inclui traslado do aeroporto, táxi nem bate-volta', label: 'ATAC, bilhete BIT EUR 1,50', url: 'https://atac.roma.it/en/tickets-and-passes/bit' },
       attraction: { low: 18, high: 18, currency: 'EUR', kind: 'listing', checkedOn: '2026-12-06', covers: '1 atração paga por dia: Coliseu, Fórum Romano e Palatino, ingresso inteiro; não inclui guia nem áreas especiais', label: 'Parco archeologico del Colosseo (site oficial), ingresso inteiro EUR 18', url: 'https://colosseo.it/biglietti/colosseo-foro-romano-palatino/' }
@@ -119,6 +127,8 @@ export const CITY_PRICES = Object.freeze({
   'United States of America:new york city': Object.freeze({
     city: 'Nova York',
     items: Object.freeze({
+      // Traslado: AirTrain JFK até Jamaica/Howard Beach (US$ 8,75) + metrô (US$ 3,00) até Manhattan.
+      airport: { low: 11.75, high: 11.75, currency: 'USD', kind: 'official', checkedOn: '2026-12-06', covers: 'ida e volta JFK ↔ Manhattan (2 trechos por pessoa): AirTrain US$ 8,75 + metrô US$ 3,00 por trecho; não inclui LaGuardia, Newark, táxi nem aplicativo', label: 'JFK (site oficial), AirTrain US$ 8,75, e MTA, tarifa de US$ 3,00', url: 'https://www.jfkairport.com/transportation/airtrain' },
       meal: { low: 20, mid: 30, high: 50, currency: 'USD', kind: 'survey', checkedOn: '2026-12', covers: '2 refeições em restaurante simples + café da manhã (meia refeição) por pessoa e dia', label: 'Numbeo, refeição em restaurante simples', url: 'https://www.numbeo.com/cost-of-living/in/New-York' },
       ride: { low: 3, high: 3, currency: 'USD', kind: 'official', checkedOn: '2026-01-04', covers: '4 viagens por dia de metrô ou ônibus local (há teto semanal de US$ 35); não inclui traslado do aeroporto, táxi nem bate-volta', label: 'MTA, tarifa de US$ 3,00 desde 04/01/2026', url: 'https://www.mta.info/press-release/mta-board-adopts-fare-and-toll-increases-take-effect-january-2026' }
     }),
@@ -229,6 +239,11 @@ export function cityCostParts(entry, { days, nights, travelers = 1, lodging = 's
   if (items.ride && (transport === null || transport === 'public' || transport === 'mixed')) {
     const value = range(items.ride, perDay.rides * days * count);
     if (value) parts.transport = { ...value, sources: priceSources(items.ride, rates), covers: items.ride.covers, formula: `${days} dias × ${count} × ${perDay.rides} viagens × ${amountRange(items.ride)}` };
+  }
+  // Traslado do aeroporto: tarifa oficial do transporte público, ida e volta (2 trechos) por pessoa, uma vez na viagem.
+  if (items.airport) {
+    const value = range(items.airport, 2 * count);
+    if (value) parts.transfer = { ...value, sources: priceSources(items.airport, rates), covers: items.airport.covers, formula: `${count} × 2 trechos (ida e volta) × ${amountRange(items.airport)}` };
   }
   if (items.attraction) {
     const value = range(items.attraction, perDay.attractions * days * count * styled.activities);

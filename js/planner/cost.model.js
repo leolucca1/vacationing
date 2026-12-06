@@ -62,6 +62,8 @@ export function localCostRange(profiles, trip, rates = null) {
   const parts = Object.fromEntries(LOCAL_PARTS.map(key => [key, city?.parts[key]
     ? { ...city.parts[key], basis: 'sourced' }
     : { low: low[key], high: high[key], basis: 'editorial', formula: `perfil "${profile.region}": R$ ${weekLow}–${weekHigh} por pessoa/semana × ${Math.round(LOCAL_SHARES[key] * 100)}%` }]));
+  // Traslado do aeroporto: categoria à parte, só quando há tarifa oficial (não existe faixa editorial).
+  if (city?.parts.transfer) parts.transfer = { ...city.parts.transfer, basis: 'sourced' };
   return {
     low,
     high,
@@ -194,7 +196,7 @@ export function tripCostSummary({ trip, flight = null, seen = null, local = null
 
   if (local) {
     const budgetStep = stepNumber('budget');
-    rows.push(localRow(local, 'food', 'Comida', budgetStep), localRow(local, 'transport', 'Transporte local', budgetStep), localRow(local, 'activities', 'Passeios', budgetStep));
+    rows.push(localRow(local, 'food', 'Comida', budgetStep), localRow(local, 'transport', 'Transporte local', budgetStep), ...(local.parts?.transfer ? [localRow(local, 'transfer', 'Traslado do aeroporto', budgetStep)] : []), localRow(local, 'activities', 'Passeios', budgetStep));
   } else incomplete.push('Gastos no destino');
 
   // Gastos anotados pela pessoa (inclui os de versões anteriores do Planner).
