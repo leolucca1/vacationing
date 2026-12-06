@@ -745,6 +745,9 @@ export function costPage({ country, countryKey, city, entry, slug }, rates, fxDa
   const one = localCostRange(DESTINATION_PROFILES, tripFor(1), rates);
   const two = localCostRange(DESTINATION_PROFILES, tripFor(2), rates);
   if (!one || !two) return null;
+  // Sem perfil de custo da própria cidade (ex.: Orlando cairia no de Nova York), a
+  // estimativa de hospedagem seria de outro lugar: sem página até existir o perfil.
+  if (!plainName(one.region).includes(plainName(name))) return null;
   const keys = ['lodging', 'food', 'transport', 'activities'];
   const total = (range, edge) => keys.reduce((sum, key) => sum + range.parts[key][edge], 0);
   const soloLow = total(one, 'low'), soloHigh = total(one, 'high');

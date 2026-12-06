@@ -36,10 +36,13 @@ export function costProfile(profiles, trip) {
   const pool = inSeason.length ? inSeason : usable;
   const city = words(trip.city?.name).join(' ');
   if (city) {
-    const starts = pool.find(profile => placeOf(profile.region).startsWith(city));
-    if (starts) return starts;
-    const mentions = pool.find(profile => ` ${words(placeOf(profile.region)).join(' ')} `.includes(` ${city} `));
-    if (mentions) return mentions;
+    const named = list => list.find(profile => placeOf(profile.region).startsWith(city))
+      // "San Carlos de Bariloche" → região "Bariloche: ...": o nome da região está dentro do nome da cidade.
+      || list.find(profile => placeOf(profile.region) && ` ${city} `.includes(` ${words(placeOf(profile.region)).join(' ')} `));
+    const match = named(pool) || pool.find(profile => ` ${words(placeOf(profile.region)).join(' ')} `.includes(` ${city} `))
+      // Cidade de região só de uma estação (Bariloche em janeiro): o custo da cidade vale mais que a época.
+      || named(usable);
+    if (match) return match;
   }
   return pool[0];
 }

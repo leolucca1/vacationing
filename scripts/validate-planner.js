@@ -655,6 +655,35 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
   assert.equal(costProfile(DESTINATION_PROFILES, ar).id, 'ar-buenos-aires', 'sem cidade: região principal');
   const bariloche = { ...ar, city: { id: 'AR-1', name: 'Bariloche', lat: -41.1, lng: -71.3 } };
   assert.equal(costProfile(DESTINATION_PROFILES, bariloche).id, 'ar-bariloche', 'cidade escolhida: região dela');
+  // Perfis de outros países: cidade com o nome do site × mês (janeiro/julho).
+  {
+    const codes = { Argentina: 'AR', 'United States of America': 'US', France: 'FR', Portugal: 'PT', Japan: 'JP', Mexico: 'MX', Italy: 'IT', Chile: 'CL' };
+    const pick = (countryKey, name, month) => costProfile(DESTINATION_PROFILES, createTrip({
+      countryKey, city: { id: `${codes[countryKey]}-1`, name, lat: 1, lng: 1 },
+      startDate: `2027-${month}-10`, endDate: `2027-${month}-20`, idFactory
+    }));
+    const cases = [
+      ['Argentina', 'Buenos Aires', '01', 'ar-buenos-aires'], ['Argentina', 'Buenos Aires', '07', 'ar-buenos-aires'],
+      ['Argentina', 'San Carlos de Bariloche', '01', 'ar-bariloche'], ['Argentina', 'San Carlos de Bariloche', '07', 'ar-bariloche'],
+      ['United States of America', 'New York City', '01', 'us-new-york'], ['United States of America', 'New York City', '07', 'us-new-york'],
+      ['France', 'Paris', '01', 'fr-paris'], ['France', 'Paris', '07', 'fr-paris'],
+      ['Portugal', 'Lisboa', '01', 'pt-lisbon'], ['Portugal', 'Lisboa', '07', 'pt-lisbon'],
+      ['Japan', 'Tokyo', '01', 'jp-tokyo'], ['Japan', 'Tokyo', '07', 'jp-tokyo'],
+      ['Mexico', 'Cancún', '01', 'regional-MX-CUN'], ['Mexico', 'Cancún', '07', 'regional-MX-CUN'],
+      ['Mexico', 'Mexico City', '01', 'mx-city'], ['Mexico', 'Mexico City', '07', 'mx-city'],
+      ['Italy', 'Roma', '01', 'it-rome'], ['Italy', 'Roma', '07', 'it-rome']
+    ];
+    for (const [country, name, month, id] of cases) assert.equal(pick(country, name, month)?.id, id, `${name} no mês ${month} usa o perfil ${id}`);
+    assert.equal(pick('Argentina', 'San Carlos de Bariloche', '07').seasonSuitability[6], 3, 'Bariloche em julho é época ideal (alta temporada)');
+    assert.ok(pick('Argentina', 'San Carlos de Bariloche', '07').peakMonths.includes(7), 'julho é alta temporada em Bariloche');
+    // Orlando não tem perfil próprio: cai no principal dos EUA (Nova York); falta dado, não regra.
+    assert.ok(pick('United States of America', 'Orlando', '01'), 'Orlando ao menos recebe um perfil dos EUA');
+    const week = (country, name) => pick(country, name, '07').localWeekBRL;
+    assert.ok(week('France', 'Paris')[1] > week('Portugal', 'Lisboa')[1] && week('France', 'Paris')[0] > week('Portugal', 'Lisboa')[0], 'Paris mais caro que Lisboa');
+    assert.ok(week('United States of America', 'New York City')[0] > week('France', 'Paris')[0], 'Nova York mais caro que Paris');
+    assert.ok(week('Argentina', 'San Carlos de Bariloche')[0] > week('Argentina', 'Buenos Aires')[0], 'Bariloche (inverno) mais caro que Buenos Aires');
+    for (const [country, name] of [['Chile', 'Santiago']]) assert.ok(pick(country, name, '01'), `${name} tem perfil`);
+  }
   const range = localCostRange(DESTINATION_PROFILES, ar);
   assert.ok(range.high.total / range.low.total < 2, 'faixa de uma região só, não do mais barato ao mais caro do país');
   assert.ok(nightlyPrices(DESTINATION_PROFILES, trip, ['simple', 'comfort']).simple.high < nightlyPrices(DESTINATION_PROFILES, trip, ['simple', 'comfort']).comfort.low * 2);
