@@ -106,7 +106,28 @@ export function dailyPrices(profiles, trip, styles, rates = null) {
 // 'estimate' = faixa editorial do perfil da região.
 function localRow(local, key, label, step) {
   const part = local.parts?.[key] ?? { low: local.low[key], high: local.high[key], basis: 'editorial' };
-  return { id: key, label, step, kind: part.basis === 'sourced' ? 'sourced' : 'estimate', low: roundTo(part.low, 10), high: roundTo(part.high, 10), formula: part.formula ?? null, sources: part.sources ?? [] };
+  return { id: key, label, step, kind: part.basis === 'sourced' ? 'sourced' : 'estimate', low: roundTo(part.low, 10), high: roundTo(part.high, 10), formula: part.formula ?? null, sources: part.sources ?? [], covers: part.covers ?? EDITORIAL_COVERS[key] };
+}
+const EDITORIAL_COVERS = {
+  lodging: 'faixa da região para o tipo de hospedagem escolhido',
+  food: 'refeições do dia a dia na faixa da região',
+  transport: 'transporte público e deslocamentos curtos na faixa da região; não inclui traslados longos',
+  activities: 'passeios básicos na faixa da região; não inclui excursões, neve ou grandes expedições'
+};
+const isoDay = value => String(value ?? '').slice(0, 10);
+
+/**
+ * Preço observado serve para a conta só quando é da mesma viagem: com datas
+ * exatas, mesmo dia de ida e de volta; sem datas, mesma duração (±2 noites).
+ * Fora disso vira referência, mostrada à parte e fora do total.
+ */
+export function seenFitsTrip(seen, trip) {
+  if (seen.oneWay) return false;
+  if (trip.startDate && trip.endDate) return isoDay(seen.departureAt) === trip.startDate && isoDay(seen.returnAt) === trip.endDate;
+  if (!seen.departureAt || !seen.returnAt) return true;
+  const seenNights = Math.round((Date.parse(seen.returnAt) - Date.parse(seen.departureAt)) / 86_400_000);
+  const nights = tripDays(trip) === null ? null : tripDays(trip) - 1;
+  return nights === null || Math.abs(seenNights - nights) <= 2;
 }
 
 function quoteState(line, now) {
@@ -145,23 +166,22 @@ export function tripCostSummary({ trip, flight = null, seen = null, local = null
   const flightStep = stepNumber('flight');
   const stayStep = stepNumber('stay');
   const flightOffers = offers('flights');
+  let reference = null;
   // O preço visto (Travelpayouts) é de classe econômica: não vale para outras cabines.
   const seenFits = seen && seen.amount > 0 && (trip.cabin ?? 'economy') === 'economy';
   const flightEstimate = flight && flight.high > 0 ? { low: roundTo(flight.low * travelers, 10), high: roundTo(flight.high * travelers, 10) } : null;
   if (flightOffers.length) quoted('flights', 'Passagens', flightStep, flightOffers);
-  else if (seenFits) {
-    // Preço observado (Travelpayouts) para a rota e o período. Só ida vira ida e
-    // volta. Se as datas observadas não têm a duração da viagem, ele é o piso e a
-    // estimativa por distância dá o teto: não é o preço destas datas.
-    const total = roundTo(seen.amount * (seen.oneWay ? ROUND_TRIP_FACTOR : 1) * travelers, seen.oneWay ? 10 : 1);
-    const seenNights = seen.departureAt && seen.returnAt ? Math.round((Date.parse(seen.returnAt) - Date.parse(seen.departureAt)) / 86_400_000) : null;
-    const nights = tripNights(trip) ?? (tripDays(trip) ? tripDays(trip) - 1 : null);
-    const sameStay = !seen.oneWay && (seenNights === null || nights === null || Math.abs(seenNights - nights) <= 2);
-    const high = sameStay || !flightEstimate ? total : Math.max(total, flightEstimate.high);
-    rows.push({ id: 'flights', label: 'Passagens', step: flightStep, kind: 'seen', low: total, high, foundOn: seen.foundOn ?? null, departureAt: seen.departureAt ?? null, returnAt: seen.returnAt ?? null, sameStay, ...(sameStay ? {} : { formula: `piso: preço observado de outras datas; teto: estimativa por distância` }) });
+  else if (seenFits && seenFitsTrip(seen, trip)) {
+    // Preço observado (Travelpayouts) para estas datas ou esta duração.
+    const total = roundTo(seen.amount * travelers, 1);
+    rows.push({ id: 'flights', label: 'Passagens', step: flightStep, kind: 'seen', low: total, high: total, foundOn: seen.foundOn ?? null, departureAt: seen.departureAt ?? null, returnAt: seen.returnAt ?? null, formula: `${travelers} × preço observado ida e volta` });
   } else if (flightEstimate) {
     rows.push({ id: 'flights', label: 'Passagens', step: flightStep, kind: 'estimate', ...flightEstimate, formula: 'por distância, mês e cabine (não é cotação)' });
   } else incomplete.push('Passagens');
+  // Tarifa observada de outros dias: só referência, fora do total.
+  if (!flightOffers.length && seenFits && !rows.some(row => row.kind === 'seen')) {
+    reference = { label: 'Passagem vista para outras datas', amountBRL: Math.round(seen.amount), perPerson: true, oneWay: Boolean(seen.oneWay), departureAt: seen.departureAt ?? null, returnAt: seen.returnAt ?? null, foundOn: seen.foundOn ?? null };
+  }
 
   const lodgingOffers = offers('lodging');
   if (lodgingOffers.length) quoted('lodging', 'Hospedagem', stayStep, lodgingOffers);
@@ -187,7 +207,7 @@ export function tripCostSummary({ trip, flight = null, seen = null, local = null
   const budgetBRL = Number.isFinite(trip.budgetBRL) && trip.budgetBRL > 0 ? trip.budgetBRL : null;
   const budget = budgetBRL === null || !rows.length ? null : {
     amountBRL: budgetBRL,
-    status: high <= budgetBRL ? 'within' : low > budgetBRL ? 'over' : 'tight'
+    status: budgetStatus(low, high, budgetBRL)
   };
   return {
     rows,
@@ -195,6 +215,7 @@ export function tripCostSummary({ trip, flight = null, seen = null, local = null
     high,
     perPersonLow: Math.round(low / travelers),
     perPersonHigh: Math.round(high / travelers),
+    reference,
     incomplete,
     budget
   };
@@ -212,7 +233,8 @@ export function costSummaryText(summary) {
   if (!summary.rows.length) return [];
   return [
     `Custo estimado: ${costRange(summary.low, summary.high)}${summary.perPersonHigh !== summary.high ? ` (${costRange(summary.perPersonLow, summary.perPersonHigh)} por pessoa)` : ''}`,
-    ...summary.rows.map(row => `- ${row.label}: ${costRange(row.low, row.high)}${row.kind === 'quote' ? ' (cotação, pode ter mudado)' : row.kind === 'seen' ? (row.sameStay ? ' (preço observado, pode ter mudado)' : ' (preço observado em outras datas + estimativa)') : row.kind === 'sourced' ? ' (estimativa com preços de fonte)' : row.kind === 'estimate' ? ' (estimativa)' : row.kind === 'free' ? ` (${row.detail.toLowerCase()})` : ''}`)
+    ...(summary.reference ? [`- Referência fora do total: ${referenceText(summary.reference)}`] : []),
+    ...summary.rows.map(row => `- ${row.label}: ${costRange(row.low, row.high)}${row.kind === 'quote' ? ' (cotação, pode ter mudado)' : row.kind === 'seen' ? ' (preço observado, pode ter mudado)' : row.kind === 'sourced' ? ' (estimativa com preços de fonte)' : row.kind === 'estimate' ? ' (estimativa)' : row.kind === 'free' ? ` (${row.detail.toLowerCase()})` : ''}`)
   ];
 }
 
@@ -227,9 +249,9 @@ export function costRowProvenance(row) {
   }
   if (row.kind === 'seen') {
     const dates = row.departureAt && row.returnAt ? `${shortDate(row.departureAt)}–${shortDate(row.returnAt)}` : null;
-    return { kind: 'cached', options: { label: 'Preço observado', detail: [dates ? `voo de ${dates}` : null, row.foundOn ? `visto em ${row.foundOn.split('-').reverse().slice(0, 2).join('/')}` : 'visto recentemente', 'Travelpayouts', row.sameStay ? 'pode ter mudado' : 'outras datas: teto é estimativa'].filter(Boolean).join(' · ') } };
+    return { kind: 'cached', options: { label: 'Preço observado', detail: [dates ? `voo de ${dates}` : null, row.foundOn ? `visto em ${row.foundOn.split('-').reverse().slice(0, 2).join('/')}` : 'visto recentemente', 'Travelpayouts', 'pode ter mudado'].filter(Boolean).join(' · ') } };
   }
-  if (row.kind === 'sourced') return { kind: 'estimate', options: { label: 'Estimativa com preços de fonte', detail: row.sources.map(source => `${SOURCE_KIND[source.kind] ?? 'fonte'} de ${sourceDate(source.checkedOn)}`).join('; ') } };
+  if (row.kind === 'sourced') return { kind: 'estimate', options: { label: 'Estimativa com preços de fonte', detail: [...new Set(row.sources.map(source => `${SOURCE_KIND[source.kind] ?? 'fonte'} de ${sourceDate(source.checkedOn)}`))].join('; ') } };
   if (row.kind === 'estimate') return { kind: 'estimate', options: { detail: 'faixa editorial, não é cotação' } };
   return { kind: 'calculated', options: { detail: row.detail } };
 }
@@ -255,8 +277,19 @@ export function costAssumptions(local) {
   ].filter(Boolean).join(' · '))}.`;
 }
 
+/** Faixa × limite: 'within' (teto ≤ limite), 'over' (piso > limite) ou 'tight' (cruza). */
+export const budgetStatus = (low, high, limit) => (high <= limit ? 'within' : low > limit ? 'over' : 'tight');
+
+// within: a faixa inteira cabe (teto ≤ limite); over: a faixa inteira passa
+// (piso > limite); tight: a faixa cruza o limite.
 export const BUDGET_TEXT = {
-  within: amount => `Cabe no orçamento de ${amount}.`,
-  tight: amount => `Pode passar do orçamento de ${amount}, dependendo das escolhas.`,
-  over: amount => `Passa do orçamento de ${amount}.`
+  within: amount => `Cabe no seu orçamento de ${amount}.`,
+  tight: amount => `Pode ultrapassar seu orçamento de ${amount}.`,
+  over: amount => `Ultrapassa seu orçamento de ${amount}.`
 };
+
+/** Referência fora do total, em texto. */
+export function referenceText(reference) {
+  const dates = reference.departureAt && reference.returnAt ? `${shortDate(reference.departureAt)}–${shortDate(reference.returnAt)}` : reference.departureAt ? `ida ${shortDate(reference.departureAt)}` : null;
+  return `${formatBRL(reference.amountBRL)} por pessoa${reference.oneWay ? ', só ida' : ', ida e volta'}${dates ? `, voo de ${dates}` : ''}${reference.foundOn ? `, visto em ${reference.foundOn.split('-').reverse().slice(0, 2).join('/')}` : ''} (Travelpayouts). Não entra no total: não é das suas datas.`;
+}

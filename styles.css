@@ -4009,3 +4009,9 @@ h3.section-heading, h4.section-heading { margin-top: 0; }
 /* Foco do teclado bem visível em qualquer fundo (anel + halo). */
 :is(button, a, input, select, summary, [tabindex='0']):focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-focus) 28%, transparent); }
 .continent-nav__button:focus-visible, .visa-filter:focus-visible, .dock__stat:focus-visible { outline-offset: -3px; }
+
+/* Orçamento: referência fora do total e duração das datas exatas */
+.trip-cost__reference { display: grid; gap: 2px; margin: var(--space-3) 0 0; padding: var(--space-3); border: 1px dashed var(--color-border-strong); border-radius: var(--radius-sm); }
+.trip-cost__reference span { color: var(--color-text-secondary); font-size: .8rem; font-weight: 600; }
+.trip-cost__reference small { color: var(--color-text-muted); font-size: .76rem; line-height: 1.45; }
+.planner-stay-length { grid-column: 1 / -1; margin: 0; }

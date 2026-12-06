@@ -23,10 +23,12 @@ export function useRoute(trip) {
 
 const prices = new Map();
 
-/** Passagem mais barata vista recentemente para a rota e o período, ou null. */
-export function useRecentFare(trip, route) {
+/** Passagem mais barata vista recentemente para a rota e o período, ou null.
+ * `monthOnly`: busca o mês inteiro mesmo com datas exatas (tarifa de referência). */
+export function useRecentFare(trip, route, { monthOnly = false } = {}) {
   const [, refresh] = useReducer(value => value + 1, 0);
-  const period = pricePeriod(trip);
+  const exact = pricePeriod(trip);
+  const period = monthOnly ? (trip.startDate ? { departure: trip.startDate.slice(0, 7), return: trip.startDate.slice(0, 7) } : null) : exact;
   const key = route?.status === 'ready' && period ? [trip.origin, route.destination.iata, period.departure, period.return ?? ''].join('|') : null;
   useEffect(() => {
     if (!key) return undefined;

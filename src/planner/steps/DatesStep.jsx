@@ -1,11 +1,15 @@
 // Etapa 2: quando, quanto tempo, quantos viajantes e de onde sai.
 import { useEffect, useState } from 'react';
 import { COUNTRIES } from '../../../js/countries.dataset.js';
-import { MAX_TRAVELERS, ORIGIN_AIRPORTS, TRIP_DURATIONS, tripMonth } from '../../../js/planner/trip.model.js';
+import { MAX_TRAVELERS, ORIGIN_AIRPORTS, TRIP_DURATIONS, tripDays, tripMonth } from '../../../js/planner/trip.model.js';
 import { announce } from '../../state/focus.js';
 import { MONTH_NAMES, MONTH_SHORT, people } from '../labels.js';
 import { Choices, Question, save } from '../Wizard.jsx';
 
+// Dias contam ida e volta; noites de hospedagem são um a menos.
+const stayLength = days => `${days} ${days === 1 ? 'dia' : 'dias'} · ${days - 1} ${days - 1 === 1 ? 'noite' : 'noites'}`;
+// "5 dias" já diz os dias: a dica mostra só as noites.
+const DURATION_HINTS = Object.fromEntries(TRIP_DURATIONS.map(item => [item.days, /dias/.test(item.label) ? `${item.days - 1} noites` : stayLength(item.days)]));
 const SEASON_CLASS = { 2: 'great', 1: 'good', 0: 'low' };
 const isListed = code => ORIGIN_AIRPORTS.some(([value]) => value === code);
 
@@ -29,13 +33,14 @@ export function DatesStep({ trip }) {
     <>
       <Question title="Em que mês?" note={country?.bestTime}><Months trip={trip} country={country} /></Question>
       <Question title="Por quanto tempo?">
-        <Choices trip={trip} field="duration" label="Duração da viagem" columns={4} options={TRIP_DURATIONS.map(item => [item.days, item.label])} selected={trip.startDate ? null : trip.duration} onPick={pickDuration} />
+        <Choices trip={trip} field="duration" label="Duração da viagem" columns={4} options={TRIP_DURATIONS.map(item => [item.days, item.label])} hints={DURATION_HINTS} selected={trip.startDate ? null : trip.duration} onPick={pickDuration} />
       </Question>
       <div className="planner-exact">
         <button className="planner-text-action" type="button" aria-expanded={exact} aria-controls="planner-exact-dates" onClick={toggleExact}>{exact ? 'Usar só mês e duração' : 'Tenho datas exatas'}</button>
         <div className="form-grid" id="planner-exact-dates" hidden={!exact}>
           <DateField id="planner-start" label="Ida" value={trip.startDate} onSave={startDate => save(trip, { startDate })} />
           <DateField id="planner-end" label="Volta" value={trip.endDate} min={trip.startDate} onSave={endDate => save(trip, { endDate })} />
+          {tripDays(trip) !== null && trip.startDate && trip.endDate && <p className="planner-hint planner-stay-length" role="status">{stayLength(tripDays(trip))}</p>}
         </div>
       </div>
       <Question title="Quantos viajantes?" note="A conta usa esse número: passagens por pessoa e 2 pessoas por quarto.">

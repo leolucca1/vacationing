@@ -469,8 +469,8 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
 
   // Caso auditado: GRU → Santiago, dezembro, 1 pessoa, 14 noites, quarto simples.
   {
-    const { costProfile, costAssumptions } = await import('../js/planner/cost.model.js');
-    const rates = { USD: { rate: 5.6934, date: '2026-12-04' }, CLP: { rate: 0.005882, date: '2026-11-23' } };
+    const { costProfile, costAssumptions, BUDGET_TEXT, budgetStatus, referenceText } = await import('../js/planner/cost.model.js');
+    const rates = { USD: { rate: 5.6934, date: '2026-12-04' }, EUR: { rate: 6.5076, date: '2026-11-23' }, CLP: { rate: 0.005882, date: '2026-11-23' } };
     const scl = createTrip({ countryKey: 'Chile', city: { id: 'CL-1', name: 'Santiago', lat: -33.45, lng: -70.66 }, startDate: '2026-12-10', endDate: '2026-12-24', travelers: 1, stay: 'hotel', lodging: 'simple', idFactory });
     assert.equal(costProfile(DESTINATION_PROFILES, scl).region, 'Santiago e Valparaíso', 'Santiago em dezembro não usa o perfil de esqui dos Andes');
     const julyAndes = costProfile(DESTINATION_PROFILES, { ...scl, city: null, startDate: '2026-07-10', endDate: '2026-07-24' });
@@ -478,18 +478,50 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
     const sclLocal = localCostRange(DESTINATION_PROFILES, scl, rates);
     assert.equal(sclLocal.nights, 14);
     for (const key of ['lodging', 'food', 'transport', 'activities']) assert.equal(sclLocal.parts[key].basis, 'sourced', `${key}: preço de Santiago com fonte`);
-    assert.equal(Math.round(sclLocal.parts.lodging.low), Math.round(46 * 14 * 5.6934), 'hospedagem = noites × US$ 46 × PTAX');
+    assert.equal(Math.round(sclLocal.parts.lodging.low), Math.round(18 * 14 * 6.5076), 'hospedagem: piso = noites × € 18 (quartos privativos)');
+    assert.equal(Math.round(sclLocal.parts.lodging.high), Math.round(72 * 14 * 5.6934), 'hospedagem: teto = noites × US$ 72 (quarto padrão)');
+    for (const key of ['lodging', 'transport', 'activities']) assert.ok(sclLocal.parts[key].covers, `${key}: diz o que cobre`);
+    assert.match(sclLocal.parts.transport.covers, /não inclui traslado/);
     assert.equal(Math.round(sclLocal.parts.transport.high), Math.round(15 * 4 * 895 * 0.005882), 'metrô = dias × 4 × tarifa pico');
     assert.ok(!costAssumptions(sclLocal).includes('Andes'), 'o resumo não cita os Andes');
     const comfort = localCostRange(DESTINATION_PROFILES, { ...scl, lodging: 'comfort' }, rates);
     assert.equal(comfort.parts.lodging.basis, 'editorial', 'categoria sem fonte continua estimativa editorial');
     const noRates = localCostRange(DESTINATION_PROFILES, scl, null);
     assert.equal(noRates.parts.food.basis, 'editorial', 'sem câmbio, sem conversão de preço em peso');
-    const sclSummary = tripCostSummary({ trip: scl, local: sclLocal, flight: { low: 1980, high: 3480 }, seen: { amount: 1617, foundOn: '2026-11-30', departureAt: '2026-12-16T22:40:00-03:00', returnAt: '2026-12-20T06:15:00-03:00' }, now: at });
+    // Datas exatas: tarifa observada de outros dias fica fora do total, como referência.
+    const otherDays = { amount: 1617, foundOn: '2026-11-30', departureAt: '2026-12-16T22:40:00-03:00', returnAt: '2026-12-20T06:15:00-03:00' };
+    const sclSummary = tripCostSummary({ trip: scl, local: sclLocal, flight: { low: 1980, high: 3480 }, seen: otherDays, now: at });
     const sclFlight = sclSummary.rows.find(row => row.id === 'flights');
-    assert.deepEqual([sclFlight.kind, sclFlight.sameStay, sclFlight.low, sclFlight.high], ['seen', false, 1617, 3480], 'preço observado de 4 noites é piso, não o preço de 14 noites');
-    assert.equal(costRowProvenance(sclFlight).options.label, 'Preço observado');
+    assert.deepEqual([sclFlight.kind, sclFlight.low, sclFlight.high], ['estimate', 1980, 3480], 'passagem segue estimada para 10–24/12');
+    assert.equal(sclSummary.reference.amountBRL, 1617, 'tarifa de 16–20/12 vira referência');
+    assert.equal(sclSummary.low, sclSummary.rows.reduce((sum, row) => sum + row.low, 0), 'referência não entra no total');
+    assert.match(referenceText(sclSummary.reference), /Não entra no total/);
+    const sameDays = tripCostSummary({ trip: scl, local: sclLocal, flight: { low: 1980, high: 3480 }, seen: { ...otherDays, departureAt: '2026-12-10T08:00:00-03:00', returnAt: '2026-12-24T20:00:00-03:00' }, now: at });
+    assert.deepEqual([sameDays.rows[0].kind, sameDays.rows[0].low, sameDays.reference], ['seen', 1617, null], 'mesmas datas: preço observado entra no total');
+    assert.equal(costRowProvenance(sameDays.rows[0]).options.label, 'Preço observado');
     assert.equal(costRowProvenance(sclSummary.rows.find(row => row.id === 'food')).options.label, 'Estimativa com preços de fonte');
+
+    // Alertas de orçamento: faixa toda abaixo, cruzando e toda acima do limite.
+    const withBudget = budgetBRL => tripCostSummary({ trip: { ...scl, budgetBRL }, local: sclLocal, flight: { low: 1980, high: 3480 }, now: at }).budget;
+    const { low: totalLow, high: totalHigh } = sclSummary;
+    assert.equal(withBudget(totalHigh).status, 'within', 'teto igual ao limite: cabe');
+    assert.equal(withBudget(totalHigh + 1000).status, 'within', 'faixa inteira abaixo: cabe');
+    assert.equal(withBudget(totalLow - 1).status, 'over', 'faixa inteira acima: ultrapassa');
+    assert.equal(withBudget(totalLow).status, 'tight', 'piso igual ao limite: pode ultrapassar');
+    assert.equal(BUDGET_TEXT.within('R$ 1'), 'Cabe no seu orçamento de R$ 1.');
+    assert.equal(BUDGET_TEXT.over('R$ 1'), 'Ultrapassa seu orçamento de R$ 1.');
+    // Caso pedido: R$ 7.360–15.450 com limite de R$ 10 mil, e as duas pontas.
+    assert.equal(BUDGET_TEXT[budgetStatus(7360, 15450, 10000)]('R$ 10.000'), 'Pode ultrapassar seu orçamento de R$ 10.000.');
+    assert.equal(budgetStatus(7360, 9800, 10000), 'within');
+    assert.equal(budgetStatus(10200, 15450, 10000), 'over');
+    const legacyRange = { trip: { ...scl, budgetBRL: 10000, lines: [] }, local: null, flight: null, now: at };
+    const fixed = tripCostSummary(legacyRange);
+    assert.equal(fixed.budget, null, 'sem linhas, sem alerta');
+    const crossing = withBudget(10000);
+    assert.ok(totalLow < 10000 && totalHigh > 10000, `Santiago (R$ ${totalLow}–${totalHigh}) cruza R$ 10 mil`);
+    assert.equal(crossing.status, 'tight');
+    assert.ok(BUDGET_TEXT[crossing.status]('R$ 10.000').startsWith('Pode ultrapassar seu orçamento'));
+    console.log(`Santiago 10–24/12: R$ ${totalLow}–${totalHigh}; com limite de R$ 10.000 → ${BUDGET_TEXT[crossing.status]('R$ 10.000')}`);
   }
 
   // Sem nada para estimar: avisa o que falta, sem inventar valor.
@@ -552,7 +584,7 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
 {
   const { tripCostSummary } = await import('../js/planner/cost.model.js');
   const base = createTrip({ countryKey: 'Portugal', travelers: 2, startDate: '2027-04-03', endDate: '2027-04-10' });
-  const withSeen = tripCostSummary({ trip: base, flight: { low: 4000, high: 6000 }, seen: { amount: 4608, foundOn: '2026-11-13' } });
+  const withSeen = tripCostSummary({ trip: base, flight: { low: 4000, high: 6000 }, seen: { amount: 4608, foundOn: '2026-11-13', departureAt: '2027-04-03T10:00:00Z', returnAt: '2027-04-10T18:00:00Z' } });
   const flights = withSeen.rows.find(row => row.id === 'flights');
   assert.equal(flights.kind, 'seen');
   assert.equal(flights.low, 9216, 'preço visto × viajantes');
@@ -561,7 +593,10 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
   const business = tripCostSummary({ trip: { ...base, cabin: 'business' }, flight: { low: 12000, high: 18000 }, seen: { amount: 4608 } });
   assert.equal(business.rows.find(row => row.id === 'flights').kind, 'estimate', 'preço visto é de econômica: não vale para executiva');
   const oneWay = tripCostSummary({ trip: base, flight: { low: 4000, high: 6000 }, seen: { amount: 3000, oneWay: true } });
-  assert.equal(oneWay.rows.find(row => row.id === 'flights').low, 7200, 'só ida vira ida e volta: 3.000 × 1,2 × 2');
+  assert.equal(oneWay.rows.find(row => row.id === 'flights').kind, 'estimate', 'só ida não é o preço da viagem: fica como referência');
+  assert.equal(oneWay.reference.amountBRL, 3000);
+  const undated = tripCostSummary({ trip: base, flight: { low: 4000, high: 6000 }, seen: { amount: 4608 } });
+  assert.equal(undated.rows[0].kind, 'estimate', 'datas exatas e preço sem datas: só referência');
   console.log('Planner: custo com passagem vista recentemente verificado.');
 }
 
