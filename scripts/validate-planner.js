@@ -228,10 +228,11 @@ assert.equal(normalizeTrip({ countryKey: 'Japan', lodging: 'palacio' }, { idFact
   ], 'milhas × milheiro de referência + taxas, do menor custo efetivo ao maior');
   assert.equal(auto.best.name, 'Azul Fidelidade');
   assert.equal(auto.best.savingBRL, 4420);
-  assert.equal(auto.recommendation, 'miles');
+  assert.equal(auto.recommendation, null, 'milhas por distância e milheiro de referência: sem veredito');
+  assert.equal(auto.verifiable, false);
   assert.equal(awardComparison({ estimate, travelers: 2, brlPerUsd: 5 }).options[0].miles, 166000, '2 pessoas: dobro de milhas');
   const own = awardComparison({ estimate, travelers: 1, brlPerUsd: 5, myCostPer1000BRL: 200 });
-  assert.equal(own.recommendation, 'cash', 'milheiro caro: dinheiro rende mais');
+  assert.equal(own.recommendation, null, 'mesmo com milheiro próprio, as milhas são estimadas: sem veredito');
   assert.equal(own.best.name, 'LATAM Pass', 'com o mesmo milheiro, vence quem pede menos milhas');
   assert.ok(own.best.savingBRL < 0);
   const quoted = awardComparison({ estimate, travelers: 1, brlPerUsd: 5, cashBRL: 5000 });
@@ -437,7 +438,7 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
 
   const flight = { low: 4000, high: 6000 };
   const estimate = tripCostSummary({ trip: base, flight, local, now: at });
-  assert.deepEqual(estimate.rows.map(row => [row.id, row.kind]), [['flights', 'estimate'], ['lodging', 'estimate'], ['daily', 'estimate']]);
+  assert.deepEqual(estimate.rows.map(row => [row.id, row.kind]), [['flights', 'estimate'], ['lodging', 'estimate'], ['food', 'estimate'], ['transport', 'estimate'], ['activities', 'estimate']]);
   assert.equal(estimate.rows[0].low, 8000, 'passagem × viajantes');
   assert.equal(estimate.rows[0].high, 12000);
   assert.equal(estimate.low, estimate.rows.reduce((sum, row) => sum + row.low, 0));
@@ -465,6 +466,31 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
   assert.equal(costRowProvenance(byId.lodging).kind, 'test', 'dados de teste declarados');
   assert.equal(costRowRefreshStep(byId.lodging), null);
   assert.ok(costSummaryText(withQuotes)[0].startsWith('Custo estimado: '));
+
+  // Caso auditado: GRU → Santiago, dezembro, 1 pessoa, 14 noites, quarto simples.
+  {
+    const { costProfile, costAssumptions } = await import('../js/planner/cost.model.js');
+    const rates = { USD: { rate: 5.6934, date: '2026-12-04' }, CLP: { rate: 0.005882, date: '2026-11-23' } };
+    const scl = createTrip({ countryKey: 'Chile', city: { id: 'CL-1', name: 'Santiago', lat: -33.45, lng: -70.66 }, startDate: '2026-12-10', endDate: '2026-12-24', travelers: 1, stay: 'hotel', lodging: 'simple', idFactory });
+    assert.equal(costProfile(DESTINATION_PROFILES, scl).region, 'Santiago e Valparaíso', 'Santiago em dezembro não usa o perfil de esqui dos Andes');
+    const julyAndes = costProfile(DESTINATION_PROFILES, { ...scl, city: null, startDate: '2026-07-10', endDate: '2026-07-24' });
+    assert.ok(julyAndes, 'sem cidade, ainda há perfil');
+    const sclLocal = localCostRange(DESTINATION_PROFILES, scl, rates);
+    assert.equal(sclLocal.nights, 14);
+    for (const key of ['lodging', 'food', 'transport', 'activities']) assert.equal(sclLocal.parts[key].basis, 'sourced', `${key}: preço de Santiago com fonte`);
+    assert.equal(Math.round(sclLocal.parts.lodging.low), Math.round(46 * 14 * 5.6934), 'hospedagem = noites × US$ 46 × PTAX');
+    assert.equal(Math.round(sclLocal.parts.transport.high), Math.round(15 * 4 * 895 * 0.005882), 'metrô = dias × 4 × tarifa pico');
+    assert.ok(!costAssumptions(sclLocal).includes('Andes'), 'o resumo não cita os Andes');
+    const comfort = localCostRange(DESTINATION_PROFILES, { ...scl, lodging: 'comfort' }, rates);
+    assert.equal(comfort.parts.lodging.basis, 'editorial', 'categoria sem fonte continua estimativa editorial');
+    const noRates = localCostRange(DESTINATION_PROFILES, scl, null);
+    assert.equal(noRates.parts.food.basis, 'editorial', 'sem câmbio, sem conversão de preço em peso');
+    const sclSummary = tripCostSummary({ trip: scl, local: sclLocal, flight: { low: 1980, high: 3480 }, seen: { amount: 1617, foundOn: '2026-11-30', departureAt: '2026-12-16T22:40:00-03:00', returnAt: '2026-12-20T06:15:00-03:00' }, now: at });
+    const sclFlight = sclSummary.rows.find(row => row.id === 'flights');
+    assert.deepEqual([sclFlight.kind, sclFlight.sameStay, sclFlight.low, sclFlight.high], ['seen', false, 1617, 3480], 'preço observado de 4 noites é piso, não o preço de 14 noites');
+    assert.equal(costRowProvenance(sclFlight).options.label, 'Preço observado');
+    assert.equal(costRowProvenance(sclSummary.rows.find(row => row.id === 'food')).options.label, 'Estimativa com preços de fonte');
+  }
 
   // Sem nada para estimar: avisa o que falta, sem inventar valor.
   const empty = tripCostSummary({ trip: { ...base, countryKey: 'Nowhere' }, flight: null, local: null, now: at });

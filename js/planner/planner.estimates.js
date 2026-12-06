@@ -403,6 +403,10 @@ export function awardComparison({ estimate, travelers = 1, brlPerUsd, domestic =
     legs,
     options,
     best,
-    recommendation: best.savingBRL > 0 ? 'miles' : 'cash'
+    // Só há veredito verificável com preço em dinheiro cotado/observado, milhas
+    // cotadas no programa e o custo do milheiro da própria pessoa. A tabela de
+    // milhas por distância e o milheiro de referência são estimativas.
+    verifiable: false,
+    recommendation: null
   };
 }

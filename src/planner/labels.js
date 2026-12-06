@@ -1,6 +1,6 @@
 // Textos das viagens (nome, quando, quem, resumo). Puro, sem DOM.
 import { COUNTRIES } from '../../js/countries.dataset.js';
-import { FREE_STAYS, LOCAL_TRANSPORT, LODGING_LEVELS, STAY_TYPES, ORIGIN_AIRPORTS, PAY_OPTIONS, TRAVEL_GROUPS, TRAVEL_STYLES, TRIP_DURATIONS, tripDays, tripMonth } from '../../js/planner/trip.model.js';
+import { FREE_STAYS, LOCAL_TRANSPORT, LODGING_LEVELS, STAY_TYPES, ORIGIN_AIRPORTS, PAY_OPTIONS, TRAVEL_STYLES, TRIP_DURATIONS, tripDays, tripMonth } from '../../js/planner/trip.model.js';
 import { CABINS } from '../../js/planner/route.estimator.js';
 
 export const MONTH_NAMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -40,7 +40,7 @@ export function tripFacts(trip) {
   return [
     ['Cidade', trip.city ? [trip.city.name, trip.city.region].filter(Boolean).join(' · ') : 'A definir'],
     ['Quando', whenLabel(trip)],
-    ['Quem', `${trip.group ? `${TRAVEL_GROUPS[trip.group]} · ` : ''}${people(trip.travelers)}`],
+    ['Viajantes', people(trip.travelers)],
     ['Voo', `${origin} → ${trip.city?.name || country?.capital || country?.namePt || ''} · ${CABINS[trip.cabin]}`],
     ['Pagamento', trip.payWith ? PAY_OPTIONS[trip.payWith] : '—'],
     ['Estilo', trip.style ? TRAVEL_STYLES[trip.style] : '—'],

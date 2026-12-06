@@ -4,21 +4,21 @@ import { BUDGET_TEXT, COST_EMPTY, costAssumptions, costRange, costRowProvenance,
 import { flightSuggestion } from '../../../js/planner/planner.estimates.js';
 import { formatBRL } from '../../../js/planner/money.js';
 import { pricePeriod } from '../../../js/api/prices.client.js';
-import { usdRate } from '../../state/services.js';
+import { rates, usdRate } from '../../state/services.js';
 import { useRecentFare, useRoute } from '../../hooks/useRoute.js';
-import { Provenance } from '../../components/ui.jsx';
+import { ExternalLink, Provenance } from '../../components/ui.jsx';
 
 /** Custo da viagem: { summary, local, loading }. */
 export function useTripCost(trip) {
   const route = useRoute(trip);
   const offer = useRecentFare(trip, route);
   const suggestion = route?.status === 'ready' ? flightSuggestion(route.estimate, { travelers: 1, brlPerUsd: usdRate()?.rate ?? null }) : null;
-  const local = localCostRange(DESTINATION_PROFILES, trip);
+  const local = localCostRange(DESTINATION_PROFILES, trip, rates());
   const summary = tripCostSummary({
     trip, local,
     flight: suggestion ? { low: suggestion.roundTripLow, high: suggestion.roundTripHigh } : null,
     // Sem data de volta, o preço visto é só de ida.
-    seen: offer ? { amount: Number(offer.price.amount), foundOn: offer.foundOn, oneWay: !pricePeriod(trip)?.return } : null
+    seen: offer ? { amount: Number(offer.price.amount), foundOn: offer.foundOn, departureAt: offer.departureAt ?? null, returnAt: offer.returnAt ?? null, oneWay: !pricePeriod(trip)?.return } : null
   });
   return { summary, local, loading: !route || route.status === 'loading' };
 }
@@ -58,6 +58,10 @@ function Row({ row, onStep }) {
     <li className="trip-cost__row">
       <div className="trip-cost__head"><span>{row.label}</span><strong>{costRange(row.low, row.high)}</strong></div>
       {notes.length > 0 && <small className="trip-cost__note">{notes.join(' · ')}</small>}
+      {row.formula && <small className="trip-cost__note">{row.formula}</small>}
+      {row.sources?.length > 0 && (
+        <small className="trip-cost__note">Fonte: {row.sources.map((source, index) => <span key={source.url}>{index > 0 && '; '}<ExternalLink href={source.url}>{source.label}</ExternalLink>{source.fxDate && `, câmbio BCB ${source.fxDate.split('-').reverse().join('/')}`}</span>)}</small>
+      )}
       <div className="trip-cost__foot">
         <Provenance kind={kind} tag="span" {...options} />
         {step && <button className="planner-text-action" type="button" onClick={() => onStep(step)}>Atualizar preço<span className="sr-only"> de {row.label}</span></button>}

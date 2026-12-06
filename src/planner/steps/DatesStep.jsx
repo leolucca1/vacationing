@@ -1,12 +1,11 @@
-// Etapa 2: quando, quanto tempo, quem vai e de onde sai.
+// Etapa 2: quando, quanto tempo, quantos viajantes e de onde sai.
 import { useEffect, useState } from 'react';
 import { COUNTRIES } from '../../../js/countries.dataset.js';
-import { MAX_TRAVELERS, ORIGIN_AIRPORTS, TRAVEL_GROUPS, TRIP_DURATIONS, tripMonth } from '../../../js/planner/trip.model.js';
+import { MAX_TRAVELERS, ORIGIN_AIRPORTS, TRIP_DURATIONS, tripMonth } from '../../../js/planner/trip.model.js';
 import { announce } from '../../state/focus.js';
 import { MONTH_NAMES, MONTH_SHORT, people } from '../labels.js';
 import { Choices, Question, save } from '../Wizard.jsx';
 
-const GROUP_HINTS = { solo: 'Só você', couple: 'Duas pessoas', family: 'Com crianças ou parentes', friends: 'Turma de amigos' };
 const SEASON_CLASS = { 2: 'great', 1: 'good', 0: 'low' };
 const isListed = code => ORIGIN_AIRPORTS.some(([value]) => value === code);
 
@@ -39,8 +38,7 @@ export function DatesStep({ trip }) {
           <DateField id="planner-end" label="Volta" value={trip.endDate} min={trip.startDate} onSave={endDate => save(trip, { endDate })} />
         </div>
       </div>
-      <Question title="Quem vai?"><Choices trip={trip} field="group" label="Quem vai" columns={4} options={Object.entries(TRAVEL_GROUPS)} hints={GROUP_HINTS} /></Question>
-      <Question title="Quantas pessoas?">
+      <Question title="Quantos viajantes?" note="A conta usa esse número: passagens por pessoa e 2 pessoas por quarto.">
         <div className="planner-counter" role="group" aria-label="Número de viajantes">
           <button className="icon-button" type="button" aria-label="Menos um viajante" disabled={trip.travelers <= 1} onClick={() => setTravelers(trip.travelers - 1)}>−</button>
           <output>{trip.travelers}</output>

@@ -4,73 +4,109 @@
 // etapas Voo e Estilo e os gastos que ela anotou. Cotação anexada substitui a
 // estimativa da mesma categoria. Cada número diz de onde vem. Só cálculo: a tela
 // é src/planner/sections/TripCost.jsx.
-import { localCostBreakdown, lodgingPerNight, ROUND_TRIP_FACTOR, tripCostOptions } from './planner.estimates.js';
-import { tripDays, tripNights, stepNumber, BUDGET_CATEGORIES, FREE_STAYS, STAY_TYPES } from './trip.model.js';
+import { LOCAL_SHARES, localCostBreakdown, lodgingPerNight, ROUND_TRIP_FACTOR, tripCostOptions } from './planner.estimates.js';
+import { tripDays, tripNights, tripMonth, stepNumber, BUDGET_CATEGORIES, FREE_STAYS, STAY_TYPES } from './trip.model.js';
+import { cityCostParts, cityPricesFor } from './city.prices.js';
 import { formatBRL } from './money.js';
 
 const roundTo = (value, step) => Math.round(value / step) * step;
 const CATEGORY_LABELS = Object.fromEntries(BUDGET_CATEGORIES.map(category => [category.id, category.label]));
 const plain = value => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+// Nome da região sem a parte sazonal ("Andes próximos a Santiago: inverno" → "andes proximos a santiago").
+const placeOf = region => plain(region).split(':')[0];
+const words = text => plain(text).split(/[^a-z0-9]+/).filter(Boolean);
+
 /**
- * Perfil de custo da viagem. Antes, com várias regiões no país, a conta ia da
- * região mais barata à mais cara (Argentina: Buenos Aires a Bariloche, R$ 3.500
- * a R$ 10.000 por semana). Agora usa uma região só: a da Descoberta, a que cita
- * a cidade escolhida ou, sem nenhuma das duas, a principal do país (a primeira).
+ * Perfil de custo da viagem: uma região só. Ordem: a escolhida na Descoberta;
+ * a região que começa pelo nome da cidade (Santiago → "Santiago e Valparaíso",
+ * não "Andes próximos a Santiago"); outra que cite a cidade; a principal do país.
+ * Com mês definido, regiões fora de época (seasonSuitability 0, ex.: perfil de
+ * esqui em dezembro) só entram se não houver outra.
  */
 export function costProfile(profiles, trip) {
   const usable = (profiles ?? []).filter(profile => profile?.countryKey === trip.countryKey
     && Array.isArray(profile.localWeekBRL) && profile.localWeekBRL.length === 2
     && profile.localWeekBRL.every(value => Number.isFinite(value) && value > 0));
   if (!usable.length) return null;
-  const city = plain(trip.city?.name);
-  return usable.find(profile => profile.id === trip.profileId)
-    ?? (city ? usable.find(profile => plain(profile.region).includes(city)) : null)
-    ?? usable[0];
+  const chosen = usable.find(profile => profile.id === trip.profileId);
+  if (chosen) return chosen;
+  const month = tripMonth(trip);
+  const inSeason = Number.isInteger(month) ? usable.filter(profile => (profile.seasonSuitability?.[month] ?? 1) > 0) : usable;
+  const pool = inSeason.length ? inSeason : usable;
+  const city = words(trip.city?.name).join(' ');
+  if (city) {
+    const starts = pool.find(profile => placeOf(profile.region).startsWith(city));
+    if (starts) return starts;
+    const mentions = pool.find(profile => ` ${words(placeOf(profile.region)).join(' ')} `.includes(` ${city} `));
+    if (mentions) return mentions;
+  }
+  return pool[0];
 }
 
 /** Partes do custo no destino (faixa baixa e alta) para a viagem, ou null sem perfil revisado. */
-export function localCostRange(profiles, trip) {
+export function localCostRange(profiles, trip, rates = null) {
   const profile = costProfile(profiles, trip);
   if (!profile) return null;
   const days = tripDays(trip) ?? 7;
   const nights = tripDays(trip) === null ? 7 : tripNights(trip);
   const options = { days, nights, ...tripCostOptions(trip) };
   const [weekLow, weekHigh] = profile.localWeekBRL;
+  const low = localCostBreakdown(weekLow, options);
+  const high = localCostBreakdown(weekHigh, options);
+  // Categoria a categoria: preço da cidade com fonte quando existe; senão a faixa editorial do perfil.
+  const city = cityCostParts(cityPricesFor(trip), options, rates);
+  const parts = Object.fromEntries(LOCAL_PARTS.map(key => [key, city?.parts[key]
+    ? { ...city.parts[key], basis: 'sourced' }
+    : { low: low[key], high: high[key], basis: 'editorial', formula: `perfil "${profile.region}": R$ ${weekLow}–${weekHigh} por pessoa/semana × ${Math.round(LOCAL_SHARES[key] * 100)}%` }]));
   return {
-    low: localCostBreakdown(weekLow, options),
-    high: localCostBreakdown(weekHigh, options),
+    low,
+    high,
+    parts,
     days,
     nights,
     region: profile.region ?? null,
+    profileId: profile.id,
+    city: city?.city ?? null,
     assumedStay: tripDays(trip) === null,
     reviewedOn: profile.reviewedOn ?? null
   };
 }
+const LOCAL_PARTS = ['lodging', 'food', 'transport', 'activities'];
 
 /**
  * Preço de referência por noite para cada opção (para mostrar ao lado dos
  * botões da etapa Hospedagem). { [lodging]: { low, high } } ou null.
  */
-export function nightlyPrices(profiles, trip, levels, stay = trip.stay) {
+export function nightlyPrices(profiles, trip, levels, stay = trip.stay, rates = null) {
   const profile = costProfile(profiles, trip);
   if (!profile) return null;
   const [weekLow, weekHigh] = profile.localWeekBRL;
+  const city = cityPricesFor(trip);
   return Object.fromEntries(levels.map(lodging => {
+    const sourced = cityCostParts(city, { days: 1, nights: 1, travelers: trip.travelers, lodging, stay }, rates)?.parts.lodging;
+    if (sourced) return [lodging, { low: roundTo(sourced.low, 10), high: roundTo(sourced.high, 10), sourced: true }];
     const options = { travelers: trip.travelers, lodging, stay };
     return [lodging, { low: roundTo(lodgingPerNight(weekLow, options).amount, 10), high: roundTo(lodgingPerNight(weekHigh, options).amount, 10) }];
   }));
 }
 
 /** Gasto por dia e por pessoa com comida e passeios em cada estilo: { [style]: { low, high } } ou null. */
-export function dailyPrices(profiles, trip, styles) {
+export function dailyPrices(profiles, trip, styles, rates = null) {
   const profile = costProfile(profiles, trip);
   if (!profile) return null;
-  const perDay = (week, style) => {
-    const parts = localCostBreakdown(week, { days: 1, nights: 0, ...tripCostOptions(trip), travelers: 1, style });
-    return roundTo(parts.food + parts.activities + parts.transport, 5);
-  };
-  return Object.fromEntries(styles.map(style => [style, { low: perDay(profile.localWeekBRL[0], style), high: perDay(profile.localWeekBRL[1], style) }]));
+  return Object.fromEntries(styles.map(style => {
+    const range = localCostRange(profiles, { ...trip, travelers: 1, startDate: null, endDate: null, duration: 1, style }, rates);
+    const sum = side => ['food', 'transport', 'activities'].reduce((total, key) => total + range.parts[key][side], 0);
+    return [style, { low: roundTo(sum('low'), 5), high: roundTo(sum('high'), 5) }];
+  }));
+}
+
+// Linha de gasto no destino: 'sourced' = calculada com preços de fonte e data;
+// 'estimate' = faixa editorial do perfil da região.
+function localRow(local, key, label, step) {
+  const part = local.parts?.[key] ?? { low: local.low[key], high: local.high[key], basis: 'editorial' };
+  return { id: key, label, step, kind: part.basis === 'sourced' ? 'sourced' : 'estimate', low: roundTo(part.low, 10), high: roundTo(part.high, 10), formula: part.formula ?? null, sources: part.sources ?? [] };
 }
 
 function quoteState(line, now) {
@@ -111,25 +147,31 @@ export function tripCostSummary({ trip, flight = null, seen = null, local = null
   const flightOffers = offers('flights');
   // O preço visto (Travelpayouts) é de classe econômica: não vale para outras cabines.
   const seenFits = seen && seen.amount > 0 && (trip.cabin ?? 'economy') === 'economy';
+  const flightEstimate = flight && flight.high > 0 ? { low: roundTo(flight.low * travelers, 10), high: roundTo(flight.high * travelers, 10) } : null;
   if (flightOffers.length) quoted('flights', 'Passagens', flightStep, flightOffers);
   else if (seenFits) {
-    // Preço visto recentemente para a rota e o período: mais perto da realidade
-    // que a estimativa por distância. Só ida (sem data de volta): vira ida e volta.
+    // Preço observado (Travelpayouts) para a rota e o período. Só ida vira ida e
+    // volta. Se as datas observadas não têm a duração da viagem, ele é o piso e a
+    // estimativa por distância dá o teto: não é o preço destas datas.
     const total = roundTo(seen.amount * (seen.oneWay ? ROUND_TRIP_FACTOR : 1) * travelers, seen.oneWay ? 10 : 1);
-    rows.push({ id: 'flights', label: 'Passagens', step: flightStep, kind: 'seen', low: total, high: total, foundOn: seen.foundOn ?? null });
-  } else if (flight && flight.high > 0) {
-    rows.push({ id: 'flights', label: 'Passagens', step: flightStep, kind: 'estimate', low: roundTo(flight.low * travelers, 10), high: roundTo(flight.high * travelers, 10) });
+    const seenNights = seen.departureAt && seen.returnAt ? Math.round((Date.parse(seen.returnAt) - Date.parse(seen.departureAt)) / 86_400_000) : null;
+    const nights = tripNights(trip) ?? (tripDays(trip) ? tripDays(trip) - 1 : null);
+    const sameStay = !seen.oneWay && (seenNights === null || nights === null || Math.abs(seenNights - nights) <= 2);
+    const high = sameStay || !flightEstimate ? total : Math.max(total, flightEstimate.high);
+    rows.push({ id: 'flights', label: 'Passagens', step: flightStep, kind: 'seen', low: total, high, foundOn: seen.foundOn ?? null, departureAt: seen.departureAt ?? null, returnAt: seen.returnAt ?? null, sameStay, ...(sameStay ? {} : { formula: `piso: preço observado de outras datas; teto: estimativa por distância` }) });
+  } else if (flightEstimate) {
+    rows.push({ id: 'flights', label: 'Passagens', step: flightStep, kind: 'estimate', ...flightEstimate, formula: 'por distância, mês e cabine (não é cotação)' });
   } else incomplete.push('Passagens');
 
   const lodgingOffers = offers('lodging');
   if (lodgingOffers.length) quoted('lodging', 'Hospedagem', stayStep, lodgingOffers);
   else if (FREE_STAYS.includes(trip.stay)) rows.push({ id: 'lodging', label: 'Hospedagem', step: stayStep, kind: 'free', low: 0, high: 0, detail: STAY_TYPES[trip.stay] });
-  else if (local) rows.push({ id: 'lodging', label: trip.stay === 'rental' ? 'Hospedagem (aluguel)' : 'Hospedagem', step: stayStep, kind: 'estimate', low: roundTo(local.low.lodging, 10), high: roundTo(local.high.lodging, 10) });
+  else if (local) rows.push(localRow(local, 'lodging', trip.stay === 'rental' ? 'Hospedagem (aluguel)' : 'Hospedagem', stayStep));
   else incomplete.push('Hospedagem');
 
   if (local) {
-    const daily = parts => parts.food + parts.transport + parts.activities;
-    rows.push({ id: 'daily', label: 'Comida, transporte e passeios', step: stepNumber('budget'), kind: 'estimate', low: roundTo(daily(local.low), 10), high: roundTo(daily(local.high), 10) });
+    const budgetStep = stepNumber('budget');
+    rows.push(localRow(local, 'food', 'Comida', budgetStep), localRow(local, 'transport', 'Transporte local', budgetStep), localRow(local, 'activities', 'Passeios', budgetStep));
   } else incomplete.push('Gastos no destino');
 
   // Gastos anotados pela pessoa (inclui os de versões anteriores do Planner).
@@ -160,6 +202,8 @@ export function tripCostSummary({ trip, flight = null, seen = null, local = null
 
 export const costRange = (low, high) => (Math.abs(high - low) < 1 ? formatBRL(low) : `${formatBRL(low)} – ${formatBRL(high)}`);
 const shortDate = iso => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+const sourceDate = value => String(value).split('-').reverse().join('/');
+const SOURCE_KIND = { listing: 'anúncios', survey: 'levantamento', official: 'tarifa oficial' };
 const capitalize = value => value.charAt(0).toUpperCase() + value.slice(1);
 const QUOTE_KIND = { live: 'cached', cached: 'cached', test: 'test' };
 
@@ -168,7 +212,7 @@ export function costSummaryText(summary) {
   if (!summary.rows.length) return [];
   return [
     `Custo estimado: ${costRange(summary.low, summary.high)}${summary.perPersonHigh !== summary.high ? ` (${costRange(summary.perPersonLow, summary.perPersonHigh)} por pessoa)` : ''}`,
-    ...summary.rows.map(row => `- ${row.label}: ${costRange(row.low, row.high)}${row.kind === 'quote' ? ' (cotação, pode ter mudado)' : row.kind === 'seen' ? ' (preço visto recentemente, pode ter mudado)' : row.kind === 'estimate' ? ' (estimativa)' : row.kind === 'free' ? ` (${row.detail.toLowerCase()})` : ''}`)
+    ...summary.rows.map(row => `- ${row.label}: ${costRange(row.low, row.high)}${row.kind === 'quote' ? ' (cotação, pode ter mudado)' : row.kind === 'seen' ? (row.sameStay ? ' (preço observado, pode ter mudado)' : ' (preço observado em outras datas + estimativa)') : row.kind === 'sourced' ? ' (estimativa com preços de fonte)' : row.kind === 'estimate' ? ' (estimativa)' : row.kind === 'free' ? ` (${row.detail.toLowerCase()})` : ''}`)
   ];
 }
 
@@ -182,9 +226,11 @@ export function costRowProvenance(row) {
     return { kind: QUOTE_KIND[first.dataSource] ?? 'cached', options: { detail: `cotação de ${shortDate(first.fetchedAt)} · pode ter mudado` } };
   }
   if (row.kind === 'seen') {
-    return { kind: 'cached', options: { detail: `${row.foundOn ? `visto em ${row.foundOn.split('-').reverse().slice(0, 2).join('/')}` : 'visto recentemente'} · ida e volta · pode ter mudado` } };
+    const dates = row.departureAt && row.returnAt ? `${shortDate(row.departureAt)}–${shortDate(row.returnAt)}` : null;
+    return { kind: 'cached', options: { label: 'Preço observado', detail: [dates ? `voo de ${dates}` : null, row.foundOn ? `visto em ${row.foundOn.split('-').reverse().slice(0, 2).join('/')}` : 'visto recentemente', 'Travelpayouts', row.sameStay ? 'pode ter mudado' : 'outras datas: teto é estimativa'].filter(Boolean).join(' · ') } };
   }
-  if (row.kind === 'estimate') return { kind: 'estimate', options: { detail: 'não é cotação' } };
+  if (row.kind === 'sourced') return { kind: 'estimate', options: { label: 'Estimativa com preços de fonte', detail: row.sources.map(source => `${SOURCE_KIND[source.kind] ?? 'fonte'} de ${sourceDate(source.checkedOn)}`).join('; ') } };
+  if (row.kind === 'estimate') return { kind: 'estimate', options: { detail: 'faixa editorial, não é cotação' } };
   return { kind: 'calculated', options: { detail: row.detail } };
 }
 
@@ -196,12 +242,15 @@ export function costRowRefreshStep(row) {
 /** Texto quando não há linha nenhuma para somar. */
 export const COST_EMPTY = 'Ainda não há estimativa de custo para este destino. Complete as etapas Hospedagem e Voo.';
 
+const editorialIn = local => Boolean(local?.region) && Object.values(local.parts ?? { all: { basis: 'editorial' } }).some(part => part.basis === 'editorial');
+
 /** Frase com o que foi considerado na conta. */
 export function costAssumptions(local) {
   return `${capitalize([
-    local?.region ? `preços de referência: ${local.region}` : null,
+    local?.city ? `preços de ${local.city} com fonte e data onde indicado` : null,
+    editorialIn(local) ? `faixa editorial: ${local.region}` : null,
     local?.assumedStay ? 'sem datas, considera 7 dias' : null,
-    local?.reviewedOn ? `gastos no destino revisados em ${new Date(`${local.reviewedOn}T12:00:00`).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' })}` : null,
+    editorialIn(local) && local?.reviewedOn ? `faixa editorial revisada em ${new Date(`${local.reviewedOn}T12:00:00`).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' })}` : null,
     'estimativas sem compras, seguro e documentos'
   ].filter(Boolean).join(' · '))}.`;
 }

@@ -7,6 +7,7 @@ import { formatBRL } from '../../../js/planner/money.js';
 import { app } from '../../state/store.js';
 import { usdRate } from '../../state/services.js';
 import { openRoute } from '../../state/route.js';
+import { openHub } from '../../state/actions.js';
 import { useRoute } from '../../hooks/useRoute.js';
 import { Provenance } from '../../components/ui.jsx';
 
@@ -46,15 +47,18 @@ function Info({ trip, route }) {
         <small>{codeOf(route.origin)} ⇄ {codeOf(route.destination)} · {CABINS[trip.cabin]}{trip.city && ` · aeroporto que atende ${trip.city.name}`}</small>
       </div>
       {comparison && (
-        <ul className="planner-miles-list">
-          {comparison.options.map(option => (
-            <li key={option.name}>
-              <strong>{option.name}</strong>
-              <span>{formatMiles(option.miles)} + {formatBRL(option.feesBRL)} de taxas, por pessoa</span>
-              {option.savingBRL > 0 ? <em className="planner-miles-list__good">vale a pena</em> : <em>sai mais caro que dinheiro</em>}
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="planner-miles-list" aria-label="Milhas estimadas por programa">
+            {comparison.options.map(option => (
+              <li key={option.name}>
+                <strong>{option.name}</strong>
+                <span>≈ {formatMiles(option.miles)} + {formatBRL(option.feesBRL)} de taxas, por pessoa</span>
+                <em>estimativa</em>
+              </li>
+            ))}
+          </ul>
+          <p className="planner-hint">Milhas e taxas estimadas por distância, mês e cabine, não vistas no programa. Para saber se vale a pena, veja o preço real em milhas e em dinheiro para as suas datas e compare em <button className="planner-text-action" type="button" onClick={() => openHub('miles')}>Milhas</button>.</p>
+        </>
       )}
       <Provenance kind="estimate" detail="por distância, mês e cabine; não é cotação. Confira preço e disponibilidade na companhia ou no programa" />
       <button className="secondary-button planner-route-preview" type="button" onClick={event => previewTripRoute(trip, route.origin, route.destination, event.currentTarget)}>Ver rota no globo</button>

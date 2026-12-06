@@ -5,6 +5,7 @@ import { dailyPrices } from '../../../js/planner/cost.model.js';
 import { formatBRL } from '../../../js/planner/money.js';
 import { Choices, Question, save } from '../Wizard.jsx';
 import { PartnerStyle } from '../sections/Partners.jsx';
+import { rates } from '../../state/services.js';
 
 const HINTS = {
   style: { economic: 'Mercado, comida de rua, passeios grátis', balanced: 'Restaurantes simples e alguns passeios pagos', comfort: 'Bons restaurantes e passeios guiados' },
@@ -14,7 +15,7 @@ const HINTS = {
 const BUDGETS = [[5000, 'Até R$ 5 mil'], [10000, 'Até R$ 10 mil'], [15000, 'Até R$ 15 mil'], [25000, 'Até R$ 25 mil'], [40000, 'Até R$ 40 mil'], [60000, 'Até R$ 60 mil']];
 
 export function StyleStep({ trip }) {
-  const prices = dailyPrices(DESTINATION_PROFILES, trip, Object.keys(TRAVEL_STYLES));
+  const prices = dailyPrices(DESTINATION_PROFILES, trip, Object.keys(TRAVEL_STYLES), rates());
   const styleHints = Object.fromEntries(Object.keys(TRAVEL_STYLES).map(id => [id, [HINTS.style[id], prices ? `≈ ${formatBRL(prices[id].low)}–${formatBRL(prices[id].high)} por dia/pessoa` : null].filter(Boolean).join(' · ')]));
   const known = BUDGETS.some(([value]) => value === trip.budgetBRL);
   const budgets = trip.budgetBRL && !known ? [[trip.budgetBRL, `Até ${formatBRL(trip.budgetBRL)}`], ...BUDGETS] : BUDGETS;

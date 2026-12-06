@@ -5,6 +5,7 @@ import { FREE_STAYS, STAY_TYPES } from '../../../js/planner/trip.model.js';
 import { nightlyPrices } from '../../../js/planner/cost.model.js';
 import { formatBRL } from '../../../js/planner/money.js';
 import { Choices, Question, save } from '../Wizard.jsx';
+import { rates } from '../../state/services.js';
 import { LiveHotels } from '../sections/LiveHotels.jsx';
 
 const STAY_HINTS = {
@@ -38,12 +39,12 @@ export function StayStep({ trip }) {
 
 function Level({ trip, rental }) {
   const levels = rental ? RENTAL_LEVELS : HOTEL_LEVELS;
-  const prices = nightlyPrices(DESTINATION_PROFILES, trip, Object.keys(levels));
+  const prices = nightlyPrices(DESTINATION_PROFILES, trip, Object.keys(levels), trip.stay, rates());
   const hints = Object.fromEntries(Object.keys(levels).map(id => [id, [(rental ? RENTAL_HINTS : HOTEL_HINTS)[id], priceText(prices?.[id])].filter(Boolean).join(' · ')]));
   // Albergue não existe em aluguel: mostra "Simples" marcado.
   const selected = rental && trip.lodging === 'hostel' ? 'simple' : trip.lodging;
   return (
-    <Question title={rental ? 'Que tipo de imóvel?' : 'Qual categoria?'} note={prices ? `Preço de referência para ${trip.travelers === 1 ? '1 pessoa' : `${trip.travelers} pessoas`}${rental ? ' (um imóvel para até 4)' : ' (2 por quarto)'}. Não é cotação.` : null}>
+    <Question title={rental ? 'Que tipo de imóvel?' : 'Qual categoria?'} note={prices ? `Preço de referência para ${trip.travelers === 1 ? '1 pessoa' : `${trip.travelers} pessoas`}${rental ? ' (um imóvel para até 4)' : ' (2 por quarto)'}. ${Object.values(prices).some(price => price.sourced) ? 'Simples: anúncios do Booking.com vistos em 05/12/2026; as demais são faixa editorial.' : 'Faixa editorial.'} Não é cotação.` : null}>
       <Choices trip={trip} field="lodging" label={rental ? 'Tipo de imóvel' : 'Categoria da hospedagem'} options={Object.entries(levels)} hints={hints} selected={selected}
         onPick={value => save(trip, { lodging: value })} />
     </Question>
