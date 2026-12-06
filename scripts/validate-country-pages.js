@@ -125,6 +125,49 @@ for (const path of costPages) {
 }
 console.log(`Páginas de custo: ${costPages.length} cidades.`);
 
+// Seções "Do aeroporto ao centro" e "Sugestão de roteiro": presentes só com dado, com fonte https e ordem de títulos.
+{
+  const { CITY_PRICES } = await import('../js/planner/city.prices.js');
+  const { itineraryPlans, costCities } = await import('./build-country-pages.js');
+  const { capitalLandmarks } = await import('../js/country.slug.js');
+  const airportKeys = new Set((await costCities()).filter(item => item.entry.items?.airport?.url).map(item => `${item.country.alpha2}:${item.city.index}`));
+  assert.ok(Object.values(CITY_PRICES).some(entry => entry.items?.airport), 'city.prices tem item airport');
+  let airports = 0, plans = 0;
+  for (const [path, html] of Object.entries(files)) {
+    if (!/^(paises|cidades)\/[^/]+\/index\.html$/.test(path)) continue;
+    const hasAirport = html.includes('<h2>Do aeroporto ao centro de ');
+    const hasPlan = html.includes('<h2>Sugestão de roteiro para ');
+    if (hasAirport) {
+      airports += 1;
+      const block = /<h2>Do aeroporto ao centro de [\s\S]*?(?=<h2>)/.exec(html)[0];
+      assert.match(block, /<a href="https:\/\/[^"\s]+" rel="noopener">/, `${path}: aeroporto sem link https de fonte`);
+      assert.match(block, /conferida em \d{2}\/\d{2}\/\d{4}|conferida em \d{2}\/\d{4}/, `${path}: aeroporto sem data da fonte`);
+      assert.match(block, /Por trecho, por pessoa:/, `${path}: aeroporto sem preço por trecho`);
+      assert.ok(html.indexOf('<h2>Do aeroporto ao centro de ') < html.indexOf('<h2>Perguntas frequentes</h2>'), `${path}: aeroporto antes das perguntas`);
+    }
+    if (hasPlan) {
+      plans += 1;
+      const block = /<h2>Sugestão de roteiro para [\s\S]*?(?=<h2>)/.exec(html)[0];
+      assert.match(block, /<h3>Roteiro de 3 dias<\/h3>\s*<ol class="foods">/, `${path}: roteiro de 3 dias em lista ordenada`);
+      assert.match(block, /ponto de partida|Ponto de partida/, `${path}: roteiro sem aviso de ponto de partida`);
+      for (const [, list] of block.matchAll(/<ol class="foods">([\s\S]*?)<\/ol>/g)) {
+        for (const [, day] of list.matchAll(/<li><strong>Dia \d+:<\/strong>([^]*?)<\/li>/g)) assert.ok((day.match(/\./g) ?? []).length >= 1 && day.split(', ').length <= 3, `${path}: dia do roteiro com 1 a 3 pontos`);
+      }
+    }
+  }
+  // Presença igual ao dado: capital com item airport e página; guia/cidade com 3+ pontos verificados.
+  for (const country of countries) {
+    const guide = files[`paises/${countrySlug(country.namePt)}/index.html`];
+    const expectedPlan = Boolean(itineraryPlans(country.landmarks));
+    assert.equal(guide.includes('<h2>Sugestão de roteiro para '), expectedPlan, `${country.namePt}: roteiro presente só com 3+ pontos verificados`);
+    const capital = capitalPagePath(country);
+    if (capital) assert.equal(files[`${capital}index.html`].includes('<h2>Sugestão de roteiro para '), Boolean(itineraryPlans(capitalLandmarks(country))), `${capital}: roteiro conforme pontos da cidade`);
+  }
+  const expectedAirports = [...airportKeys].filter(key => capitalPages.some(path => files[path].includes('href="../../#/' + key.split(':')[0] + '/i' + key.split(':')[1] + '"'))).length;
+  assert.ok(airports >= expectedAirports, `aeroporto: ${airports} páginas, esperado ao menos ${expectedAirports}`);
+  console.log(`Seções extras: ${airports} páginas com aeroporto → centro, ${plans} com roteiro.`);
+}
+
 // Listas por regra de entrada: cada país da regra aparece uma vez, com link para o guia.
 const { VISA_PAGES, countriesByVisa } = await import('./build-country-pages.js');
 const visaGroups = countriesByVisa(Object.values(COUNTRIES).filter(country => country.alpha2 && country.namePt));

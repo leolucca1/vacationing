@@ -21,7 +21,7 @@ import { withCsp, DRIVE_SCRIPT_TAG } from './csp.js';
 import { DESTINATION_PROFILES } from '../js/destination.profiles.js';
 import { localCostRange } from '../js/planner/cost.model.js';
 import { createTrip } from '../js/planner/trip.model.js';
-import { rateTable } from '../js/planner/currency.js';
+import { convertToBRL, rateTable } from '../js/planner/currency.js';
 import { CITY_PRICES } from '../js/planner/city.prices.js';
 import { displayCityName } from '../js/geo/city.names.js';
 
@@ -588,6 +588,78 @@ ${faq.map(([question, answer]) => `      <h3>${escapeHtml(question)}</h3>
 `;
 }
 
+// ---------- Seções extras dos guias: aeroporto → centro e roteiro ----------
+// Só com dado existente: o traslado vem de js/planner/city.prices.js (item
+// "airport", com fonte e data) e o roteiro distribui os pontos turísticos
+// verificados (status "verified", com foto) do próprio guia. Sem dado, sem seção.
+const moneyIn = (value, currency) => `${value.toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 })} ${currency}`;
+const moneyRange = (low, high, currency) => (low === high ? moneyIn(low, currency) : `${moneyIn(low, currency)} a ${moneyIn(high, currency)}`);
+const checkedDate = iso => (/^\d{4}-\d{2}-\d{2}$/.test(iso ?? '') ? iso.split('-').reverse().join('/') : /^\d{4}-\d{2}$/.test(iso ?? '') ? `${iso.slice(5)}/${iso.slice(0, 4)}` : null);
+
+/** "Do aeroporto ao centro" para uma cidade com preços de fonte; '' sem item "airport" válido. */
+export function airportSection(name, entry, rates) {
+  const item = entry?.items?.airport;
+  const url = httpsUrl(item?.url);
+  if (!item || !url || !Number.isFinite(item.low) || !Number.isFinite(item.high) || !item.currency || !item.covers) return '';
+  const low = convertToBRL(item.low, item.currency, rates);
+  const high = convertToBRL(item.high, item.currency, rates);
+  const date = checkedDate(item.checkedOn);
+  const approx = low && high ? ` (cerca de ${brlRange(low.amountBRL, high.amountBRL)})` : '';
+  const round = low && high ? `, ou cerca de ${brlRange(low.amountBRL * 2, high.amountBRL * 2)} na ida e volta` : '';
+  return `    <h2>Do aeroporto ao centro de ${escapeHtml(name)}</h2>
+    <p>${escapeHtml(plain(item.covers).replace(/^./, letter => letter.toUpperCase()))}.</p>
+    <p><strong>Por trecho, por pessoa:</strong> ${escapeHtml(moneyRange(item.low, item.high, item.currency))}${approx}${round}.</p>
+    <p class="muted"><small>${item.kind === 'official' ? 'Fonte oficial' : 'Fonte'}: <a href="${escapeHtml(url)}" rel="noopener">${escapeHtml(plain(item.label) || new URL(url).hostname)}</a>${date ? `, conferida em ${date}` : ''}. Tarifas mudam; o valor em reais é aproximado, com o câmbio do Banco Central usado nas páginas de custo.</small></p>
+
+`;
+}
+
+/** Pontos verificados (status "verified", com foto https), sem repetir nome. */
+function verifiedLandmarks(list) {
+  const seen = new Set();
+  return (list ?? []).filter(item => item.status === 'verified' && httpsUrl(item.media?.url) && !seen.has(plainName(item.name)) && seen.add(plainName(item.name)));
+}
+
+/** Divide `items` em `days` dias seguidos, o mais parelho possível. */
+function splitDays(items, days) {
+  const base = Math.floor(items.length / days);
+  const extra = items.length % days;
+  let start = 0;
+  return Array.from({ length: days }, (_, day) => {
+    const size = base + (day < extra ? 1 : 0);
+    const part = items.slice(start, start + size);
+    start += size;
+    return part;
+  });
+}
+
+/** Roteiros de 3 dias (3+ pontos) e 5 dias (10+), 1 a 3 pontos por dia; null com menos de 3. */
+export function itineraryPlans(landmarks) {
+  const list = verifiedLandmarks(landmarks);
+  // Pontos da mesma cidade ficam juntos (ordem de aparição), para o dia não cruzar o país à toa.
+  const order = [...new Set(list.map(item => item.city ?? ''))];
+  const sorted = [...list].sort((a, b) => order.indexOf(a.city ?? '') - order.indexOf(b.city ?? ''));
+  if (sorted.length < 3) return null;
+  const plans = [{ days: 3, parts: splitDays(sorted.slice(0, 9), 3) }];
+  if (sorted.length >= 10) plans.push({ days: 5, parts: splitDays(sorted.slice(0, 15), 5) });
+  return plans;
+}
+
+/** "Sugestão de roteiro" com os pontos verificados do guia; '' com menos de 3. */
+export function itinerarySection(name, landmarks, { showCity = false } = {}) {
+  const plans = itineraryPlans(landmarks);
+  if (!plans) return '';
+  const label = item => `${escapeHtml(item.name)}${showCity && item.city ? ` <small>(${escapeHtml(item.city)})</small>` : ''}`;
+  return `    <h2>Sugestão de roteiro para ${escapeHtml(name)}</h2>
+    <p class="note">Ponto de partida montado só com as atrações verificadas do Vacationing, sem horários nem tempo de deslocamento. Ajuste ao seu ritmo e confira funcionamento e ingressos antes de ir.${showCity && new Set(plans[0].parts.flat().map(item => item.city)).size > 1 ? ' Os pontos ficam em cidades diferentes: considere o tempo de deslocamento entre elas.' : ''}</p>
+${plans.map(plan => `    <h3>Roteiro de ${plan.days} dias</h3>
+    <ol class="foods">
+${plan.parts.map((part, index) => `      <li><strong>Dia ${index + 1}:</strong> ${part.map(label).join(', ')}.</li>`).join('\n')}
+    </ol>
+`).join('')}
+`;
+}
+
 // ---------- "Para onde viajar em <mês>" (quando-ir/<mês>/) ----------
 // Uma página por mês com os países em que o mês é um dos melhores (months[i] === 2
 // nos dados dos guias: clima e temporada), por continente, com a regra de visto.
@@ -1076,6 +1148,31 @@ export async function buildAll() {
       if (files[path]) files[path] = files[path].replace('Regras mudam: confirme antes de comprar a passagem.</small></p>',
         `Regras mudam: confirme antes de comprar a passagem.</small></p>\n    <p><small><a href="../../${VISA_PAGES_DIR}/${page.slug}/">${escapeHtml(page.link)}</a></small></p>`);
     }
+  }
+  // Aeroporto → centro (preços com fonte) e roteiro (atrações verificadas), antes das perguntas frequentes.
+  const FAQ_MARK = '    <h2>Perguntas frequentes</h2>';
+  const addBefore = (path, html) => { if (html && files[path]?.includes(FAQ_MARK)) files[path] = files[path].replace(FAQ_MARK, () => `${html}${FAQ_MARK}`); };
+  const airportItems = new Map((await costCities()).map(item => [`${item.country.alpha2}:${item.city.index}`, item]));
+  for (const country of countries) {
+    const guide = `${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/index.html`;
+    const capital = capitals.find(item => item.country === country);
+    // Sem página de capital (ex.: Madri), casa pelo nome da capital para o guia do país ainda mostrar o traslado.
+    const cost = capital
+      ? airportItems.get(`${country.alpha2}:${capital.city.index}`)
+      : [...airportItems.values()].find(item => item.country === country && plainName(item.city.name) === plainName(country.capital));
+    if (cost) {
+      const html = airportSection(country.capital, cost.entry, rates);
+      addBefore(guide, html);
+      addBefore(`${CITY_PAGES_DIR}/${capitalSlug(country)}/index.html`, html);
+    }
+    addBefore(guide, itinerarySection(country.namePt, country.landmarks, { showCity: true }));
+    if (capital) addBefore(`${CITY_PAGES_DIR}/${capitalSlug(country)}/index.html`, itinerarySection(country.capital, capitalLandmarks(country)));
+  }
+  for (const item of others) {
+    const path = `${cityPagePath(item.country, item.name)}index.html`;
+    const cost = airportItems.get(`${item.country.alpha2}:${item.city.index}`);
+    if (cost) addBefore(path, airportSection(item.name, cost.entry, rates));
+    addBefore(path, itinerarySection(item.name, item.landmarks));
   }
   // Guias do país e da capital apontam para a página de custo (links internos).
   // Argentina tem duas cidades: os links ficam juntos num parágrafo só.
