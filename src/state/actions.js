@@ -89,13 +89,13 @@ export function toggleVisited() {
 
 const HUB_LAUNCHERS = { miles: 'miles-launcher', planner: 'trips-launcher', saved: 'saved-launcher', places: 'places-launcher' };
 
-/** Abre um painel da esquerda. Só um por vez; em telas menores fecha o guia do país. */
+/** Abre um painel da esquerda. Um painel por vez: o guia do país recolhe (dá para voltar). */
 export function openHub(hub, { focus = true, opener = document.activeElement } = {}) {
   const current = app.get();
   if (current.hub === hub) return;
   if (current.hub === null) rememberOpener('hub', opener);
   closeDiscovery();
-  if (narrow() && current.countryOpen) closeCountry();
+  collapseCountry();
   app.set({ hub });
   if (focus) focusSoon(`[data-hub="${hub}"] .miles-hub__title`);
 }
@@ -132,6 +132,15 @@ export function closeDiscovery({ restore = false } = {}) {
 
 // ---------- País ----------
 
+/** Recolhe o guia sem perder o país: o globo segue destacando e o painel da esquerda mostra "Voltar ao guia". */
+function collapseCountry() {
+  const { countryOpen, countryKey } = app.get();
+  if (!countryOpen) return;
+  closeCity();
+  closeRoute({ camera: false });
+  app.set({ countryOpen: false, guideReturn: countryKey });
+}
+
 /** Abre o guia de um país e leva o globo até ele. */
 export function selectCountry(countryKey, { focus = usingKeyboard() } = {}) {
   const country = COUNTRIES[countryKey];
@@ -141,10 +150,10 @@ export function selectCountry(countryKey, { focus = usingKeyboard() } = {}) {
   closeCity();
   closeRoute({ camera: false });
   closeDiscovery();
-  const { hub } = app.get();
-  if (hub === 'miles' || (narrow() && hub)) closeHub();
+  // Um painel por vez: o da esquerda fecha, mas guarda o que tinha (viagem, lista).
+  if (app.get().hub) closeHub();
   globe.map?.selectCountry(countryKey);
-  app.set({ countryKey, countryOpen: true, tab: 'overview', continent: country.continent, region: { level: 'country', id: null }, exploreStatus: '' });
+  app.set({ countryKey, countryOpen: true, tab: 'overview', continent: country.continent, region: { level: 'country', id: null }, exploreStatus: '', guideReturn: null });
   setHash(countryHash(country.alpha2));
   primeDestination(countryKey);
   if (focus) focusSoon('#country-name');
@@ -162,7 +171,7 @@ export function closeCountry({ restore = false } = {}) {
   const { countryOpen, countryKey } = app.get();
   closeRoute({ camera: false });
   if (!countryOpen && !countryKey) return;
-  app.set({ countryOpen: false, countryKey: null, region: { level: 'country', id: null } });
+  app.set({ countryOpen: false, countryKey: null, guideReturn: null, region: { level: 'country', id: null } });
   globe.map?.clearSelection();
   setHash('');
   if (restore) restoreFocus('country', 'country-search-input');
@@ -185,7 +194,7 @@ export function home() {
   closeCity();
   closeRoute({ camera: false });
   closeDiscovery();
-  app.set({ countryKey: null, countryOpen: false, continent: null, region: { level: 'country', id: null }, visaFilter: false });
+  app.set({ countryKey: null, countryOpen: false, guideReturn: null, continent: null, region: { level: 'country', id: null }, visaFilter: false });
   setHash('');
   globe.map?.home();
   syncFilters();
@@ -226,11 +235,20 @@ export function closeCity({ restore = false } = {}) {
 
 // ---------- Planejador ----------
 
-/** "Planejar viagem": abre a confirmação; nada é criado até a pessoa confirmar. */
+/** Já há um planejamento deste país em andamento (rascunho ou viagem aberta)? */
+export function plannerResumes(countryKey, planner = app.get().planner, active = tripStore.active()) {
+  if (planner.view === 'draft') return planner.draft?.countryKey === countryKey && !planner.draft.shared;
+  return (planner.view === 'trip' || planner.view === null) && active?.countryKey === countryKey;
+}
+
+/** "Planejar viagem": abre a confirmação; nada é criado até a pessoa confirmar.
+ * Se o planejamento deste país já está em andamento, só o retoma, sem perder nada. */
 export function planTrip(countryKey, { city = null, profileId = null, budgetBRL = null } = {}) {
   if (!COUNTRIES[countryKey]) return;
+  const resume = !city && !profileId && !budgetBRL && plannerResumes(countryKey);
   const ref = city ? { id: city.id, name: city.name, lat: city.lat, lng: city.lng, region: city.region } : null;
-  app.set({ planner: { view: 'draft', draft: { countryKey, city: ref, profileId, budgetBRL } } });
+  if (!resume) app.set({ planner: { view: 'draft', draft: { countryKey, city: ref, profileId, budgetBRL } } });
+  else if (app.get().planner.view === null) app.set({ planner: { view: 'trip', draft: null } });
   openHub('planner', { focus: false });
   focusSoon('#wizard-title');
 }
@@ -238,9 +256,13 @@ export function planTrip(countryKey, { city = null, profileId = null, budgetBRL 
 /** Viagem nova: começa na etapa 1 (depois do país, a pessoa escolhe a cidade). */
 export const newTrip = (countryKey, extra = {}) => createTrip({ countryKey, step: 1, ...extra });
 
+/** Volta ao guia do país; o painel da esquerda fecha sem perder o que tinha. */
 export function showCountryFromPlanner(countryKey) {
-  if (narrow()) closeHub();
+  const { hub } = app.get();
+  closeHub();
   selectCountry(countryKey, { focus: true });
+  // Ao fechar o guia, o foco volta ao botão que abre o painel de onde a pessoa veio.
+  if (hub) rememberOpener('country', document.getElementById(HUB_LAUNCHERS[hub]));
 }
 
 // ---------- Destinos salvos ----------

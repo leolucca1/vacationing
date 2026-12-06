@@ -4,8 +4,8 @@ import { CONTINENT_LABELS, COUNTRIES } from '../../js/countries.dataset.js';
 import { countryPagePath } from '../../js/country.slug.js';
 import { flagImageUrl } from '../../js/country.exploration.js';
 import { useApp, useExternal } from '../state/store.js';
-import { savedStore } from '../state/services.js';
-import { planTrip, resetToGlobe, setTab, toggleSavedCountry, toggleVisited } from '../state/actions.js';
+import { savedStore, tripStore } from '../state/services.js';
+import { planTrip, plannerResumes, resetToGlobe, setTab, toggleSavedCountry, toggleVisited } from '../state/actions.js';
 import { exploreDestination, routeAvailability } from '../state/route.js';
 import { announce } from '../state/focus.js';
 import { CloseButton, Icon, Indicator, SaveButton, tabKeys, useShare } from '../components/ui.jsx';
@@ -34,6 +34,9 @@ export function CountryPanel({ inert }) {
 function Guide({ countryKey, country }) {
   const tab = useApp(state => state.tab);
   const visited = useApp(state => state.visited.has(countryKey));
+  const planner = useApp(state => state.planner);
+  const activeTrip = useExternal(tripStore, () => tripStore.active());
+  const resumes = plannerResumes(countryKey, planner, activeTrip);
   const saved = useExternal(savedStore, () => savedStore.has(`country:${countryKey}`));
   const disabled = useApp(state => routeAvailability(state).disabled);
   const status = useApp(state => routeAvailability(state).status);
@@ -75,7 +78,7 @@ function Guide({ countryKey, country }) {
           <div className="country-panel__region" id="country-region">{country.region || CONTINENT_LABELS[country.continent]}</div>
           <h2 className="country-panel__name" id="country-name" tabIndex={-1}>{country.namePt}</h2>
           <div className="country-actions">
-            <button className="primary-button country-plan-button" id="country-plan-button" type="button" onClick={() => planTrip(countryKey)}>Planejar viagem</button>
+            <button className="primary-button country-plan-button" id="country-plan-button" type="button" onClick={() => planTrip(countryKey)}>{resumes ? 'Continuar planejamento' : 'Planejar viagem'}</button>
             {/* aria-disabled (e não disabled): continua no Tab e diz por que não funciona. */}
             <button className="secondary-button country-explore-button" id="country-explore-button" type="button" aria-describedby="country-explore-status" aria-disabled={disabled}
               onClick={() => (disabled ? announce(status || 'A rota ainda está carregando.') : exploreDestination())}>Ver rota no globo</button>

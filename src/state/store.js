@@ -58,6 +58,8 @@ export const app = createStore({
   milesRequest: null,
   // Painel do planejador: ver planner/Planner.jsx. view null = escolhe sozinho.
   planner: { view: null, draft: null },
+  // País cujo guia foi recolhido para dar lugar a um painel da esquerda.
+  guideReturn: null,
   compare: { open: false, keys: null },
   fxSnapshot: null,
   brlPerUsd: null,

@@ -210,7 +210,16 @@ try {
   await focus('#country-plan-button');
   await press('Enter');
   await focusIs('#wizard-title', 'Planejar viagem: foco na confirmação');
+  check(await evaluate("!document.querySelector('.country-panel--open') && Boolean(document.querySelector('#planner-guide-back'))"), 'Planejar viagem recolhe o guia e oferece voltar a ele');
   await axe('Planejador: confirmação');
+  // Voltar ao guia e retomar sem perder o rascunho.
+  await focus('#planner-guide-back');
+  await press('Enter');
+  await focusIs('#country-name', 'Voltar ao guia: foco no nome do país');
+  check(await evaluate("!document.querySelector('.miles-hub--open') && document.querySelector('#country-plan-button')?.textContent === 'Continuar planejamento'"), 'guia de volta, um painel por vez, com "Continuar planejamento"');
+  await focus('#country-plan-button');
+  await press('Enter');
+  await focusIs('#wizard-title', 'Continuar planejamento: volta à mesma confirmação');
   await focus('[data-planner-action="draft-create"]');
   await press('Enter');
   for (let step = 1; step <= 7; step += 1) {
