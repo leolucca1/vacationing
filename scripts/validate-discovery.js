@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { COUNTRIES } from '../js/countries.dataset.js';
 import { BUDGETS, DESTINATION_PROFILES, INTERESTS } from '../js/destination.profiles.js';
-import { discoveryCoverage, interestStrength, nextDiscoveryIndex, noMatchAdvice, profileExclusion, rankDestinations, tripRange } from '../js/destination.discovery.js';
+import { typicalCost, discoveryCoverage, interestStrength, nextDiscoveryIndex, noMatchAdvice, profileExclusion, rankDestinations, tripRange } from '../js/destination.discovery.js';
 import { isVisaFreeForBrazil } from '../js/country.exploration.js';
 import { AirportRepository } from '../js/airports.repository.js';
 
@@ -14,7 +14,7 @@ assert.equal(new Set(DESTINATION_PROFILES.map(profile => profile.id)).size, DEST
 for (const profile of DESTINATION_PROFILES) assert.equal(profileExclusion(profile, COUNTRIES[profile.countryKey]), null, profile.id);
 const rank = patch => rankDestinations(COUNTRIES, { interests: ['praia'], climate: 'any', month: 0, budget: 'any', visaFree: false, ...patch });
 const cases = [
-  ['A', { interests: ['praia'], climate: 'calor', month: 0, budget: '5000' }],
+  ['A', { interests: ['praia'], climate: 'calor', month: 0, budget: '8000' }],
   ['B', { interests: ['cultura', 'gastronomia'], climate: 'ameno', month: 9, budget: '12000' }],
   ['C-jun', { interests: ['natureza', 'aventura'], climate: 'frio', month: 5 }],
   ['C-jul', { interests: ['natureza', 'aventura'], climate: 'frio', month: 6 }],
@@ -23,7 +23,7 @@ const cases = [
   ['F', { interests: ['praia'], climate: 'frio', month: 0, budget: '5000' }],
   ['G-nature-winter', { interests: ['natureza'], climate: 'frio', month: 0 }],
   ['H-mild-value', { interests: ['cultura'], climate: 'ameno', month: 4, budget: '8000' }],
-  ['I-cold-adventure', { interests: ['aventura'], climate: 'frio', month: 6, budget: '12000' }],
+  ['I-cold-adventure', { interests: ['aventura'], climate: 'frio', month: 6, budget: '18000' }],
   ['J-nature-food', { interests: ['natureza', 'gastronomia'], climate: 'any', month: 8, budget: '8000' }]
 ];
 for (const [name, preferences] of cases) {
@@ -46,7 +46,7 @@ for (let month = 0; month < 12; month += 1) for (const climate of ['any', 'calor
   results.forEach((item, index) => {
     assert(climate === 'any' || item.profile.monthlyClimate[month] === climate);
     assert(item.profile.seasonSuitability[month] > 0);
-    assert(item.range.min <= band.ceiling);
+    assert(typicalCost(item.range) <= band.ceiling);
     const strengths = interests.map(interest => interestStrength(item.profile, interest, month));
     assert(strengths[0] >= 2 && strengths.every(value => value >= 1));
     if (strengths.length === 2) assert(strengths[0] + strengths[1] >= 4);
@@ -67,7 +67,7 @@ for (let month = 0; month < 12; month += 1) for (const climate of ['any', 'calor
   assert.deepEqual(rank(preferences).map(item => item.profile.id), results.map(item => item.profile.id));
   combinations += 1;
 }
-assert(rank({ climate: 'calor', month: 1, budget: '18000' }).some(item => item.countryKey === 'Maldives'));
+assert(rank({ climate: 'calor', month: 1, budget: 'above' }).some(item => item.countryKey === 'Maldives'));
 assert(!rank({ climate: 'calor', month: 1, budget: '5000' }).some(item => item.countryKey === 'Maldives'));
 const monsoon = rank({ climate: 'calor', month: 10 }).find(item => item.countryKey === 'Maldives');
 assert.equal(monsoon.tier, 'good', 'Monsoon is acceptable with caveats, NEVER an ideal/strong match');
@@ -112,7 +112,16 @@ const controlled = { ...sample, estimatedTripRangeBRL: { min: 7000, max: 10000 }
 const controlledPreferences = { interests: ['cultura', 'natureza'], climate: 'any', month: 0, budget: '12000' };
 assert.equal(rankDestinations(COUNTRIES, controlledPreferences, [controlled])[0].tier, 'good');
 assert.equal(rankDestinations(COUNTRIES, { ...controlledPreferences, budget: '5000' }, [controlled]).length, 0);
-assert.equal(rankDestinations(COUNTRIES, { ...controlledPreferences, budget: '8000' }, [controlled]).length, 1);
+assert.equal(rankDestinations(COUNTRIES, { ...controlledPreferences, budget: '8000' }, [controlled]).length, 0);
+assert.equal(rankDestinations(COUNTRIES, { ...controlledPreferences, budget: '12000' }, [controlled]).length, 1);
+// #59: "até X" compara o valor típico (ponto médio) da faixa com o teto: R$ 4–8 mil e R$ 5–10,5 mil não passam em "até 5 mil".
+const cheap = { ...controlled, estimatedTripRangeBRL: { min: 4000, max: 7000 }, airfareBRL: [2000, 3000], localWeekBRL: [2000, 4000] };
+const wide = { ...controlled, estimatedTripRangeBRL: { min: 4000, max: 8000 }, airfareBRL: [2000, 3000], localWeekBRL: [2000, 5000] };
+const pricey = { ...controlled, estimatedTripRangeBRL: { min: 5000, max: 10500 }, airfareBRL: [2500, 5000], localWeekBRL: [2500, 5500] };
+assert.equal(rankDestinations(COUNTRIES, { ...controlledPreferences, budget: '8000' }, [cheap]).length, 1);
+assert.equal(rankDestinations(COUNTRIES, { ...controlledPreferences, budget: '5000' }, [wide]).length, 0);
+assert.equal(rankDestinations(COUNTRIES, { ...controlledPreferences, budget: '5000' }, [pricey]).length, 0);
+assert.equal(rank({ climate: 'any', month: 0, budget: '5000' }).length, 0, 'nenhum destino tem valor típico até R$ 5 mil');
 assert.equal(rankDestinations(COUNTRIES, controlledPreferences, [{ ...controlled, interests: { cultura: 3 } }]).length, 0);
 console.log(`${combinations} combinações verificadas; ${coverage.profiles.length} perfis / ${coverage.countryKeys.length} países; ${coverage.excluded.length} países fora da cobertura editorial.`);
 if (process.argv.includes('--coverage')) console.log('Excluídos:', coverage.excluded.map(key => COUNTRIES[key].namePt).join(', '));

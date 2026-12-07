@@ -2,8 +2,7 @@
 // VIP. Tudo calcula enquanto a pessoa digita ou toca; nada é enviado para fora.
 import { useEffect, useState } from 'react';
 import { AIRPORT_GUIDES, CARD_OFFERS, MILES_TABS } from '../../js/miles.data.js';
-import { cardMatches, filterLoungesByTerminal, findVerifiedLounges, impliedMilheiro, loungeNetworks, parseBrazilianNumber, milesPurchaseReference, rankAirportMatches, verifiedRecord } from '../../js/miles.tools.js';
-import { AWARD_PROGRAMS, MILHEIRO_REFERENCE_DATE } from '../../js/planner/planner.estimates.js';
+import { cardFieldSource, cardMatches, convertPoints, filterLoungesByTerminal, findVerifiedLounges, impliedMilheiro, loungeNetworks, parseBrazilianNumber, milesPurchaseReference, rankAirportMatches, verifiedRecord } from '../../js/miles.tools.js';
 import { app, useApp } from '../state/store.js';
 import { airports } from '../state/services.js';
 import { ExternalLink, Indicator, Provenance, tabKeys } from './ui.jsx';
@@ -11,11 +10,9 @@ import { t, useT } from '../state/i18n.js';
 
 const money = (value, cents = false) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 }).format(value);
 const number = value => Math.round(value).toLocaleString('pt-BR');
-const programOf = id => AWARD_PROGRAMS.find(program => program.id === id) ?? AWARD_PROGRAMS[0];
-
-const PROGRAMS = AWARD_PROGRAMS.map(program => [program.id, program.name]);
-const RATIOS = [[1, '1 : 1'], [2, '2 : 1'], [3, '3 : 1']];
-const bonuses = () => [0, 30, 50, 80, 100].map(value => [value, value ? `+${value}%` : t('miles.nobonus')]);
+const decimal = value => value.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+const RATIO_PRESETS = [1, 2, 3];
+const BONUS_PRESETS = [0, 30, 50, 80, 100];
 const priorities = () => ['points', 'lounges', 'international', 'nofee'].map(id => [id, t(`miles.prio.${id}`)]);
 const KEYS = MILES_TABS.map(tab => tab.key);
 
@@ -78,46 +75,41 @@ function Trust({ item }) {
 
 function Converter() {
   useT();
-  const [have, setHave] = useState('points');
   const [amountText, setAmountText] = useState('');
-  const [program, setProgram] = useState(AWARD_PROGRAMS[0].id);
-  const [ratio, setRatio] = useState(1);
-  const [bonus, setBonus] = useState(0);
-  const points = have === 'points';
-  const amount = readWhole(amountText);
-  const chosen = programOf(program);
-  const miles = amount ? (points ? Math.floor(amount / ratio * (1 + bonus / 100)) : amount) : 0;
+  const [ratioText, setRatioText] = useState('1');
+  const [bonusText, setBonusText] = useState('0');
+  const result = amountText.trim() ? convertPoints({ points: readWhole(amountText), ratio: ratioText, bonus: bonusText }) : null;
 
   return (
     <>
       <div className="miles-block">
         <h3 className="miles-block__title">{t('miles.conv.title')}</h3>
         <p className="miles-block__lead">{t('miles.conv.lead')}</p>
-        <span className="miles-field-label">{t('miles.have')}</span>
-        <Chips label={t('miles.have')} entries={[['points', t('miles.have.points')], ['miles', t('miles.have.miles')]]} value={have} onPick={setHave} />
         <label className="miles-field-label" htmlFor="miles-amount">{t('miles.amount')}</label>
         <input className="miles-search miles-amount" id="miles-amount" inputMode="numeric" autoComplete="off" placeholder={t('miles.amount.ph')} value={amountText} onChange={event => setAmountText(event.target.value)} />
-        <span className="miles-field-label">{t('miles.program')}</span>
-        <Chips label={t('miles.program')} entries={PROGRAMS} value={program} onPick={setProgram} />
-        <div className="miles-transfer" hidden={!points}>
-          <span className="miles-field-label">{t('miles.ratio')} <small>{t('miles.ratio.hint')}</small></span>
-          <Chips label={t('miles.ratio.aria')} entries={RATIOS} value={ratio} onPick={setRatio} />
-          <span className="miles-field-label">{t('miles.bonus')}</span>
-          <Chips label={t('miles.bonus')} entries={bonuses()} value={bonus} onPick={setBonus} />
-        </div>
+        <span className="miles-field-label">{t('miles.ratio')}</span>
+        <Chips label={t('miles.ratio.aria')} entries={RATIO_PRESETS.map(value => [String(value), `${value} : 1`])} value={ratioText.trim()} onPick={setRatioText} />
+        <label className="miles-field-label" htmlFor="miles-ratio">{t('miles.ratio.custom')}</label>
+        <input className="miles-search" id="miles-ratio" inputMode="decimal" autoComplete="off" placeholder={t('miles.ratio.ph')} value={ratioText} onChange={event => setRatioText(event.target.value)} />
+        <span className="miles-field-label">{t('miles.bonus')}</span>
+        <Chips label={t('miles.bonus')} entries={BONUS_PRESETS.map(value => [String(value), value ? `+${value}%` : t('miles.nobonus')])} value={bonusText.trim() === '' ? '0' : bonusText.trim()} onPick={setBonusText} />
+        <label className="miles-field-label" htmlFor="miles-bonus">{t('miles.bonus.custom')}</label>
+        <input className="miles-search" id="miles-bonus" inputMode="decimal" autoComplete="off" placeholder={t('miles.bonus.ph')} value={bonusText} onChange={event => setBonusText(event.target.value)} />
+        <p className="miles-footnote">{t('miles.conv.chipsnote')}</p>
+        <p className="miles-footnote">{t('miles.conv.formula')}</p>
         <div className="miles-convert-result" id="miles-convert-result" aria-live="polite">
-          {!amount ? <p className="miles-empty">{t('miles.enter')}</p> : (
-            <>
-              {points && <p className="miles-convert-result__from">{t('miles.from', { n: number(amount), ratio: ratio > 1 ? ` ÷ ${ratio}` : '', bonus: bonus ? t('miles.from.bonus', { n: bonus }) : '' })}</p>}
-              <strong className="miles-convert-result__big">{t('miles.result', { n: number(miles) })} <small>{chosen.name}</small></strong>
-              <p className="miles-convert-result__value">{t('miles.worth')} <strong>{money(miles / 1000 * chosen.milheiroBRL)}</strong></p>
-              <Provenance kind="estimate" detail={t('miles.ref.detail', { value: money(chosen.milheiroBRL) })} />
-            </>
-          )}
+          {!result ? <p className="miles-empty">{t('miles.enter')}</p>
+            : result.error ? <p className="miles-error">{t(result.error === 'range' ? 'miles.range' : 'miles.invalid')}</p> : (
+              <>
+                <p className="miles-convert-result__from">{t('miles.conv.calc', { points: number(result.points), ratio: decimal(result.ratio), bonus: decimal(result.bonus) })}</p>
+                <strong className="miles-convert-result__big">{t('miles.result', { n: number(result.miles) })}</strong>
+                <Provenance kind="calculated" detail={t('miles.conv.calcdetail')} />
+              </>
+            )}
         </div>
       </div>
       <Worth />
-      <p className="miles-footnote">{t('miles.foot.ref', { date: MILHEIRO_REFERENCE_DATE, list: AWARD_PROGRAMS.map(item => `${item.name} ${money(item.milheiroBRL)}`).join(' · ') })}</p>
+      <p className="miles-footnote">{t('miles.conv.foot')}</p>
     </>
   );
 }
@@ -146,7 +138,8 @@ function Worth() {
         {!result ? <p className="miles-empty">{t('miles.worth.fill')}</p>
           : result.error ? <p className="miles-error">{result.error}</p> : (
             <>
-              <p>{t('miles.worth.result', { value: money(result.milheiro, true), fare: money(result.fare, true), taxes: money(result.taxes, true), used: number(result.used) })}</p>
+              <p>{t('miles.worth.result', { value: money(result.milheiro, true) })}</p>
+              <p className="miles-footnote">{t('miles.worth.how', { fare: money(result.fare, true), taxes: money(result.taxes, true), used: number(result.used) })}</p>
               {PURCHASE_REFERENCE && <p>{t('miles.worth.ref', { price: money(PURCHASE_REFERENCE.brlPer1000, true) })} <ExternalLink href={PURCHASE_REFERENCE.sourceUrl}>{PURCHASE_REFERENCE.sourceName}</ExternalLink> ({PURCHASE_REFERENCE.date}).</p>}
               <Provenance kind="calculated" detail={t('miles.worth.calcdetail')} />
             </>
@@ -157,6 +150,22 @@ function Worth() {
 }
 
 // ---------- Cartões ----------
+
+const CARD_ROWS = [['network', 'miles.cards.network'], ['earning', 'miles.cards.points'], ['loyaltyProgram', 'miles.cards.program'], ['loungeAccess', 'miles.cards.lounges'], ['annualFee', 'miles.cards.fee'], ['feeWaiver', 'miles.cards.waiver']];
+
+// Todo valor mostrado leva fonte oficial e data; sem confirmação, aparece "não confirmado".
+function CardField({ card, field, label }) {
+  const source = cardFieldSource(card, field);
+  const shown = card[field] && source && verifiedRecord(card);
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>
+        {shown ? <>{card[field]} <small className="miles-trust"><ExternalLink href={source}>{t('miles.cards.source')}</ExternalLink>, {t('prov.on')} {card.verifiedAt}</small></> : t('miles.cards.unconfirmed')}
+      </dd>
+    </div>
+  );
+}
 
 function Cards() {
   useT();
@@ -177,9 +186,9 @@ function Cards() {
             <article className="miles-card" key={card.id}>
               <div className="miles-card__head"><h4>{card.name}</h4><small>{card.issuer}</small></div>
               <dl className="miles-facts">
-                {[[t('miles.cards.points'), card.earning], [t('miles.cards.lounges'), card.loungeAccess], [t('miles.cards.fee'), card.annualFee]].filter(([, value]) => value).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}
+                {CARD_ROWS.map(([field, label]) => <CardField key={field} card={card} field={field} label={t(label)} />)}
               </dl>
-              <Trust item={card} />
+              <p className="miles-trust">{t('miles.cards.indirect', { date: card.verifiedAt })}</p>
             </article>
           )) : <p className="miles-empty">{t('miles.cards.none')}</p>}
         </div>
@@ -247,7 +256,7 @@ function Lounges({ active }) {
       <input className="miles-search" id="miles-lounge-search" type="search" placeholder={t('miles.lounge.search.ph')} autoComplete="off" value={query} onChange={event => { setQuery(event.target.value); setAirport(null); setTerminal('all'); }} />
       <p className="sr-only" role="status">{choices.length ? t('miles.lounge.found', { n: choices.length }) : ''}</p>
       <div id="miles-lounge-airports" className="miles-airport-choices">
-        {choices.map(item => <button type="button" key={item.iata} onClick={() => choose(item)}>{item.iata} · {item.city} — {item.name}</button>)}
+        {choices.map(item => <button type="button" key={item.iata} onClick={() => choose(item)}>{item.iata} · {item.city} — {item.name}{hasLounges(item.iata) ? '' : ` (${t('miles.lounge.nodata')})`}</button>)}
       </div>
       <label className="miles-field-label" htmlFor="miles-lounge-network">{t('miles.lounge.access')}</label>
       <select className="miles-search" id="miles-lounge-network" value={network} onChange={event => setNetwork(event.target.value)}>
@@ -283,6 +292,11 @@ function LoungeResults({ airport, network, terminal, onClear }) {
         : matches.length ? matches.map(lounge => (
           <article className="miles-card" key={`${lounge.name}${lounge.terminal}`}>
             <div className="miles-card__head"><h5>{lounge.name}</h5><small>{lounge.terminal}</small></div>
+            <ul className="miles-tags" aria-label={t('miles.lounge.networks')}>
+              {lounge.networks?.length
+                ? lounge.networks.map(name => <li className="miles-tag" key={name}>{name}</li>)
+                : <li className="miles-tag miles-tag--muted">{t('miles.lounge.nonetwork')}</li>}
+            </ul>
             <p>{lounge.eligibility}</p>
             <Trust item={lounge} />
           </article>

@@ -41,6 +41,8 @@ export function tripRange(profile, month) {
 }
 
 const money = value => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+// #59: "até X" compara o valor típico (ponto médio) da faixa estimada com o teto.
+export const typicalCost = range => (range.min + range.max) / 2;
 export const formatTripRange = range => `${money(range.min)}–${money(range.max)}`;
 
 export function interestStrength(profile, interest, month) {
@@ -62,12 +64,12 @@ export function rankDestinations(countries, preferences, profiles = DESTINATION_
     const strengths = interests.map(interest => interestStrength(profile, interest, month));
     // Primary must be meaningful; a REAL but weaker secondary experience is fine
     // with an excellent primary (3+1). Never invent a missing interest (0).
-    if (!season || (climate !== 'any' && climate !== actualClimate) || range.min > band.ceiling
+    if (!season || (climate !== 'any' && climate !== actualClimate) || typicalCost(range) > band.ceiling
       || strengths[0] < 2 || strengths.some(strength => strength < 1)
       || (strengths.length === 2 && strengths[0] + strengths[1] < 4)) return [];
     const visaPreferred = Boolean(visaFree && isVisaFreeForBrazil(country));
     const fullBudget = Number.isFinite(band.ceiling) && range.max <= band.ceiling;
-    const narrowBudget = Number.isFinite(band.ceiling) && range.min > band.ceiling * 0.9;
+    const narrowBudget = Number.isFinite(band.ceiling) && typicalCost(range) > band.ceiling * 0.9;
     const tier = season >= 2 && strengths.every(strength => strength >= 2) && !narrowBudget ? 'strong' : 'good';
     const factors = {
       interests: strengths.reduce((sum, strength, index) => sum + strength * (index ? 5 : 8), 0),
@@ -80,7 +82,7 @@ export function rankDestinations(countries, preferences, profiles = DESTINATION_
       `Clima normalmente ${{ calor: 'quente', ameno: 'ameno', frio: 'frio' }[actualClimate]} em ${DISCOVERY_MONTHS[month]}, na região de ${profile.region}.`,
       ['Época desfavorável.', 'Época aceitável, com ressalvas e plano alternativo.', 'Boa época para este perfil turístico.', 'Uma das melhores épocas para este perfil turístico.'][season],
       Number.isFinite(band.ceiling)
-        ? fullBudget ? 'A faixa editorial cabe no teto escolhido; preços reais podem variar.' : 'O início da faixa não ultrapassa seu teto, mas o total pode excedê-lo; cote antes de decidir.'
+        ? fullBudget ? 'A faixa estimada cabe inteira no teto escolhido; preços reais podem variar.' : 'O valor típico da faixa cabe no teto, mas o máximo pode excedê-lo; cote antes de decidir.'
         : 'Orçamento sem teto definido; confira a faixa de planejamento.'
     ];
     if (visaPreferred) reasons.push('Isenção de visto no catálogo recebeu prioridade; confira condições e documentos no guia.');

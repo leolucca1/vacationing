@@ -143,7 +143,7 @@ assert.equal(flightSuggestion({ cash: { usd: { low: 800, high: 1400 }, brl: { lo
 const week = [{ localWeekBRL: [7000, 7000] }];
 const localFor = (days, nights, travelers, lodging = 'simple') => localCostSuggestion(week, { days, nights, travelers, lodging }).amountBRL;
 assert.equal(localFor(7, 7, 1), 7000, 'reproduz a referência');
-assert.equal(localCostSuggestion(week).amountBRL, 7000, 'sem datas: 7 dias e 7 noites');
+assert.equal(localCostSuggestion(week).amountBRL, localFor(8, 7, 1), 'sem datas: igual a "1 semana" (7 noites, 8 dias)');
 assert.equal(localFor(14, 13, 2), 21250, '2 pessoas dividem o quarto: 450 × 13 noites + 550 × 14 dias × 2');
 assert.equal(localFor(14, 13, 3), 34800, '3 pessoas: 2 quartos');
 assert.equal(localFor(7, 6, 1, 'hostel'), 4930, 'albergue: cama a 40% do quarto');
@@ -446,7 +446,13 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
   assert.equal(localCostRange(DESTINATION_PROFILES, { ...base, countryKey: 'Nowhere' }), null);
   const undated = localCostRange(DESTINATION_PROFILES, { ...base, startDate: null, endDate: null });
   assert.equal(undated.assumedStay, true);
-  assert.equal(undated.days, 7);
+  assert.equal(undated.days, 8);
+  assert.equal(undated.nights, 7, '#61: orçamento inicial = opção "1 semana" (7 noites)');
+  const { TRIP_DURATIONS: DURATIONS, tripNights: nightsOf, updateTrip: updateAny, createTrip: createAny } = await import('../js/planner/trip.model.js');
+  const weekOption = DURATIONS.find(item => item.label === '1 semana');
+  assert.equal(weekOption.days - 1, undated.nights, '#61: "1 semana" e orçamento inicial usam as mesmas 7 noites');
+  assert.equal(nightsOf({ duration: weekOption.days }), 7);
+  assert.equal(updateAny(createAny({ countryKey: 'Chile', idFactory }), { duration: 7 }).duration, 8, '#61: viagem salva com 7 dias migra para 1 semana');
   const region = DESTINATION_PROFILES.find(profile => profile.countryKey === 'Portugal');
   const narrowed = localCostRange(DESTINATION_PROFILES, { ...base, profileId: region.id });
   assert.ok(narrowed.low.total >= local.low.total && narrowed.high.total <= local.high.total, 'região escolhida restringe a faixa');
@@ -603,12 +609,12 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
   assert.ok(Object.values(PARTNERS).every(partner => partner.home.startsWith('https://')));
   const { monthFareReference } = await import('../js/planner/partners.js');
   const monthOffer = { price: { amount: '3200' }, foundOn: '2026-11-20' };
-  assert.equal(monthFareReference(trip, null, monthOffer, value => `R$ ${value}`).text, 'Para essas datas não há preço visto; no mês, a partir de R$ 3200 (visto em 20/11)');
+  assert.equal(monthFareReference(trip, null, monthOffer, value => `R$ ${value}`).text, 'Para essas datas não há preço visto; no mês, a partir de R$ 3200 (visto em 20/11/2026)');
   assert.equal(monthFareReference(trip, { price: { amount: '3000' } }, monthOffer), null, 'com preço visto nas datas: sem referência');
   assert.equal(monthFareReference({ ...trip, startDate: null }, null, monthOffer), null, 'sem datas exatas');
   assert.equal(monthFareReference(trip, null, null), null, 'sem tarifa do mês');
   assert.equal(monthFareReference(trip, null, { price: { amount: 'x' } }), null);
-  assert.equal(monthFareReference(trip, null, { price: { amount: '10' } }).seen, null, 'sem data de visto');
+  assert.match(monthFareReference(trip, null, { price: { amount: '10' } }).text, /consultado em \d{2}\/\d{2}\/\d{4}/, '#65: sem data de visto, mostra a data da consulta');
   const { klookUrl } = await import('../js/planner/partners.js');
   const klook = new URL(klookUrl('São Paulo'));
   assert.equal(klook.origin + klook.pathname, 'https://affiliate.klook.com/redirect');

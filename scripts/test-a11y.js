@@ -208,7 +208,7 @@ try {
   // Abre só a confirmação (nada é salvo) e limpa o hash para recarregar não reabrir.
   await load('#/JP/planejar');
   await focusIs('#wizard-title', 'link #/JP/planejar: foco na confirmação');
-  check(await evaluate("document.querySelector('#wizard-title')?.textContent === 'Planejar uma viagem para Japão?'"), 'link #/JP/planejar: confirmação do Japão');
+  check(await evaluate("document.querySelector('#wizard-title')?.textContent === 'Planejar uma viagem para o Japão?'"), 'link #/JP/planejar: confirmação do Japão');
   check(await evaluate("location.hash === '' && !document.querySelector('.country-panel--open')"), 'link #/JP/planejar: hash limpo e um painel por vez');
   await load('#/PT/i0/planejar');
   await focusIs('#wizard-title', 'link #/PT/i0/planejar: foco na confirmação');

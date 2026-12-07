@@ -5,6 +5,7 @@ import { useRecentFare, useRoute } from '../../hooks/useRoute.js';
 import { ExternalLink, Provenance } from '../../components/ui.jsx';
 import { PartnerNote } from '../../components/PartnerNote.jsx';
 import { wholeReais } from '../../country/Overview.jsx';
+import { fareSeen } from '../../../js/fare.date.js';
 import { t, useT } from '../../state/i18n.js';
 
 // `from`: onde fica o link no planejador (SubID da Travelpayouts; ver partners.js).
@@ -63,7 +64,7 @@ function FlightProtection({ trip, offer }) {
 // Preço visto recentemente por outros viajantes (Travelpayouts).
 function RecentFare({ offer }) {
   useT();
-  const seen = offer.foundOn ? offer.foundOn.split('-').reverse().slice(0, 2).join('/') : null;
+  const { date, observed } = fareSeen(offer.foundOn);
   const stops = offer.transfers === 0 ? t('partner.stop.direct') : Number.isInteger(offer.transfers) ? t(offer.transfers === 1 ? 'partner.stop.one' : 'partner.stop.many', { n: offer.transfers }) : '';
   return (
     <>
@@ -72,7 +73,7 @@ function RecentFare({ offer }) {
         <strong className="planner-fare__value">{wholeReais(Number(offer.price.amount))}</strong>
         <small>{[`${offer.origin} → ${offer.destination}`, stops].filter(Boolean).join(' · ')}</small>
       </div>
-      <Provenance kind="cached" detail={seen ? t('partner.fare.seen', { date: seen }) : t('partner.fare.recent')} />
+      <Provenance kind="cached" detail={t(observed ? 'partner.fare.seen' : 'fare.queried', { date })} />
       <p className="live-hotel__external"><PartnerLink href={offer.url} from="preco_visto">{t('partner.fare.link')}</PartnerLink></p>
     </>
   );

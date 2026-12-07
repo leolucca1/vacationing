@@ -4,6 +4,7 @@
 import { pt } from './pt.js';
 import { en } from './en.js';
 import { es } from './es.js';
+import { placeGrammar } from '../country.grammar.js';
 
 export const LANGUAGES = Object.freeze({ pt: 'Português', en: 'English', es: 'Español' });
 export const DICTIONARIES = Object.freeze({ pt, en, es });
@@ -29,5 +30,13 @@ export function applyLang(lang, root = typeof document === 'undefined' ? null : 
 /** t('chave', { n: 3 }): texto no idioma atual; sem a chave, português; sem nada, a própria chave. */
 export function t(key, params, lang = current) {
   const text = DICTIONARIES[lang]?.[key] ?? pt[key] ?? key;
-  return params ? text.replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match)) : text;
+  if (!params) return text;
+  // #67: {in}/{of}/{to} = preposição + artigo corretos ("no Chile", "do Chile", "para o Chile"),
+  // derivados de {name}, {place} ou {city}. Só os textos em português os usam.
+  let values = params;
+  if (/\{(in|of|to)\}/.test(text)) {
+    const base = [params.name, params.place, params.city].find(value => typeof value === 'string' && value);
+    if (base) values = { ...placeGrammar(base), ...params };
+  }
+  return text.replace(/\{(\w+)\}/g, (match, name) => (name in values ? String(values[name]) : match));
 }

@@ -200,6 +200,8 @@ export class AirportRepository {
         return { airport, score };
       })
       .filter(item => item.score > 0)
+      // Código IATA exato de 3 letras: sem acertos "no meio" de outros nomes (ex.: SCL -> Muscle Shoals).
+      .filter((item, _index, all) => item.score >= 70 || !(/^[a-z]{3}$/.test(normalized) && all.some(other => String(other.airport.iata ?? '').toLowerCase() === normalized)))
       .sort((a, b) => b.score - a.score)
       .slice(0, limit)
       .map(item => item.airport);

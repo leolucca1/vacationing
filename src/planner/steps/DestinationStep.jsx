@@ -99,5 +99,5 @@ function CityPicker({ trip, country }) {
       </>
     );
   }
-  return <div className="planner-question planner-city"><h4 className="planner-question__title">{t('dest.city.q', { name: country?.namePt || t('dest.city.q.default') })}</h4>{body}</div>;
+  return <div className="planner-question planner-city"><h4 className="planner-question__title">{country?.namePt ? t('dest.city.q', { name: country.namePt }) : t('dest.city.q.none')}</h4>{body}</div>;
 }

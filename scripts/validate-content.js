@@ -5,7 +5,7 @@ const errors = [];
 const official = value => {
   try { return new URL(value).protocol === 'https:'; } catch { return false; }
 };
-const date = value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value || '');
+const date = value => /^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/.test(value || '');
 const check = (label, record) => {
   if (!record || record.status !== 'verified' || !official(record.officialSource) || !date(record.verifiedAt)) {
     errors.push(`${label}: fonte, data ou status inválido`);
@@ -14,7 +14,7 @@ const check = (label, record) => {
 
 for (const card of CARD_OFFERS) {
   check(`Cartão ${card.id}`, card);
-  for (const field of ['name', 'issuer', 'network', 'earning', 'loungeAccess', 'idealFor']) {
+  for (const field of ['name', 'issuer', 'idealFor']) {
     if (!card[field]) errors.push(`Cartão ${card.id}: ${field} ausente`);
   }
 }

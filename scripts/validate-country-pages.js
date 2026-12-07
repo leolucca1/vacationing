@@ -1,6 +1,7 @@
 // Confere as páginas de país (paises/) e o sitemap: em dia com os dados (o
 // gerador produz exatamente o que está no disco), uma por país, com prévia de
 // compartilhamento completa e link para o globo.
+import { toCountry } from '../js/country.grammar.js';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { buildAll, SITE_URL } from './build-country-pages.js';
@@ -52,7 +53,7 @@ for (const country of countries) {
   assert.match(html, /property="og:image" content="https:\/\//, `${country.namePt}: imagem https`);
   assert.ok(html.includes(`href="../../#/${country.alpha2}"`), `${country.namePt}: link para o globo`);
   // Chamada principal (primeiro .cta): o planejador com o país já escolhido.
-  assert.equal(firstCta(html), `<a class="cta" href="../../#/${country.alpha2}/planejar">Planejar viagem para ${escapeHtml(country.namePt)}</a>`, `${country.namePt}: chamada principal leva ao planejador`);
+  assert.equal(firstCta(html), `<a class="cta" href="../../#/${country.alpha2}/planejar">Planejar viagem ${escapeHtml(toCountry(country.namePt))}</a>`, `${country.namePt}: chamada principal leva ao planejador`);
   const slug = countrySlug(country.namePt);
   assertTrail(html, `paises/${slug}`, [
     ['Início', SITE_URL],

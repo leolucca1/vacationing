@@ -64,10 +64,10 @@ export const FREE_STAYS = Object.freeze(['hosted', 'own']);
 export const TRIP_DURATIONS = Object.freeze([
   { days: 3, label: 'Fim de semana' },
   { days: 5, label: '5 dias' },
-  { days: 7, label: '1 semana' },
+  { days: 8, label: '1 semana' },
   { days: 10, label: '10 dias' },
-  { days: 14, label: '2 semanas' },
-  { days: 21, label: '3 semanas' },
+  { days: 15, label: '2 semanas' },
+  { days: 22, label: '3 semanas' },
   { days: 30, label: '1 mês' }
 ]);
 export const TRAVEL_GROUPS = Object.freeze({ solo: 'Sozinho', couple: 'Casal', family: 'Família', friends: 'Amigos' });
@@ -93,6 +93,9 @@ export const ORIGIN_AIRPORTS = Object.freeze([
   ['BEL', 'Belém'], ['MAO', 'Manaus'], ['GYN', 'Goiânia'], ['VIX', 'Vitória']
 ]);
 const DURATION_DAYS = new Set(TRIP_DURATIONS.map(item => item.days));
+// #61: semanas = N × 7 NOITES (7 noites = 8 dias). Viagens salvas com os valores antigos (7, 14, 21 dias) migram.
+const LEGACY_DURATION = Object.freeze({ 7: 8, 14: 15, 21: 22 });
+export const ONE_WEEK_STAY = Object.freeze({ days: 8, nights: 7 });
 const choice = (options, value) => (Object.hasOwn(options, value) ? value : null);
 
 // estimate = valor sugerido ou chutado; quote = preço encontrado pelo usuário;
@@ -339,7 +342,7 @@ export function normalizeTrip(raw, { countries = null, idFactory = randomId } = 
     checklist,
     itinerary: normalizeItinerary(raw.itinerary, { startDate, endDate }),
     month: Number.isInteger(raw.month) && raw.month >= 0 && raw.month <= 11 ? raw.month : null,
-    duration: DURATION_DAYS.has(raw.duration) ? raw.duration : null,
+    duration: DURATION_DAYS.has(raw.duration) ? raw.duration : LEGACY_DURATION[raw.duration] ?? null,
     group: choice(TRAVEL_GROUPS, raw.group),
     payWith: choice(PAY_OPTIONS, raw.payWith),
     flightPreference: choice(FLIGHT_PREFERENCES, raw.flightPreference),

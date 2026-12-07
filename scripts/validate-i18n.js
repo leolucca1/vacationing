@@ -5,7 +5,9 @@ import { readFile } from 'node:fs/promises';
 import { DICTIONARIES, LANGUAGES, applyLang, normalizeLang, t } from '../js/i18n/index.js';
 
 const { pt, en, es } = DICTIONARIES;
-const params = text => [...text.matchAll(/\{(\w+)\}/g)].map(match => match[1]).sort().join(',');
+// {in}/{of}/{to} (pt, #67) são derivados de {name}/{place}/{city}: contam como esse mesmo parâmetro.
+const GRAMMAR = new Set(['in', 'of', 'to', 'name', 'place', 'city']);
+const params = text => [...text.matchAll(/\{(\w+)\}/g)].map(match => (GRAMMAR.has(match[1]) ? 'base' : match[1])).sort().join(',');
 
 for (const [name, dictionary] of [['en', en], ['es', es]]) {
   for (const key of Object.keys(pt)) assert.ok(Object.hasOwn(dictionary, key), `${name}: falta a chave "${key}"`);

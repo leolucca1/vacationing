@@ -25,9 +25,25 @@ export function evaluateRedemption({ cashFare, points, fees }) {
   return { fare, used, taxes, replaced, perThousand: replaced / used * 1000 };
 }
 
-// Valor do milheiro implícito: o que a pessoa estaria pagando por 1.000 milhas
-// ao escolher o resgate, com os números que ela viu no site da companhia.
-// (preço em dinheiro − taxas) / milhas × 1000. Não emite veredito.
+// Pontos → milhas com paridade (pontos por 1 milha) e bônus (%) informados:
+// milhas = pontos ÷ paridade × (1 + bônus ÷ 100), arredondado para baixo.
+// Sem tabela de parceiros: paridade e bônus vêm sempre da pessoa.
+export function convertPoints({ points, ratio, bonus }) {
+  const used = parseBrazilianNumber(points, { whole: true });
+  const per = parseBrazilianNumber(ratio);
+  const extra = String(bonus ?? '').trim() === '' ? 0 : parseBrazilianNumber(bonus);
+  if (used === null || per === null || extra === null || used <= 0 || per <= 0 || extra < 0) return { error: 'invalid' };
+  if (used > 1000000000 || per > 1000 || extra > 1000) return { error: 'range' };
+  // Inteiros em centésimos evitam erro de ponto flutuante antes do arredondamento.
+  const ratioCents = Math.round(per * 100);
+  const bonusCents = Math.round(extra * 100);
+  const miles = Math.floor(used * (10000 + bonusCents) / (ratioCents * 100));
+  return { points: used, ratio: ratioCents / 100, bonus: bonusCents / 100, miles };
+}
+
+// Quanto cada 1.000 milhas substituem da passagem em dinheiro neste resgate,
+// com os números que a pessoa viu no site da companhia:
+// (preço em dinheiro − taxas) ÷ milhas × 1000. Não é preço de compra e não emite veredito.
 export function impliedMilheiro({ cashFare, miles, fees }) {
   const result = evaluateRedemption({ cashFare, points: miles, fees });
   return result.error ? result : { ...result, milheiro: result.perThousand };
@@ -45,9 +61,15 @@ export function milesPurchaseReference(reference) {
 }
 
 export function verifiedRecord(item) {
-  const date = /^(\d{4})-(\d{2})$/.exec(item?.verifiedAt ?? '');
+  const date = /^(\d{4})-(\d{2})(?:-(?:0[1-9]|[12]\d|3[01]))?$/.exec(item?.verifiedAt ?? '');
   if (item?.status !== 'verified' || !date || Number(date[2]) < 1 || Number(date[2]) > 12) return false;
   try { return new URL(item.officialSource).protocol === 'https:'; } catch { return false; }
+}
+
+// Fonte oficial https de um campo do cartão (fieldSources tem prioridade); null se não houver.
+export function cardFieldSource(card, field) {
+  const url = card?.fieldSources?.[field] ?? card?.officialSource;
+  try { return new URL(url).protocol === 'https:' ? url : null; } catch { return null; }
 }
 
 export function annualFeeAmount(card) {
@@ -113,6 +135,12 @@ function normalizeSearch(value) {
   return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
 
+// Consulta de 3 letras igual a um código IATA: só esse aeroporto e quem começa pela consulta
+// na cidade ou no nome entram; nunca trechos no meio de outro nome (ex.: "Muscle" para SCL).
+function hasExactCode(scored, term) {
+  return /^[a-z]{3}$/.test(term) && scored.some(item => normalizeSearch(item.airport.iata) === term);
+}
+
 export function rankAirportMatches(airports, query) {
   const term = normalizeSearch(query);
   if (!term) return [];
@@ -128,7 +156,7 @@ export function rankAirportMatches(airports, query) {
             : code.startsWith(term) || (term.length < 3 && icao.startsWith(term)) ? 45
               : normalizeSearch(airport.country) === term ? 20 : 0;
     return { airport, score };
-  }).filter(item => item.score > 0)
+  }).filter((item, _index, all) => item.score > 0 && (!hasExactCode(all, term) || item.score >= 70))
     .sort((a, b) => b.score - a.score || String(a.airport.iata).localeCompare(String(b.airport.iata)))
     .map(item => item.airport);
 }

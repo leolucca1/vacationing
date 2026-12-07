@@ -84,7 +84,7 @@ export default function Discovery({ open }) {
           isDisabled={id => prefs.interests.length >= MAX_INTERESTS && !prefs.interests.includes(id)} />
         <Filter label={t('disc.f.when')} name={t('disc.f.month')} className="discovery-chips--months" entries={DISCOVERY_MONTHS.map((label, index) => [index, monthName(index)])} isOn={index => prefs.month === index} onPick={index => change({ month: index })} />
         <Filter label={t('disc.f.climate')} name={t('disc.f.climate')} entries={Object.keys(CLIMATES).map(id => [id, t(`disc.climate.${id}`)])} isOn={id => prefs.climate === id} onPick={id => change({ climate: id })} />
-        <Filter label={t('disc.f.budget')} hint={t('disc.f.budget.hint')} name={t('disc.f.budget')} entries={budgetOptions()} isOn={id => prefs.budget === id} onPick={id => change({ budget: id })} />
+        <Filter label={t('disc.f.budget')} hint={t('disc.f.budget.hint2')} name={t('disc.f.budget')} entries={budgetOptions()} isOn={id => prefs.budget === id} onPick={id => change({ budget: id })} />
         <button type="button" className="discovery-chip discovery-chip--toggle" aria-pressed={prefs.visaFree} onClick={() => change({ visaFree: !prefs.visaFree })}><span aria-hidden="true">🛂 </span>{t('disc.f.visafree')}</button>
       </div>
 

@@ -5,7 +5,8 @@
 // estimativa da mesma categoria. Cada número diz de onde vem. Só cálculo: a tela
 // é src/planner/sections/TripCost.jsx.
 import { LOCAL_SHARES, localCostBreakdown, lodgingPerNight, ROUND_TRIP_FACTOR, tripCostOptions } from './planner.estimates.js';
-import { tripDays, tripNights, tripMonth, stepNumber, BUDGET_CATEGORIES, FREE_STAYS, STAY_TYPES } from './trip.model.js';
+import { fareSeen } from '../fare.date.js';
+import { ONE_WEEK_STAY, tripDays, tripNights, tripMonth, stepNumber, BUDGET_CATEGORIES, FREE_STAYS, STAY_TYPES } from './trip.model.js';
 import { cityCostParts, cityPricesFor } from './city.prices.js';
 import { formatBRL } from './money.js';
 
@@ -51,8 +52,8 @@ export function costProfile(profiles, trip) {
 export function localCostRange(profiles, trip, rates = null) {
   const profile = costProfile(profiles, trip);
   if (!profile) return null;
-  const days = tripDays(trip) ?? 7;
-  const nights = tripDays(trip) === null ? 7 : tripNights(trip);
+  const days = tripDays(trip) ?? ONE_WEEK_STAY.days;
+  const nights = tripDays(trip) === null ? ONE_WEEK_STAY.nights : tripNights(trip);
   const options = { days, nights, ...tripCostOptions(trip) };
   const [weekLow, weekHigh] = profile.localWeekBRL;
   const low = localCostBreakdown(weekLow, options);
@@ -254,7 +255,7 @@ export function costRowProvenance(row) {
   }
   if (row.kind === 'seen') {
     const dates = row.departureAt && row.returnAt ? `${shortDate(row.departureAt)}–${shortDate(row.returnAt)}` : null;
-    return { kind: 'cached', options: { label: 'Preço observado', detail: [dates ? `voo de ${dates}` : null, row.foundOn ? `visto em ${row.foundOn.split('-').reverse().slice(0, 2).join('/')}` : 'visto recentemente', 'Travelpayouts', 'pode ter mudado'].filter(Boolean).join(' · ') } };
+    return { kind: 'cached', options: { label: 'Preço observado', detail: [dates ? `voo de ${dates}` : null, (({ date, observed }) => `${observed ? 'visto' : 'consultado'} em ${date}`)(fareSeen(row.foundOn)), 'Travelpayouts', 'pode ter mudado'].filter(Boolean).join(' · ') } };
   }
   if (row.kind === 'sourced') return { kind: 'estimate', options: { label: 'Estimativa com preços de fonte', detail: [...new Set(row.sources.map(source => `${SOURCE_KIND[source.kind] ?? 'fonte'} de ${sourceDate(source.checkedOn)}`))].join('; ') } };
   if (row.kind === 'estimate') return { kind: 'estimate', options: { detail: 'faixa editorial, não é cotação' } };
@@ -296,5 +297,5 @@ export const BUDGET_TEXT = {
 /** Referência fora do total, em texto. */
 export function referenceText(reference) {
   const dates = reference.departureAt && reference.returnAt ? `${shortDate(reference.departureAt)}–${shortDate(reference.returnAt)}` : reference.departureAt ? `ida ${shortDate(reference.departureAt)}` : null;
-  return `${formatBRL(reference.amountBRL)} por pessoa${reference.oneWay ? ', só ida' : ', ida e volta'}${dates ? `, voo de ${dates}` : ''}${reference.foundOn ? `, visto em ${reference.foundOn.split('-').reverse().slice(0, 2).join('/')}` : ''} (Travelpayouts). Não entra no total: não é das suas datas.`;
+  return `${formatBRL(reference.amountBRL)} por pessoa${reference.oneWay ? ', só ida' : ', ida e volta'}${dates ? `, voo de ${dates}` : ''}${(({ date, observed }) => `, ${observed ? 'visto' : 'consultado'} em ${date}`)(fareSeen(reference.foundOn))} (Travelpayouts). Não entra no total: não é das suas datas.`;
 }

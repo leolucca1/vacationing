@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/three@0.160.1/ https://static.cloudflareinsights.com https://tpembars.com https://tpembar.com https://tp-em.cc https://emrld.cc https://mn-tz.ltd https://mn-tz.com https://mntzco.com https://tp.media 'sha256-stDiSUwFBGSDEUTSzSLECE34/djbyQnNl37EUFDizEo=' 'sha256-SA5dgBa4ztwPFMaqTQjmX+xNjUo+vyo2Pu6o5Glvkto='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://flagcdn.com https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://tpembars.com https://tpembar.com https://tp-em.cc https://emrld.cc https://mn-tz.ltd https://mn-tz.com https://mntzco.com https://tp.media; connect-src 'self' https://cdn.jsdelivr.net/npm/ https://olinda.bcb.gov.br https://traveling-api.travelingorgsenac.workers.dev https://cloudflareinsights.com https://tpembars.com https://tpembar.com https://tp-em.cc https://emrld.cc https://mn-tz.ltd https://mn-tz.com https://mntzco.com https://tp.media; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/three@0.160.1/ https://static.cloudflareinsights.com https://tpembars.com https://tpembar.com https://tp-em.cc https://emrld.cc https://mn-tz.ltd https://mn-tz.com https://mntzco.com https://tp.media 'sha256-stDiSUwFBGSDEUTSzSLECE34/djbyQnNl37EUFDizEo=' 'sha256-2UxceZxe+E47B5VRXbLcpuEa48BCbqScnTDpRYxLpl4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://flagcdn.com https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://tpembars.com https://tpembar.com https://tp-em.cc https://emrld.cc https://mn-tz.ltd https://mn-tz.com https://mntzco.com https://tp.media; connect-src 'self' https://cdn.jsdelivr.net/npm/ https://olinda.bcb.gov.br https://traveling-api.travelingorgsenac.workers.dev https://cloudflareinsights.com https://tpembars.com https://tpembar.com https://tp-em.cc https://emrld.cc https://mn-tz.ltd https://mn-tz.com https://mntzco.com https://tp.media; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cuba: visto eletrônico para brasileiros e melhor época</title>
   <meta name="description" content="Cuba: brasileiro pede visto eletrônico antes de embarcar. O que ver, moeda e custo: planeje grátis no Vacationing.">
@@ -153,10 +153,14 @@
       var offer = body && body.offers && body.offers[0];
       if (!offer || String(offer.url).indexOf('https://www.aviasales.com/') !== 0) return;
       var price = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(Number(offer.price.amount));
-      var seen = offer.foundOn ? offer.foundOn.split('-').reverse().slice(0, 2).join('/') : '';
+      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(offer.foundOn || ''));
+      var t = new Date();
+      var pad = function (n) { return String(n).padStart(2, '0'); };
+      var seen = m ? m[3] + '/' + m[2] + '/' + m[1] : pad(t.getDate()) + '/' + pad(t.getMonth() + 1) + '/' + t.getFullYear();
+      var seenVerb = m ? 'visto' : 'consultado';
       box.querySelector('[data-price]').textContent = price;
       box.querySelector('[data-when]').textContent = 'Ida e volta em ' + names[next.getMonth()] + ', por pessoa' + (offer.transfers === 0 ? ', voo direto' : '') + '.';
-      box.querySelector('[data-seen]').textContent = 'Preço visto ' + (seen ? 'em ' + seen + ' ' : 'recentemente ') + 'por outros viajantes; pode ter mudado.';
+      box.querySelector('[data-seen]').textContent = 'Preço ' + seenVerb + ' em ' + seen + ' por outros viajantes; pode ter mudado.';
       box.querySelector('a').href = offer.url;
       box.hidden = false;
     }).catch(function () {});

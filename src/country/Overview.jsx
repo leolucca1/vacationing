@@ -5,6 +5,7 @@ import { brasiliaTimezoneNote } from '../../js/timezone.br.js';
 import { localPerBrl } from '../../js/fx.service.js';
 import { loadCities, searchCities, topCities } from '../../js/geo/cities.js';
 import { summaryFor } from '../../js/summaries.js';
+import { fareSeen } from '../../js/fare.date.js';
 import { PARTNERS, klookUrl, tagPartnerUrl } from '../../js/planner/partners.js';
 import { cheapestFlight } from '../../js/api/prices.client.js';
 import { useApp, useExternal } from '../state/store.js';
@@ -230,13 +231,14 @@ function Partners({ country }) {
   useT();
   const { value: offer } = useAsync(() => recentFare(country), [country.key]);
   const root = useRef(null);
+  const seen = fareSeen(offer?.foundOn);
   return (
     <section className="content-section country-partners" id="country-partners" aria-labelledby="partners-title" ref={root}>
       <h3 className="section-heading" id="partners-title">{t('ov.partners.title')}</h3>
       {offer && (
         <p className="partner-price">
           {t('ov.partners.price', { name: country.namePt, price: wholeReais(Number(offer.price.amount)), month: new Intl.DateTimeFormat(locale(), { month: 'long' }).format(new Date(offer.departureAt ?? Date.now())) }).split(/<\/?b>/).map((part, index) => (index % 2 ? <strong key={index}>{part}</strong> : part))}{' '}
-          <Provenance kind="cached" tag="span" detail={t('ov.partners.seen')} />{' '}
+          <Provenance kind="cached" tag="span" detail={t(seen.observed ? 'ov.partners.seen.on' : 'fare.queried.others', { date: seen.date })} />{' '}
           <ExternalLink href={tagPartnerUrl(offer.url, 'globo_pais_preco')} sponsored>{t('ov.partners.seeaviasales')}</ExternalLink>
         </p>
       )}

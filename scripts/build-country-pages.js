@@ -24,6 +24,7 @@ import { createTrip } from '../js/planner/trip.model.js';
 import { convertToBRL, rateTable } from '../js/planner/currency.js';
 import { CITY_PRICES } from '../js/planner/city.prices.js';
 import { displayCityName } from '../js/geo/city.names.js';
+import { inCountry, ofCountry, toCountry } from '../js/country.grammar.js';
 
 // Endereço público do site. Ao trocar de domínio, mude aqui e rode o gerador.
 export const SITE_URL = 'https://vacationing.com.br/';
@@ -46,10 +47,14 @@ const PRICE_SCRIPT = `<script>
       var offer = body && body.offers && body.offers[0];
       if (!offer || String(offer.url).indexOf('https://www.aviasales.com/') !== 0) return;
       var price = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(Number(offer.price.amount));
-      var seen = offer.foundOn ? offer.foundOn.split('-').reverse().slice(0, 2).join('/') : '';
+      var m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(String(offer.foundOn || ''));
+      var t = new Date();
+      var pad = function (n) { return String(n).padStart(2, '0'); };
+      var seen = m ? m[3] + '/' + m[2] + '/' + m[1] : pad(t.getDate()) + '/' + pad(t.getMonth() + 1) + '/' + t.getFullYear();
+      var seenVerb = m ? 'visto' : 'consultado';
       box.querySelector('[data-price]').textContent = price;
       box.querySelector('[data-when]').textContent = 'Ida e volta em ' + names[next.getMonth()] + ', por pessoa' + (offer.transfers === 0 ? ', voo direto' : '') + '.';
-      box.querySelector('[data-seen]').textContent = 'Preço visto ' + (seen ? 'em ' + seen + ' ' : 'recentemente ') + 'por outros viajantes; pode ter mudado.';
+      box.querySelector('[data-seen]').textContent = 'Preço ' + seenVerb + ' em ' + seen + ' por outros viajantes; pode ter mudado.';
       box.querySelector('a').href = offer.url;
       box.hidden = false;
     }).catch(function () {});
@@ -139,7 +144,7 @@ const VISA_TITLE = {
   evisa: name => `${name}: visto eletrônico para brasileiros e melhor época`,
   'visa-on-arrival': name => `${name}: visto na chegada para brasileiros e melhor época`,
   authorization: name => `${name}: autorização eletrônica para brasileiros e melhor época`,
-  'visa-required': name => `Visto para ${name}: o que o brasileiro precisa e melhor época`,
+  'visa-required': name => `Visto ${toCountry(name)}: regras para brasileiros e melhor época`,
   domestic: name => `${name}: guia de viagem, melhor época e o que ver`,
   unknown: name => `${name}: guia para brasileiros, melhor época e o que ver`
 };
@@ -274,7 +279,7 @@ ${items.map((item, i) => (i === items.length - 1
 // Chamada principal: o planejador já com o destino escolhido (só a confirmação;
 // nada é salvo até a pessoa confirmar). O globo fica como link secundário.
 function planLinks(name, planHref, globeHref) {
-  return `<a class="cta" href="${planHref}">Planejar viagem para ${escapeHtml(name)}</a>
+  return `<a class="cta" href="${planHref}">Planejar viagem ${escapeHtml(toCountry(name))}</a>
     <a class="cta-alt" href="${globeHref}">Ver ${escapeHtml(name)} no globo 3D</a>`;
 }
 
@@ -394,7 +399,7 @@ ${faq.map(([question, answer]) => `      <h3>${escapeHtml(question)}</h3>
     <h2>Planeje com parceiros</h2>
     <ul class="partners">
       <li><a href="${escapeHtml(tagPartnerUrl(PARTNERS.aviasales.home, `pais_${subIdPart(country.namePt)}`))}" rel="noopener sponsored">Comparar passagens no Aviasales ↗</a></li>
-      <li><a href="${escapeHtml(tagPartnerUrl(klookUrl(country.namePt), `pais_${subIdPart(country.namePt)}`))}" rel="noopener sponsored">Passeios em ${escapeHtml(country.namePt)} no Klook ↗</a></li>
+      <li><a href="${escapeHtml(tagPartnerUrl(klookUrl(country.namePt), `pais_${subIdPart(country.namePt)}`))}" rel="noopener sponsored">Passeios ${escapeHtml(inCountry(country.namePt))} no Klook ↗</a></li>
       <li><a href="${escapeHtml(tagPartnerUrl(PARTNERS.tiqets.home, `pais_${subIdPart(country.namePt)}`))}" rel="noopener sponsored">Ingressos de museus e atrações no Tiqets ↗</a></li>
       <li><a href="${escapeHtml(tagPartnerUrl(PARTNERS.yesim.home, `pais_${subIdPart(country.namePt)}`))}" rel="noopener sponsored">Internet no destino: eSIM no Yesim ↗</a></li>
     </ul>
@@ -486,8 +491,8 @@ export function capitalPage(country, city, other = null) {
   const visa = visaInfo(country);
   const months = bestMonths(country);
   const image = landmarks[0]?.media.url ?? `${SITE_URL}og-image.png`;
-  const longTitle = name === country.namePt ? `O que fazer em ${name}: pontos turísticos e dicas` : `O que fazer em ${name}, ${country.namePt}: pontos turísticos e dicas`;
-  const title = longTitle.length <= 65 ? longTitle : `O que fazer em ${name}: pontos turísticos e dicas`;
+  const longTitle = name === country.namePt ? `O que fazer ${inCountry(name)}: pontos turísticos e dicas` : `O que fazer ${inCountry(name)}, ${country.namePt}: pontos turísticos e dicas`;
+  const title = longTitle.length <= 65 ? longTitle : `O que fazer ${inCountry(name)}: pontos turísticos e dicas`;
   const span = monthSpans(country);
   const visaShort = VISA_SHORT[country.visaPolicyBR?.eligibility] ?? VISA_SHORT.unknown;
   const description = clip(`${name}: ${landmarks.slice(0, 3).map(item => item.name).join(', ')}. ${visaShort.charAt(0).toUpperCase()}${visaShort.slice(1)}${span ? `; melhor época: ${span}` : ''}. Planeje a viagem grátis no Vacationing.`, 158);
@@ -502,7 +507,7 @@ export function capitalPage(country, city, other = null) {
     ['Aeroporto', !other && country.airport ? `${country.airport}${country.airportCity ? ` · ${country.airportCity}` : ''}` : null]
   ].filter(([, value]) => value);
   const faq = [
-    [`O que ver em ${name}?`, sentence(landmarks.map(item => item.name).join(', '))],
+    [`O que ver ${inCountry(name)}?`, sentence(landmarks.map(item => item.name).join(', '))],
     [`${name}: brasileiro precisa de visto?`, visa.domestic
       ? 'Não. É destino nacional: basta documento de identidade válido.'
       : `${sentence(visa.detail)} Regras mudam: confirme na fonte oficial antes de comprar a passagem.`],
@@ -537,7 +542,7 @@ export function capitalPage(country, city, other = null) {
 ${facts.map(([label, value]) => `      <div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('\n')}
     </dl>
 
-    <h2>O que ver em ${escapeHtml(name)}</h2>
+    <h2>O que ver ${escapeHtml(inCountry(name))}</h2>
     <ul class="places">
 ${landmarks.map(item => `      <li>
         <img src="${escapeHtml(item.media.url)}"${imgSrcset(item.media.url)} alt="${escapeHtml(item.name)}" loading="lazy" decoding="async">
@@ -568,9 +573,9 @@ ${faq.map(([question, answer]) => `      <h3>${escapeHtml(question)}</h3>
 
     <h2>Planeje com parceiros</h2>
     <ul class="partners">
-      <li><a href="${escapeHtml(tagPartnerUrl(klookUrl(name), `cidade_${subIdPart(name)}`))}" rel="noopener sponsored">Passeios em ${escapeHtml(name)} no Klook ↗</a></li>
+      <li><a href="${escapeHtml(tagPartnerUrl(klookUrl(name), `cidade_${subIdPart(name)}`))}" rel="noopener sponsored">Passeios ${escapeHtml(inCountry(name))} no Klook ↗</a></li>
       <li><a href="${escapeHtml(tagPartnerUrl(PARTNERS.tiqets.home, `cidade_${subIdPart(name)}`))}" rel="noopener sponsored">Ingressos de museus e atrações no Tiqets ↗</a></li>
-      <li><a href="${escapeHtml(tagPartnerUrl(PARTNERS.radicalstorage.home, `cidade_${subIdPart(name)}`))}" rel="noopener sponsored">Onde deixar a mala em ${escapeHtml(name)}: guarda-volumes no Radical Storage ↗</a></li>
+      <li><a href="${escapeHtml(tagPartnerUrl(PARTNERS.radicalstorage.home, `cidade_${subIdPart(name)}`))}" rel="noopener sponsored">Onde deixar a mala ${escapeHtml(inCountry(name))}: guarda-volumes no Radical Storage ↗</a></li>
       <li><a href="${escapeHtml(tagPartnerUrl(PARTNERS.aviasales.home, `cidade_${subIdPart(name)}`))}" rel="noopener sponsored">Comparar passagens no Aviasales ↗</a></li>
       <li><a href="${escapeHtml(tagPartnerUrl(PARTNERS.yesim.home, `cidade_${subIdPart(name)}`))}" rel="noopener sponsored">Internet no destino: eSIM no Yesim ↗</a></li>
     </ul>
@@ -580,7 +585,7 @@ ${faq.map(([question, answer]) => `      <h3>${escapeHtml(question)}</h3>
 
     <footer>
       Informações editoriais do Vacationing, revisadas em fontes públicas; preços e regras mudam. Atualizado em ${PAGES_UPDATED.split('-').reverse().join('/')}.
-      <br><a href="${countryPath}">Guia de ${escapeHtml(country.namePt)}</a> · <a href="../../${COUNTRY_PAGES_DIR}/">Todos os países</a> · <a href="../../cupons.html">Cupons</a> · <a href="../../parceiros.html">Parceiros</a> · <a href="../../privacidade.html">Privacidade</a>
+      <br><a href="${countryPath}">Guia ${escapeHtml(ofCountry(country.namePt))}</a> · <a href="../../${COUNTRY_PAGES_DIR}/">Todos os países</a> · <a href="../../cupons.html">Cupons</a> · <a href="../../parceiros.html">Parceiros</a> · <a href="../../privacidade.html">Privacidade</a>
     </footer>
   </main>
 </body>
@@ -606,7 +611,7 @@ export function airportSection(name, entry, rates) {
   const date = checkedDate(item.checkedOn);
   const approx = low && high ? ` (cerca de ${brlRange(low.amountBRL, high.amountBRL)})` : '';
   const round = low && high ? `, ou cerca de ${brlRange(low.amountBRL * 2, high.amountBRL * 2)} na ida e volta` : '';
-  return `    <h2>Do aeroporto ao centro de ${escapeHtml(name)}</h2>
+  return `    <h2>Do aeroporto ao centro ${escapeHtml(ofCountry(name))}</h2>
     <p>${escapeHtml(plain(item.covers).replace(/^./, letter => letter.toUpperCase()))}.</p>
     <p><strong>Por trecho, por pessoa:</strong> ${escapeHtml(moneyRange(item.low, item.high, item.currency))}${approx}${round}.</p>
     <p class="muted"><small>${item.kind === 'official' ? 'Fonte oficial' : 'Fonte'}: <a href="${escapeHtml(url)}" rel="noopener">${escapeHtml(plain(item.label) || new URL(url).hostname)}</a>${date ? `, conferida em ${date}` : ''}. Tarifas mudam; o valor em reais é aproximado, com o câmbio do Banco Central usado nas páginas de custo.</small></p>
@@ -650,7 +655,7 @@ export function itinerarySection(name, landmarks, { showCity = false } = {}) {
   const plans = itineraryPlans(landmarks);
   if (!plans) return '';
   const label = item => `${escapeHtml(item.name)}${showCity && item.city ? ` <small>(${escapeHtml(item.city)})</small>` : ''}`;
-  return `    <h2>Sugestão de roteiro para ${escapeHtml(name)}</h2>
+  return `    <h2>Sugestão de roteiro ${escapeHtml(toCountry(name))}</h2>
     <p class="note">Ponto de partida montado só com as atrações verificadas do Vacationing, sem horários nem tempo de deslocamento. Ajuste ao seu ritmo e confira funcionamento e ingressos antes de ir.${showCity && new Set(plans[0].parts.flat().map(item => item.city)).size > 1 ? ' Os pontos ficam em cidades diferentes: considere o tempo de deslocamento entre elas.' : ''}</p>
 ${plans.map(plan => `    <h3>Roteiro de ${plan.days} dias</h3>
     <ol class="foods">
@@ -850,12 +855,12 @@ export function costPage({ country, countryKey, city, entry, slug }, rates, fxDa
     { name: country.namePt, url: `${SITE_URL}${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/`, href: `../../${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/` },
     { name: `Quanto custa: ${name}`, url }
   ]);
-  const title = `Quanto custa viajar para ${name}: gastos de 7 dias`;
-  const description = clip(`Gastos de 7 dias em ${name} sem passagem: ${brlRange(soloLow, soloHigh)} para 1 pessoa e ${brlRange(pairLow, pairHigh)} para 2. ${sourced.map(key => COST_LABELS[key].toLowerCase()).join(', ')} com fonte e data.`, 158);
+  const title = `Quanto custa viajar ${toCountry(name)}: gastos de 7 dias`;
+  const description = clip(`Gastos de 7 dias ${inCountry(name)} sem passagem: ${brlRange(soloLow, soloHigh)} para 1 pessoa e ${brlRange(pairLow, pairHigh)} para 2. ${sourced.map(key => COST_LABELS[key].toLowerCase()).join(', ')} com fonte e data.`, 158);
   const faq = [
-    [`Quanto custa uma semana em ${name}?`, `Sem passagem, de ${brlRange(soloLow, soloHigh)} para uma pessoa e de ${brlRange(pairLow, pairHigh)} para duas, em hospedagem simples, com câmbio do Banco Central de ${fxDate.split('-').reverse().join('/')}.`],
-    [`Quanto custa comer em ${name}?`, one.parts.food.basis === 'sourced' ? `Cerca de ${brlRange(one.parts.food.low / 7, one.parts.food.high / 7)} por pessoa por dia, com 2 refeições em restaurante simples e um café da manhã.` : ''],
-    [`Quanto custa o transporte em ${name}?`, one.parts.transport.basis === 'sourced' ? `Cerca de ${brlRange(one.parts.transport.low / 7, one.parts.transport.high / 7)} por pessoa por dia, com 4 viagens de transporte público.` : '']
+    [`Quanto custa uma semana ${inCountry(name)}?`, `Sem passagem, de ${brlRange(soloLow, soloHigh)} para uma pessoa e de ${brlRange(pairLow, pairHigh)} para duas, em hospedagem simples, com câmbio do Banco Central de ${fxDate.split('-').reverse().join('/')}.`],
+    [`Quanto custa comer ${inCountry(name)}?`, one.parts.food.basis === 'sourced' ? `Cerca de ${brlRange(one.parts.food.low / 7, one.parts.food.high / 7)} por pessoa por dia, com 2 refeições em restaurante simples e um café da manhã.` : ''],
+    [`Quanto custa o transporte ${inCountry(name)}?`, one.parts.transport.basis === 'sourced' ? `Cerca de ${brlRange(one.parts.transport.low / 7, one.parts.transport.high / 7)} por pessoa por dia, com 4 viagens de transporte público.` : '']
   ].filter(([, answer]) => answer);
   const jsonLd = { '@context': 'https://schema.org', '@graph': [
     { '@type': 'WebPage', name: title, description, url, dateModified: '2026-12-06' },
@@ -864,7 +869,7 @@ export function costPage({ country, countryKey, city, entry, slug }, rates, fxDa
   ] };
   const row = key => `      <tr><th scope="row">${COST_LABELS[key]}</th><td class="num">${brlRange(one.parts[key].low, one.parts[key].high)}</td><td class="num">${brlRange(two.parts[key].low, two.parts[key].high)}</td><td>${one.parts[key].basis === 'sourced' ? 'com fonte' : 'estimativa'}</td></tr>`;
   const date = value => String(value).split('-').reverse().join('/');
-  return `${head({ title, description, url, image: `${SITE_URL}og-image.png`, imageAlt: `Quanto custa viajar para ${name}`, jsonLd })}
+  return `${head({ title, description, url, image: `${SITE_URL}og-image.png`, imageAlt: `Quanto custa viajar ${toCountry(name)}`, jsonLd })}
 <body>
   <main>
     ${trail.html}
@@ -872,11 +877,11 @@ export function costPage({ country, countryKey, city, entry, slug }, rates, fxDa
       <img src="https://flagcdn.com/w80/${country.alpha2.toLowerCase()}.png" alt="" width="56" height="42">
       <div>
         <div class="eyebrow">${escapeHtml(country.namePt)} · custo da viagem</div>
-        <h1>Quanto custa viajar para ${escapeHtml(name)}</h1>
+        <h1>Quanto custa viajar ${escapeHtml(toCountry(name))}</h1>
       </div>
     </div>
-    <p class="lead">Uma semana em ${escapeHtml(name)}, sem a passagem, sai de <strong>${brlRange(soloLow, soloHigh)}</strong> para uma pessoa e de <strong>${brlRange(pairLow, pairHigh)}</strong> para duas (um quarto de casal).</p>
-    <a class="cta" href="${plan}">Calcular a minha viagem para ${escapeHtml(name)}</a>
+    <p class="lead">Uma semana ${escapeHtml(inCountry(name))}, sem a passagem, sai de <strong>${brlRange(soloLow, soloHigh)}</strong> para uma pessoa e de <strong>${brlRange(pairLow, pairHigh)}</strong> para duas (um quarto de casal).</p>
+    <a class="cta" href="${plan}">Calcular a minha viagem ${escapeHtml(toCountry(name))}</a>
 
     <h2>Gastos de 7 dias na cidade</h2>
     <table class="cost">
@@ -890,7 +895,7 @@ ${keys.map(row).join('\n')}
 
     <h2>Passagem</h2>
     <p>O preço da passagem muda muito com a data e a cidade de saída. Veja o valor real para as suas datas:</p>
-    <p><a href="${escapeHtml(tagPartnerUrl(PARTNERS.aviasales.home, tag))}" rel="noopener sponsored">Comparar passagens para ${escapeHtml(name)} no Aviasales ↗</a></p>
+    <p><a href="${escapeHtml(tagPartnerUrl(PARTNERS.aviasales.home, tag))}" rel="noopener sponsored">Comparar passagens ${escapeHtml(toCountry(name))} no Aviasales ↗</a></p>
 
 ${sources.length ? `    <h2>De onde vêm os preços</h2>
     <ul class="partners">
@@ -905,16 +910,16 @@ ${faq.map(([question, answer]) => `      <h3>${escapeHtml(question)}</h3>
 
     <h2>Economize na viagem</h2>
     <ul class="partners">
-      <li><a href="${escapeHtml(tagPartnerUrl(klookUrl(name), tag))}" rel="noopener sponsored">Passeios em ${escapeHtml(name)} no Klook ↗</a></li>
+      <li><a href="${escapeHtml(tagPartnerUrl(klookUrl(name), tag))}" rel="noopener sponsored">Passeios ${escapeHtml(inCountry(name))} no Klook ↗</a></li>
       <li><a href="${escapeHtml(tagPartnerUrl(PARTNERS.yesim.home, tag))}" rel="noopener sponsored">Internet no destino: eSIM no Yesim ↗</a></li>
     </ul>
     <p class="muted"><small>Links de parceiro: o Vacationing pode receber comissão, sem custo extra para você. <a href="../../parceiros.html">Saiba mais</a></small></p>
 
-    <a class="cta" href="${plan}">Calcular a minha viagem para ${escapeHtml(name)}</a>
+    <a class="cta" href="${plan}">Calcular a minha viagem ${escapeHtml(toCountry(name))}</a>
 
     <footer>
       Preços mudam: confira as datas de cada fonte. Atualizado em 06/12/2026.
-      <br>${guidePath ? `<a href="${guidePath}">Guia de ${escapeHtml(name)}</a> · ` : ''}<a href="../../${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/">Guia de ${escapeHtml(country.namePt)}</a> · <a href="../../${COUNTRY_PAGES_DIR}/">Todos os países</a> · <a href="../../cupons.html">Cupons</a> · <a href="../../parceiros.html">Parceiros</a> · <a href="../../privacidade.html">Privacidade</a>
+      <br>${guidePath ? `<a href="${guidePath}">Guia ${escapeHtml(ofCountry(name))}</a> · ` : ''}<a href="../../${COUNTRY_PAGES_DIR}/${countrySlug(country.namePt)}/">Guia ${escapeHtml(ofCountry(country.namePt))}</a> · <a href="../../${COUNTRY_PAGES_DIR}/">Todos os países</a> · <a href="../../cupons.html">Cupons</a> · <a href="../../parceiros.html">Parceiros</a> · <a href="../../privacidade.html">Privacidade</a>
     </footer>
   </main>
 </body>
@@ -1125,7 +1130,7 @@ export async function buildAll() {
     const list = nearby(country);
     if (!files[path] || !list.length) continue;
     const items = list.map(other => `      <li><a href="../${countrySlug(other.namePt)}/">${escapeHtml(other.namePt)}</a> <small>${escapeHtml(VISA_SHORT[other.visaPolicyBR?.eligibility] ?? VISA_SHORT.unknown)}</small></li>`).join('\n');
-    files[path] = files[path].replace('\n    <footer>', `\n    <h2>Perto de ${escapeHtml(country.namePt)}</h2>\n    <ul class="partners">\n${items}\n    </ul>\n\n    <footer>`);
+    files[path] = files[path].replace('\n    <footer>', `\n    <h2>Perto ${escapeHtml(ofCountry(country.namePt))}</h2>\n    <ul class="partners">\n${items}\n    </ul>\n\n    <footer>`);
   }
   // Guias (país e capital): "Meses mais indicados" com link para a página de cada mês.
   const monthLinks = country => {

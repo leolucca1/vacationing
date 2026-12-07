@@ -8,7 +8,7 @@
 // passam por câmbio.
 import { evaluateRedemption } from '../miles.tools.js';
 import { formatProvenanceDate } from '../provenance.js';
-import { LODGING_LEVELS, normalizeLine, tripDays, tripNights } from './trip.model.js';
+import { LODGING_LEVELS, normalizeLine, ONE_WEEK_STAY, tripDays, tripNights } from './trip.model.js';
 import { convertToBRL, rateFor } from './currency.js';
 import { formatBRL } from './money.js';
 
@@ -107,10 +107,10 @@ export function localCostBreakdown(weekPerPersonBRL, { days, nights, travelers =
 /** Opções do perfil de custo que vêm da viagem. */
 export const tripCostOptions = trip => ({ travelers: trip.travelers, lodging: trip.lodging, stay: trip.stay ?? null, style: trip.style ?? null, transport: trip.transport ?? null });
 
-// Sem datas, usa a própria referência: 7 dias e 7 noites.
+// Sem datas, usa a referência de "1 semana": 7 noites (8 dias), a mesma opção do passo a passo.
 function stayLength(trip) {
   const days = tripDays(trip);
-  return days === null ? { days: 7, nights: 7 } : { days, nights: tripNights(trip) };
+  return days === null ? { ...ONE_WEEK_STAY } : { days, nights: tripNights(trip) };
 }
 
 /**
@@ -131,7 +131,7 @@ export function localCostSuggestion(profiles, { trip = null, days = null, nights
   const reviewed = usable.map(profile => profile.reviewedOn).filter(Boolean).sort();
   const regions = [...new Set(usable.map(profile => profile.region).filter(Boolean))];
   const basis = { weekMid, weekLow, weekHigh, ...(regions.length ? { regions: regions.slice(0, 2).join('; ') } : {}), ...(reviewed[0] ? { reviewedOn: reviewed[0] } : {}) };
-  const stay = trip ? stayLength(trip) : Number.isInteger(days) && days > 0 ? { days, nights: Number.isInteger(nights) ? nights : days - 1 } : { days: 7, nights: 7 };
+  const stay = trip ? stayLength(trip) : Number.isInteger(days) && days > 0 ? { days, nights: Number.isInteger(nights) ? nights : days - 1 } : { ...ONE_WEEK_STAY };
   const options = { ...stay, ...(trip ? tripCostOptions(trip) : { travelers, lodging }) };
   return {
     amountBRL: roundTo(localCostBreakdown(weekMid, options).total, 10),

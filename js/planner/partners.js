@@ -5,6 +5,7 @@
 // Aviasales aceita o marcador de parceiro em qualquer endereço, então a busca
 // vai preenchida com origem, destino, datas e passageiros da viagem. Os demais
 // parceiros usam o link curto gerado no painel (página inicial do parceiro).
+import { fareSeen } from '../fare.date.js';
 export const PARTNER_MARKER = '806253';
 
 export const PARTNERS = Object.freeze({
@@ -75,9 +76,9 @@ export function monthFareReference(trip, exactOffer, monthOffer, format = value 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(trip?.startDate ?? '') || exactOffer) return null;
   const amount = Number(monthOffer?.price?.amount);
   if (!Number.isFinite(amount) || amount <= 0) return null;
-  const seen = /^\d{4}-\d{2}-\d{2}/.test(monthOffer.foundOn ?? '') ? monthOffer.foundOn.split('-').reverse().slice(0, 2).join('/') : null;
+  const { date: seen, observed } = fareSeen(monthOffer.foundOn);
   const price = format(amount);
-  return { price, seen, text: `Para essas datas não há preço visto; no mês, a partir de ${price}${seen ? ` (visto em ${seen})` : ''}` };
+  return { price, seen, text: `Para essas datas não há preço visto; no mês, a partir de ${price} (${observed ? 'visto' : 'consultado'} em ${seen})` };
 }
 
 // Klook: o link de parceiro aceita o destino em k_site, então abre a busca de

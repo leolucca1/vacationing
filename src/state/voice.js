@@ -1,5 +1,6 @@
 // Voz: reconhecimento de fala, leitura em voz alta e execução dos comandos.
 // O que cada frase significa está em js/accessibility.js (puro, testado em Node).
+import { toCountry } from '../../js/country.grammar.js';
 import { useSyncExternalStore } from 'react';
 import { COUNTRIES } from '../../js/countries.dataset.js';
 import { VOICE_EXAMPLES, VOICE_MORE, normalize, parseVoiceCommand, rankVoices } from '../../js/accessibility.js';
@@ -179,7 +180,7 @@ export async function runCommand({ action, value }) {
     case 'select': globe.map?.selectCenter(); return say('Abrindo o que está no centro.');
     case 'plan': {
       const result = await plan(value);
-      if (result) return say(typeof result === 'string' ? `Planejando uma viagem para ${result}.` : 'Abrindo o planejamento.');
+      if (result) return say(typeof result === 'string' ? `Planejando uma viagem ${toCountry(result)}.` : 'Abrindo o planejamento.');
       return say(value ? `Não encontrei "${value}". Diga, por exemplo: planejar viagem para o Brasil.` : 'Para qual lugar? Diga, por exemplo: planejar viagem para o Brasil.');
     }
     case 'discover': openDiscovery(); return say('Abrindo Descobrir destinos.');

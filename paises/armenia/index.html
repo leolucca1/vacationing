@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/three@0.160.1/ https://static.cloudflareinsights.com https://tpembars.com https://tpembar.com https://tp-em.cc https://emrld.cc https://mn-tz.ltd https://mn-tz.com https://mntzco.com https://tp.media 'sha256-stDiSUwFBGSDEUTSzSLECE34/djbyQnNl37EUFDizEo=' 'sha256-SA5dgBa4ztwPFMaqTQjmX+xNjUo+vyo2Pu6o5Glvkto='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://flagcdn.com https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://tpembars.com https://tpembar.com https://tp-em.cc https://emrld.cc https://mn-tz.ltd https://mn-tz.com https://mntzco.com https://tp.media; connect-src 'self' https://cdn.jsdelivr.net/npm/ https://olinda.bcb.gov.br https://traveling-api.travelingorgsenac.workers.dev https://cloudflareinsights.com https://tpembars.com https://tpembar.com https://tp-em.cc https://emrld.cc https://mn-tz.ltd https://mn-tz.com https://mntzco.com https://tp.media; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/three@0.160.1/ https://static.cloudflareinsights.com https://tpembars.com https://tpembar.com https://tp-em.cc https://emrld.cc https://mn-tz.ltd https://mn-tz.com https://mntzco.com https://tp.media 'sha256-stDiSUwFBGSDEUTSzSLECE34/djbyQnNl37EUFDizEo=' 'sha256-2UxceZxe+E47B5VRXbLcpuEa48BCbqScnTDpRYxLpl4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://flagcdn.com https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://tpembars.com https://tpembar.com https://tp-em.cc https://emrld.cc https://mn-tz.ltd https://mn-tz.com https://mntzco.com https://tp.media; connect-src 'self' https://cdn.jsdelivr.net/npm/ https://olinda.bcb.gov.br https://traveling-api.travelingorgsenac.workers.dev https://cloudflareinsights.com https://tpembars.com https://tpembar.com https://tp-em.cc https://emrld.cc https://mn-tz.ltd https://mn-tz.com https://mntzco.com https://tp.media; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Armênia sem visto para brasileiros: melhor época e o que ver</title>
   <meta name="description" content="Armênia: brasileiro entra sem visto. Melhor época: mai–jun e set–out. O que ver, moeda e custo: planeje grátis no Vacationing.">
@@ -93,7 +93,7 @@
         <h1>Armênia</h1>
       </div>
     </div>
-    <a class="cta" href="../../#/AM/planejar">Planejar viagem para Armênia</a>
+    <a class="cta" href="../../#/AM/planejar">Planejar viagem para a Armênia</a>
     <a class="cta-alt" href="../../#/AM">Ver Armênia no globo 3D</a>
     <p class="muted"><small>No Vacationing: planejador de viagem passo a passo, cidades, estados, voos e milhas no globo 3D.</small></p>
 
@@ -154,10 +154,14 @@
       var offer = body && body.offers && body.offers[0];
       if (!offer || String(offer.url).indexOf('https://www.aviasales.com/') !== 0) return;
       var price = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(Number(offer.price.amount));
-      var seen = offer.foundOn ? offer.foundOn.split('-').reverse().slice(0, 2).join('/') : '';
+      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(offer.foundOn || ''));
+      var t = new Date();
+      var pad = function (n) { return String(n).padStart(2, '0'); };
+      var seen = m ? m[3] + '/' + m[2] + '/' + m[1] : pad(t.getDate()) + '/' + pad(t.getMonth() + 1) + '/' + t.getFullYear();
+      var seenVerb = m ? 'visto' : 'consultado';
       box.querySelector('[data-price]').textContent = price;
       box.querySelector('[data-when]').textContent = 'Ida e volta em ' + names[next.getMonth()] + ', por pessoa' + (offer.transfers === 0 ? ', voo direto' : '') + '.';
-      box.querySelector('[data-seen]').textContent = 'Preço visto ' + (seen ? 'em ' + seen + ' ' : 'recentemente ') + 'por outros viajantes; pode ter mudado.';
+      box.querySelector('[data-seen]').textContent = 'Preço ' + seenVerb + ' em ' + seen + ' por outros viajantes; pode ter mudado.';
       box.querySelector('a').href = offer.url;
       box.hidden = false;
     }).catch(function () {});
@@ -180,16 +184,16 @@
     <h2>Planeje com parceiros</h2>
     <ul class="partners">
       <li><a href="https://aviasales.tpm.lv/Eg0icasT?sub_id=pais_armenia" rel="noopener sponsored">Comparar passagens no Aviasales ↗</a></li>
-      <li><a href="https://affiliate.klook.com/redirect?aid=api%7C13694%7C06faab81c58f40e7a915a1d89-806253%7Cpid%7C806253&amp;k_site=https%3A%2F%2Fwww.klook.com%2Fpt-BR%2Fsearch%2Fresult%2F%3Fquery%3DArm%25C3%25AAnia" rel="noopener sponsored">Passeios em Armênia no Klook ↗</a></li>
+      <li><a href="https://affiliate.klook.com/redirect?aid=api%7C13694%7C06faab81c58f40e7a915a1d89-806253%7Cpid%7C806253&amp;k_site=https%3A%2F%2Fwww.klook.com%2Fpt-BR%2Fsearch%2Fresult%2F%3Fquery%3DArm%25C3%25AAnia" rel="noopener sponsored">Passeios na Armênia no Klook ↗</a></li>
       <li><a href="https://tiqets.tpm.lv/75M0ZNHQ?sub_id=pais_armenia" rel="noopener sponsored">Ingressos de museus e atrações no Tiqets ↗</a></li>
       <li><a href="https://yesim.tpm.lv/q8EBVN9W?sub_id=pais_armenia" rel="noopener sponsored">Internet no destino: eSIM no Yesim ↗</a></li>
     </ul>
     <p class="muted"><small>Links de parceiro: o Vacationing pode receber comissão, sem custo extra para você. <a href="../../parceiros.html">Saiba mais</a></small></p>
 
-    <a class="cta" href="../../#/AM/planejar">Planejar viagem para Armênia</a>
+    <a class="cta" href="../../#/AM/planejar">Planejar viagem para a Armênia</a>
     <a class="cta-alt" href="../../#/AM">Ver Armênia no globo 3D</a>
 
-    <h2>Perto de Armênia</h2>
+    <h2>Perto da Armênia</h2>
     <ul class="partners">
       <li><a href="../azerbaijao/">Azerbaijão</a> <small>visto eletrônico para brasileiros</small></li>
       <li><a href="../georgia/">Geórgia</a> <small>sem visto para brasileiros</small></li>

@@ -7893,3 +7893,32 @@ export function searchCountries(query, limit = 8) {
     .slice(0, limit)
     .map(item => item.key);
 }
+
+/**
+ * Busca de países E cidades (capital e cidades com pontos turísticos): "Santiago" →
+ * { key: 'Chile', city: 'Santiago' }. Sem acento e sem diferença de maiúsculas.
+ * Países vêm primeiro; `city` é null quando o resultado é o próprio país.
+ * @returns {Array<{ key: string, city: string|null }>}
+ */
+export function searchPlaces(query, limit = 8) {
+  const normalized = normalizeLookupKey(query);
+  if (!normalized) return [];
+  const results = searchCountries(query, limit).map(key => ({ key, city: null, score: 100 }));
+  for (const [key, country] of Object.entries(COUNTRIES)) {
+    const names = [country.capital, ...(country.landmarks ?? []).map(item => item.city)].filter(Boolean);
+    for (const name of names) {
+      const candidate = normalizeLookupKey(name);
+      const score = candidate === normalized ? 90 : candidate.startsWith(normalized) ? 70 : candidate.includes(normalized) && normalized.length >= 3 ? 45 : 0;
+      if (score) results.push({ key, city: name, score: score + (name === country.capital ? 5 : 0) });
+    }
+  }
+  const unique = new Map();
+  for (const item of results) {
+    const id = `${item.key}|${normalizeLookupKey(item.city)}`;
+    if (!unique.has(id)) unique.set(id, item);
+  }
+  return [...unique.values()]
+    .sort((a, b) => b.score - a.score || COUNTRIES[a.key].namePt.localeCompare(COUNTRIES[b.key].namePt, 'pt-BR') || String(a.city).localeCompare(String(b.city), 'pt-BR'))
+    .slice(0, limit)
+    .map(({ key, city }) => ({ key, city }));
+}
