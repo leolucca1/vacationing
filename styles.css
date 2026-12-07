@@ -4136,3 +4136,7 @@ h3.section-heading, h4.section-heading { margin-top: 0; }
   text-align: center;
   pointer-events: none;
 }
+
+.miles-divergent ul { margin: 0 0 .25rem; padding-left: 1.1rem; }
+.miles-divergent__note { display: block; margin-top: .25rem; }
+.miles-lounge-types { margin-top: 1.5rem; }

@@ -614,7 +614,7 @@ export function airportSection(name, entry, rates) {
   return `    <h2>Do aeroporto ao centro ${escapeHtml(ofCountry(name))}</h2>
     <p>${escapeHtml(plain(item.covers).replace(/^./, letter => letter.toUpperCase()))}.</p>
     <p><strong>Por trecho, por pessoa:</strong> ${escapeHtml(moneyRange(item.low, item.high, item.currency))}${approx}${round}.</p>
-    <p class="muted"><small>${item.kind === 'official' ? 'Fonte oficial' : 'Fonte'}: <a href="${escapeHtml(url)}" rel="noopener">${escapeHtml(plain(item.label) || new URL(url).hostname)}</a>${date ? `, conferida em ${date}` : ''}. Tarifas mudam; o valor em reais é aproximado, com o câmbio do Banco Central usado nas páginas de custo.</small></p>
+    <p class="muted"><small>${item.kind === 'official' ? 'Fonte oficial' : 'Fonte'}: <a href="${escapeHtml(url)}" rel="noopener">${escapeHtml(plain(item.label) || new URL(url).hostname)}</a>${item.kind === 'estimate' ? ' (estimativa, fonte não oficial)' : ''}${date ? `, conferida em ${date}` : ''}. Tarifas mudam; o valor em reais é aproximado, com o câmbio do Banco Central usado nas páginas de custo.</small></p>
 
 `;
 }

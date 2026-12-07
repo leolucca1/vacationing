@@ -1,8 +1,8 @@
 // Milhas: conversor (pontos → milhas → reais e "vale a pena?"), cartões e salas
 // VIP. Tudo calcula enquanto a pessoa digita ou toca; nada é enviado para fora.
 import { useEffect, useState } from 'react';
-import { AIRPORT_GUIDES, CARD_OFFERS, MILES_TABS } from '../../js/miles.data.js';
-import { cardFieldSource, cardMatches, convertPoints, filterLoungesByTerminal, findVerifiedLounges, impliedMilheiro, loungeNetworks, parseBrazilianNumber, milesPurchaseReference, rankAirportMatches, verifiedRecord } from '../../js/miles.tools.js';
+import { AIRPORT_GUIDES, CARD_OFFERS, LOUNGE_TYPES, MILES_TABS } from '../../js/miles.data.js';
+import { cardFieldSource, isDivergent, cardMatches, convertPoints, filterLoungesByTerminal, findVerifiedLounges, impliedMilheiro, loungeNetworks, parseBrazilianNumber, milesPurchaseReference, rankAirportMatches, verifiedRecord } from '../../js/miles.tools.js';
 import { app, useApp } from '../state/store.js';
 import { airports } from '../state/services.js';
 import { ExternalLink, Indicator, Provenance, tabKeys } from './ui.jsx';
@@ -157,6 +157,21 @@ const CARD_ROWS = [['network', 'miles.cards.network'], ['earning', 'miles.cards.
 function CardField({ card, field, label }) {
   const source = cardFieldSource(card, field);
   const shown = card[field] && source && verifiedRecord(card);
+  if (shown && isDivergent(card[field])) {
+    const { values, sources } = card[field];
+    return (
+      <div className="miles-divergent">
+        <dt>{label}</dt>
+        <dd>
+          <ul>{values.map(value => <li key={value}>{value}</li>)}</ul>
+          <small className="miles-trust">
+            {sources.map((url, index) => <span key={url}>{index > 0 && ' · '}<ExternalLink href={url}>{t('miles.divergent.source', { n: index + 1 })}</ExternalLink></span>)}, {t('prov.on')} {card.verifiedAt}
+          </small>
+          <strong className="miles-divergent__note"> {t('miles.divergent.note')}</strong>
+        </dd>
+      </div>
+    );
+  }
   return (
     <div>
       <dt>{label}</dt>
@@ -276,7 +291,28 @@ function Lounges({ active }) {
       <div id="miles-lounge-results" className="miles-airport-results" aria-live="polite">
         <LoungeResults airport={airport} network={network} terminal={terminal} onClear={() => { setNetwork('all'); setTerminal('all'); }} />
       </div>
+      <LoungeTypes />
     </div>
+  );
+}
+
+// Como cada rede de salas funciona, com fonte oficial, data e se a leitura foi direta ou indireta.
+function LoungeTypes() {
+  useT();
+  return (
+    <section className="miles-lounge-types" aria-labelledby="miles-lounge-types-title">
+      <h4 id="miles-lounge-types-title">{t('miles.types.title')}</h4>
+      {LOUNGE_TYPES.filter(verifiedRecord).map(item => (
+        <article className="miles-card" key={item.id}>
+          <div className="miles-card__head"><h5>{item.name}</h5></div>
+          <p>{item.explanation}</p>
+          <p className="miles-trust">
+            <ExternalLink href={item.officialSource}>{t('miles.official')}</ExternalLink>, {t('prov.on')} {item.verifiedAt}
+            {' · '}{item.verification === 'direct' ? t('miles.types.direct') : t('miles.types.indirect')}
+          </p>
+        </article>
+      ))}
+    </section>
   );
 }
 

@@ -88,7 +88,7 @@ function Row({ row, partner, onStep }) {
       {row.formula && <small className="trip-cost__note">{row.formula}</small>}
       {row.covers && <small className="trip-cost__note">{t('cost.covers', { text: row.covers })}</small>}
       {row.sources?.length > 0 && (
-        <small className="trip-cost__note">{t('cost.source')}: {row.sources.map((source, index) => <span key={source.url}>{index > 0 && '; '}<ExternalLink href={source.url}>{source.label}</ExternalLink>{source.fxDate && t('cost.fx', { date: source.fxDate.split('-').reverse().join('/') })}{priceStaleness(source.checkedOn) && <em className="trip-cost__stale"> ({priceStaleness(source.checkedOn)})</em>}</span>)}</small>
+        <small className="trip-cost__note">{t('cost.source')}: {row.sources.map((source, index) => <span key={source.url}>{index > 0 && '; '}<ExternalLink href={source.url}>{source.label}</ExternalLink>{source.kind === 'estimate' && t('cost.unofficial')}{source.fxDate && t('cost.fx', { date: source.fxDate.split('-').reverse().join('/') })}{priceStaleness(source.checkedOn) && <em className="trip-cost__stale"> ({priceStaleness(source.checkedOn)})</em>}</span>)}</small>
       )}
       <div className="trip-cost__foot">
         <Provenance kind={kind} tag="span" {...options} />

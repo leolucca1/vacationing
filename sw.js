@@ -3,7 +3,7 @@
 // guardada só é usada quando não há conexão. Guarda o que a pessoa já abriu
 // (páginas, scripts, dados, three.js e mapa da CDN), nunca as chamadas ao
 // backend de preços (preço velho não pode parecer atual).
-const CACHE = 'traveling-dd2cbe4a78cd';
+const CACHE = 'traveling-b293e30e6be4';
 const CDN = ['https://cdn.jsdelivr.net/', 'https://fonts.googleapis.com/', 'https://fonts.gstatic.com/', 'https://flagcdn.com/'];
 
 self.addEventListener('install', event => {

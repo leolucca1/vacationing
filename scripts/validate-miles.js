@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { AIRPORT_GUIDES, CARD_FIELDS, CARD_OFFERS, UPGRADE_METHODS } from '../js/miles.data.js';
+import { AIRPORT_GUIDES, CARD_FIELDS, CARD_OFFERS, LOUNGE_TYPES, UPGRADE_METHODS } from '../js/miles.data.js';
 import { AirportRepository } from '../js/airports.repository.js';
-import { annualFeeAmount, cardFieldSource, cardMatches, convertPoints, evaluateRedemption, impliedMilheiro, milesPurchaseReference, filterLoungesByTerminal, findVerifiedLounges, loungeNetworks, parseBrazilianNumber, rankAirportMatches, verifiedRecord } from '../js/miles.tools.js';
+import { annualFeeAmount, cardFieldSource, cardFieldSources, cardFieldText, isDivergent, cardMatches, convertPoints, evaluateRedemption, impliedMilheiro, milesPurchaseReference, filterLoungesByTerminal, findVerifiedLounges, loungeNetworks, parseBrazilianNumber, rankAirportMatches, verifiedRecord } from '../js/miles.tools.js';
 
 const result = evaluateRedemption({ cashFare: 'R$ 4.200,00', points: '80.000', fees: 'R$ 350,00' });
 assert.equal(result.replaced, 3850);
@@ -48,19 +48,34 @@ for (const bad of [null, {}, { ...ref, date: '2026-13' }, { ...ref, date: undefi
 
 assert.equal(CARD_OFFERS.length, 8);
 for (const card of CARD_OFFERS) { assert.ok(verifiedRecord(card), card.id); assert.equal(annualFeeAmount(card) === null, !card.annualFee, card.id); }
+// Divergentes: o MAIOR valor entra em annualFeeAmount (conservador).
+assert.equal(annualFeeAmount(CARD_OFFERS.find(c => c.id === 'santander-unlimited')), 2199.96);
+assert.equal(annualFeeAmount(CARD_OFFERS.find(c => c.id === 'latam-visa-infinite')), 1356);
 // Todo campo exibido precisa de fonte oficial https e data; sem isso o valor tem de ser null (a tela mostra "não confirmado").
 for (const card of CARD_OFFERS) {
   assert.match(card.officialSource, /^https:\/\//, card.id);
   assert.match(card.verifiedAt, /^\d{4}-(0[1-9]|1[0-2])$/, card.id);
   assert.ok(['direct', 'indirect'].includes(card.verification), card.id);
   for (const field of CARD_FIELDS) {
-    assert.ok(card[field] === null || (typeof card[field] === 'string' && card[field].trim()), `${card.id}.${field}`);
+    if (isDivergent(card[field])) assert.ok(cardFieldSources(card, field).length >= 2 && cardFieldText(card, field), `${card.id}.${field} divergente precisa de >=2 fontes https`);
+    else if (card[field] && typeof card[field] === 'object') assert.fail(`${card.id}.${field}: objeto divergente inválido (divergent:true, >=2 values e >=2 fontes https)`);
+    else assert.ok(card[field] === null || (typeof card[field] === 'string' && card[field].trim()), `${card.id}.${field}`);
     if (card[field]) assert.ok(cardFieldSource(card, field), `${card.id}.${field} sem fonte https`);
   }
   for (const [field, url] of Object.entries(card.fieldSources ?? {})) {
     assert.ok(CARD_FIELDS.includes(field) && /^https:\/\//.test(url) && card[field], `${card.id}.fieldSources.${field}`);
   }
 }
+// Redes de salas: fonte https, data AAAA-MM e verificação direta/indireta.
+assert.equal(LOUNGE_TYPES.length, 5);
+for (const item of LOUNGE_TYPES) {
+  assert.match(item.officialSource, /^https:\/\//, item.id);
+  assert.match(item.verifiedAt, /^\d{4}-(0[1-9]|1[0-2])$/, item.id);
+  assert.ok(['direct', 'indirect'].includes(item.verification), item.id);
+  assert.ok(verifiedRecord(item), item.id);
+  assert.equal(item.verifiedAt, '2026-12', item.id);
+}
+for (const lang of ['pt', 'en', 'es']) assert.ok(readFileSync(new URL(`../js/i18n/${lang}.js`, import.meta.url), 'utf8').includes('// miles.divergent (2026-12)'), lang);
 const profiles = [
   { trips: 'start', lounge: 'none', abroad: 'rare', fee: 'avoid', values: ['points'] },
   { trips: '6+', lounge: 'important', abroad: 'sometimes', fee: 'conditional', values: ['lounges'] },
@@ -72,7 +87,7 @@ for (const preferences of profiles) {
   assert.ok(matches.length >= 2);
   assert.equal(matches.some(match => match.card.id === 'itau-private-visa'), false);
   for (const match of matches) {
-    assert.ok(match.reasons.every(reason => [match.card.earning, match.card.loyaltyProgram, match.card.loungeAccess, match.card.travelBenefits, match.card.annualFee].some(fact => fact && reason.includes(fact))), match.card.id);
+    assert.ok(match.reasons.every(reason => [match.card.earning, match.card.loyaltyProgram, cardFieldText(match.card, 'loungeAccess'), match.card.travelBenefits, cardFieldText(match.card, 'annualFee')].some(fact => fact && reason.includes(fact))), match.card.id);
   }
 }
 assert.equal(cardMatches(CARD_OFFERS, { trips: 'start', lounge: 'none', abroad: 'rare', fee: 'any', values: ['simple'] }).matches[0].score, 0);

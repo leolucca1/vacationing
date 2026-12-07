@@ -523,14 +523,14 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
     assert.equal(comfort.parts.lodging.basis, 'editorial', 'categoria sem fonte continua estimativa editorial');
     const noRates = localCostRange(DESTINATION_PROFILES, scl, null);
     assert.equal(noRates.parts.food.basis, 'editorial', 'sem câmbio, sem conversão de preço em peso');
-    // Traslado do aeroporto: categoria própria, só com tarifa oficial; Santiago não tem item.
-    assert.equal(sclLocal.parts.transfer, undefined, 'Santiago sem fonte oficial de traslado: sem categoria');
-    assert.ok(!tripCostSummary({ trip: scl, local: sclLocal, now: at }).rows.some(row => row.id === 'transfer'), 'sem item, sem linha de traslado');
+    // Traslado do aeroporto: categoria própria, com tarifa oficial ou estimativa rotulada (fonte não oficial).
+    assert.equal(sclLocal.parts.transfer.basis, 'sourced', 'Santiago: traslado Centropuerto com fonte');
+    assert.ok(tripCostSummary({ trip: scl, local: sclLocal, now: at }).rows.some(row => row.id === 'transfer'), 'Santiago: linha de traslado');
     const { CITY_PRICES } = await import('../js/planner/city.prices.js');
     for (const [key, entry] of Object.entries(CITY_PRICES)) {
       if (!entry.items.airport) continue;
       const item = entry.items.airport;
-      assert.ok(item.url?.startsWith('https://') && /^\d{4}-\d{2}-\d{2}$/.test(item.checkedOn) && item.currency && item.kind === 'official', `${key}: traslado com url, data, moeda e tarifa oficial`);
+      assert.ok(item.url?.startsWith('https://') && item.label && /^\d{4}-\d{2}-\d{2}$/.test(item.checkedOn) && item.currency && ['official', 'estimate'].includes(item.kind), `${key}: traslado com url, rótulo, data, moeda e tipo official ou estimate`);
     }
     const rome = createTrip({ countryKey: 'Italy', city: { id: 'IT-1', name: 'Roma', lat: 41.9, lng: 12.5 }, startDate: '2026-12-10', endDate: '2026-12-17', travelers: 2, stay: 'hotel', lodging: 'simple', idFactory });
     const romeLocal = localCostRange(DESTINATION_PROFILES, rome, rates);

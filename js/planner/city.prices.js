@@ -7,7 +7,8 @@
 // Tipos de preço (kind):
 //   'listing'  anúncios vistos numa data, não cotação das datas da viagem;
 //   'survey'   levantamento de preços (ex.: Numbeo), com o mês da coleta;
-//   'official' tarifa oficial publicada, com a data de vigência.
+//   'official' tarifa oficial publicada, com a data de vigência;
+//   'estimate' estimativa de fontes não oficiais (só no item airport), sempre rotulada.
 import { convertToBRL } from './currency.js';
 import { STYLE_FACTORS } from './planner.estimates.js';
 
@@ -17,6 +18,8 @@ export const CITY_PRICES = Object.freeze({
   'Chile:santiago': Object.freeze({
     city: 'Santiago',
     items: Object.freeze({
+      // Traslado: Centropuerto, Aeroporto SCL → Metro República/Pajaritos/Terminal Sur; por pessoa e trecho.
+      airport: { low: 2500, high: 2500, currency: 'CLP', kind: 'official', checkedOn: '2026-12-07', covers: 'ida e volta Aeroporto SCL ↔ cidade de ônibus Centropuerto (2 trechos por pessoa, CLP 2.500 por trecho, até Metro República, Metro Pajaritos ou Terminal Sur); não inclui o metrô até o hotel, táxi nem aplicativo', label: 'Centropuerto (site oficial), tarifa do trecho aeroporto ↔ cidade', url: 'https://www.centropuerto.cl/' },
       // Quarto privativo simples, cobrado por quarto e noite, conforme a ocupação:
       // 1 adulto = quarto individual; 2 adultos = quarto duplo (casal ou twin).
       // Piso: tarifa publicada no site oficial do Hostal Forestal ("por noche
@@ -64,6 +67,8 @@ export const CITY_PRICES = Object.freeze({
   'Argentina:san carlos de bariloche': Object.freeze({
     city: 'Bariloche',
     items: Object.freeze({
+      // Traslado: linha 72 (Mi Bus / Transporte Amancay), centro ↔ Aeroporto BRC; tarifa municipal em vigor desde 08/07/2026.
+      airport: { low: 7144.09, high: 7144.09, currency: 'ARS', kind: 'official', checkedOn: '2026-12-07', covers: 'ida e volta centro ↔ Aeroporto Internacional de Bariloche de ônibus urbano, linha 72 (2 trechos por pessoa, ARS 7.144,09 por trecho, vigente desde 08/07/2026); não inclui táxi, aplicativo nem traslado privado', label: 'Município de San Carlos de Bariloche, Resolução 2283-I-2026 (art. 4), linha 72 ao aeroporto', url: 'https://www.bariloche.gov.ar/resoluciones/content/2026/RESOLUCION%20NRO%2000002283-I-2026.pdf' },
       meal: { low: 9724, mid: 32414, high: 70000, currency: 'ARS', kind: 'survey', checkedOn: '2026-12', covers: '2 refeições em restaurante simples + café da manhã (meia refeição) por pessoa e dia', label: 'Numbeo, refeição em restaurante simples', url: 'https://www.numbeo.com/cost-of-living/in/Bariloche-Argentina' }
     }),
     perDay: Object.freeze({ meals: 2.5, rides: 4, attractions: 1 })
@@ -72,6 +77,8 @@ export const CITY_PRICES = Object.freeze({
   'Uruguay:montevideu': Object.freeze({
     city: 'Montevidéu',
     items: Object.freeze({
+      // Traslado: ônibus convencional (CUTCSA/COPSA/COT) do Aeroporto de Carrasco; sem tarifa oficial específica encontrada, por isso estimativa.
+      airport: { low: 52, high: 150, currency: 'UYU', kind: 'estimate', checkedOn: '2026-12-07', covers: 'ida e volta Aeroporto de Carrasco ↔ centro de ônibus convencional (2 trechos por pessoa); piso = bilhete urbano de 1 hora com cartão STM (UYU 52, oficial da Intendência), teto = cerca de UYU 150 por trecho citado em guia de maio/2026; estimativa, sem tarifa oficial publicada para a linha do aeroporto; não inclui táxi nem aplicativo', label: 'Pontos pra Voar, como ir do aeroporto de Montevidéu ao centro (24/05/2026; fonte não oficial)', url: 'https://pontospravoar.com/como-ir-do-aeroporto-de-montevideu-ao-centro-da-cidade/' },
       meal: { low: 400, mid: 750, high: 1000, currency: 'UYU', kind: 'survey', checkedOn: '2026-12', covers: '2 refeições em restaurante simples + café da manhã (meia refeição) por pessoa e dia', label: 'Numbeo, refeição em restaurante simples', url: 'https://www.numbeo.com/cost-of-living/in/Montevideo' },
       ride: { low: 52, high: 64, currency: 'UYU', kind: 'official', checkedOn: '2026-01-05', covers: '4 viagens por dia de ônibus urbano (bilhete de 1 hora; menor valor com cartão STM, maior em dinheiro); não inclui traslado do aeroporto, táxi nem bate-volta', label: 'Intendencia de Montevideo, tarifas do transporte urbano desde 05/01/2026', url: 'https://montevideo.gub.uy/tipo/area-tematica/sistema-de-transporte-metropolitano/tarifas-del-transporte-colectivo-urbano' }
     }),
@@ -140,6 +147,8 @@ export const CITY_PRICES = Object.freeze({
   'United States of America:orlando': Object.freeze({
     city: 'Orlando',
     items: Object.freeze({
+      // Traslado: LYNX Link 11 (S. Orange Ave), Aeroporto MCO ↔ centro de Orlando; tarifa de uma viagem.
+      airport: { low: 2, high: 2, currency: 'USD', kind: 'official', checkedOn: '2026-12-07', covers: 'ida e volta Aeroporto MCO ↔ centro de Orlando de ônibus LYNX Link 11 (2 trechos por pessoa, US$ 2,00 por viagem, valor exato em dinheiro ou app); não inclui parques, táxi nem aplicativo', label: 'LYNX (site oficial), tarifa de uma viagem US$ 2,00', url: 'https://golynx.com/plan-trip/riding-lynx/guidelines.stml' },
       meal: { low: 14, mid: 23.5, high: 35, currency: 'USD', kind: 'survey', checkedOn: '2026-12', covers: '2 refeições em restaurante simples + café da manhã (meia refeição) por pessoa e dia', label: 'Numbeo, refeição em restaurante simples', url: 'https://www.numbeo.com/cost-of-living/in/Orlando' },
       ride: { low: 2, high: 2, currency: 'USD', kind: 'official', checkedOn: '2026-12-06', covers: '4 viagens por dia de ônibus LYNX; não inclui traslado do aeroporto, táxi, aplicativo nem parques', label: 'LYNX, tarifa única US$ 2,00', url: 'https://golynx.com/plan-trip/riding-lynx/guidelines.stml' }
     }),
@@ -149,6 +158,8 @@ export const CITY_PRICES = Object.freeze({
   'Mexico:cancun': Object.freeze({
     city: 'Cancún',
     items: Object.freeze({
+      // Traslado: ônibus ADO do aeroporto até a rodoviária do centro; fontes não oficiais.
+      airport: { low: 110, high: 140, currency: 'MXN', kind: 'estimate', checkedOn: '2026-12-07', covers: 'ida e volta Aeroporto CUN ↔ rodoviária ADO do centro de Cancún (2 trechos por pessoa, MXN 110 a 140 por trecho conforme a fonte); estimativa, sem tarifa oficial da ADO conferida; não deixa na porta do hotel nem inclui táxi ou aplicativo', label: 'The Better Vacation, traslados do aeroporto de Cancún (2026; fonte não oficial, MXN 110 a 140)', url: 'https://thebettervacation.com/es/cancun/traslados-aeropuerto-cancun/' },
       meal: { low: 130, mid: 175, high: 494, currency: 'MXN', kind: 'survey', checkedOn: '2026-12', covers: '2 refeições em restaurante simples + café da manhã (meia refeição) por pessoa e dia', label: 'Numbeo, refeição em restaurante simples', url: 'https://www.numbeo.com/cost-of-living/in/Cancun' }
     }),
     perDay: Object.freeze({ meals: 2.5, rides: 4, attractions: 1 })

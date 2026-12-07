@@ -66,14 +66,49 @@ export function verifiedRecord(item) {
   try { return new URL(item.officialSource).protocol === 'https:'; } catch { return false; }
 }
 
-// Fonte oficial https de um campo do cartão (fieldSources tem prioridade); null se não houver.
-export function cardFieldSource(card, field) {
-  const url = card?.fieldSources?.[field] ?? card?.officialSource;
-  try { return new URL(url).protocol === 'https:' ? url : null; } catch { return null; }
+const httpsUrl = url => { try { return new URL(url).protocol === 'https:'; } catch { return false; } };
+
+// Campo divergente: as páginas oficiais do emissor informam valores diferentes. Formato:
+// { divergent: true, values: ['texto A', 'texto B'], sources: ['https://…', 'https://…'] }
+// Nunca se escolhe um valor em silêncio: a tela mostra todos, com todas as fontes.
+export function isDivergent(value) {
+  return Boolean(value && typeof value === 'object' && value.divergent === true
+    && Array.isArray(value.values) && value.values.length >= 2 && value.values.every(v => typeof v === 'string' && v.trim())
+    && Array.isArray(value.sources) && value.sources.length >= 2 && value.sources.every(httpsUrl));
 }
 
+// Texto simples do campo (valores divergentes unidos por " ou "); null se não houver valor.
+export function cardFieldText(card, field) {
+  const value = card?.[field];
+  if (isDivergent(value)) return value.values.join(' ou ');
+  return typeof value === 'string' && value ? value : null;
+}
+
+// Fontes oficiais https de um campo: divergente traz a lista própria; senão fieldSources/officialSource.
+export function cardFieldSources(card, field) {
+  const value = card?.[field];
+  if (isDivergent(value)) return value.sources;
+  const url = card?.fieldSources?.[field] ?? card?.officialSource;
+  return httpsUrl(url) ? [url] : [];
+}
+
+// Primeira fonte oficial https de um campo do cartão; null se não houver.
+export function cardFieldSource(card, field) {
+  return cardFieldSources(card, field)[0] ?? null;
+}
+
+// Anuidade anual em R$. Se as páginas oficiais divergem, usa o MAIOR valor (critério conservador:
+// nunca subestimar o custo); a tela mostra todos os valores informados.
 export function annualFeeAmount(card) {
-  const fee = card.annualFee || '';
+  const fee = card.annualFee;
+  if (isDivergent(fee)) {
+    const amounts = fee.values.map(feeAmount);
+    return amounts.every(a => a !== null) ? Math.max(...amounts) : null;
+  }
+  return feeAmount(fee || '');
+}
+
+function feeAmount(fee) {
   if (/^Sem anuidade\b/i.test(fee)) return 0;
   const installment = fee.match(/12\s*[×x]\s*R\$\s*([\d.,]+)/i);
   if (installment) return parseBrazilianNumber(installment[1]) * 12;
@@ -87,8 +122,11 @@ export function cardMatches(cards, preferences) {
   const values = new Set(preferences.values || []);
   const scored = cards.filter(verifiedRecord).filter(card => !/\bPrivate\b/i.test(card.issuer || '')).map(card => {
     const fee = annualFeeAmount(card);
-    const unlimited = /(?:LoungeKey|Visa Airport Companion):?[^;]*acessos (?:gratuitos )?ilimitad/i.test(card.loungeAccess || '');
-    const lounge = Boolean(card.loungeAccess);
+    const loungeText = cardFieldText(card, 'loungeAccess');
+    const feeText = cardFieldText(card, 'annualFee');
+    const waiverText = cardFieldText(card, 'feeWaiver');
+    const unlimited = /(?:LoungeKey|Visa Airport Companion):?[^;]*acessos (?:gratuitos )?ilimitad/i.test(loungeText || '');
+    const lounge = Boolean(loungeText);
     const flexible = /transfer[ií]veis|Esfera|Itaú Pontos/i.test(card.loyaltyProgram || '');
     const international = /exterior|internacion/i.test(card.earning || '');
     const airport = /bagagem|upgrade|salas/i.test(card.travelBenefits || '');
@@ -98,17 +136,17 @@ export function cardMatches(cards, preferences) {
     if (values.has('points') && flexible) { score += 2; reasons.push(`Programa informado: ${card.loyaltyProgram}`); }
     if ((values.has('lounges') || preferences.lounge === 'important') && lounge) {
       score += unlimited ? 7 : 4;
-      reasons.push(`Acesso descrito: ${card.loungeAccess}`);
-    } else if (preferences.lounge === 'useful' && lounge) { score += unlimited ? 3 : 2; reasons.push(`Acesso descrito: ${card.loungeAccess}`); }
+      reasons.push(`Acesso descrito: ${loungeText}`);
+    } else if (preferences.lounge === 'useful' && lounge) { score += unlimited ? 3 : 2; reasons.push(`Acesso descrito: ${loungeText}`); }
     if (values.has('airports') && airport) { score += 3; reasons.push(`Viagem: ${card.travelBenefits}`); }
     if ((values.has('international') || preferences.abroad === 'often') && international) {
       score += 2; reasons.push(`No exterior: ${card.earning}`);
     }
     if (preferences.trips === '6+' && lounge) score += unlimited ? 3 : 1;
     if (preferences.fee === 'avoid' && fee !== null) score += fee === 0 ? 8 : fee <= 1200 ? 4 : fee <= 1800 ? 2 : 0;
-    else if (preferences.fee === 'conditional' && card.feeWaiver) score += 1;
-    if (fee !== null && preferences.fee === 'avoid') reasons.push(`Anuidade informada: ${card.annualFee}`);
-    const warnings = [card.annualFee ? `Anuidade: ${card.annualFee}${card.feeWaiver ? `. Isenção: ${card.feeWaiver}` : ''}` : null].filter(Boolean);
+    else if (preferences.fee === 'conditional' && waiverText) score += 1;
+    if (fee !== null && preferences.fee === 'avoid') reasons.push(`Anuidade informada: ${feeText}`);
+    const warnings = [feeText ? `Anuidade: ${feeText}${waiverText ? `. Isenção: ${waiverText}` : ''}${isDivergent(card.annualFee) ? '. As páginas do banco divergem; confirme antes de contratar' : ''}` : null].filter(Boolean);
     return { card, score, reasons: [...new Set(reasons)].slice(0, 3), warnings };
   }).sort((a, b) => b.score - a.score || a.card.name.localeCompare(b.card.name, 'pt-BR'));
   return { matches: scored, similar: scored.length > 1 && scored[0].score - scored[1].score <= 2 };

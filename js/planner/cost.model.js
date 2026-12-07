@@ -230,7 +230,7 @@ export function tripCostSummary({ trip, flight = null, seen = null, local = null
 export const costRange = (low, high) => (Math.abs(high - low) < 1 ? formatBRL(low) : `${formatBRL(low)} – ${formatBRL(high)}`);
 const shortDate = iso => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 const sourceDate = value => String(value).split('-').reverse().join('/');
-const SOURCE_KIND = { listing: 'anúncios', survey: 'levantamento', official: 'tarifa oficial' };
+const SOURCE_KIND = { listing: 'anúncios', survey: 'levantamento', official: 'tarifa oficial', estimate: 'estimativa, fonte não oficial' };
 const capitalize = value => value.charAt(0).toUpperCase() + value.slice(1);
 const QUOTE_KIND = { live: 'cached', cached: 'cached', test: 'test' };
 
