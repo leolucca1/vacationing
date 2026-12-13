@@ -7,6 +7,7 @@
 import { LOCAL_SHARES, localCostBreakdown, lodgingPerNight, ROUND_TRIP_FACTOR, tripCostOptions } from './planner.estimates.js';
 import { fareSeen } from '../fare.date.js';
 import { COUNTRIES } from '../countries.dataset.js';
+import { COUNTRY_COSTS, COUNTRY_COSTS_REVIEWED_ON } from '../country.costs.js';
 import { ONE_WEEK_STAY, tripDays, tripNights, tripMonth, stepNumber, BUDGET_CATEGORIES, FREE_STAYS, STAY_TYPES } from './trip.model.js';
 import { cityCostParts, cityPricesFor } from './city.prices.js';
 import { formatBRL } from './money.js';
@@ -30,7 +31,7 @@ export function costProfile(profiles, trip) {
   const usable = (profiles ?? []).filter(profile => profile?.countryKey === trip.countryKey
     && Array.isArray(profile.localWeekBRL) && profile.localWeekBRL.length === 2
     && profile.localWeekBRL.every(value => Number.isFinite(value) && value > 0));
-  if (!usable.length) return continentAverage(profiles, trip.countryKey);
+  if (!usable.length) return countryCost(trip.countryKey);
   const chosen = usable.find(profile => profile.id === trip.profileId);
   if (chosen) return chosen;
   const month = tripMonth(trip);
@@ -49,21 +50,16 @@ export function costProfile(profiles, trip) {
   return pool[0];
 }
 
-const CONTINENTS = { AF: 'da África', AS: 'da Ásia', EU: 'da Europa', NA: 'das Américas do Norte e Central', SA: 'da América do Sul', OC: 'da Oceania' };
-
-// País sem perfil revisado: mediana dos perfis do mesmo continente, identificada
-// como média (senão o total teria só a passagem e não mudaria com as escolhas).
-function continentAverage(profiles, countryKey) {
-  const continent = COUNTRIES[countryKey]?.continent;
-  const peers = (profiles ?? []).filter(profile => continent && COUNTRIES[profile.countryKey]?.continent === continent && profile.localWeekBRL?.every(value => value > 0));
-  if (!peers.length) return null;
-  const median = side => peers.map(profile => profile.localWeekBRL[side]).sort((a, b) => a - b)[Math.floor(peers.length / 2)];
+// País sem perfil regional: faixa semanal do país (js/country.costs.js).
+function countryCost(countryKey) {
+  const week = COUNTRY_COSTS[countryKey];
+  if (!week) return null;
   return {
-    id: `average-${continent}`,
+    id: `country-${countryKey}`,
     countryKey,
-    region: `média dos destinos ${CONTINENTS[continent] ?? 'do continente'} (país ainda sem perfil próprio; confira os preços locais)`,
-    localWeekBRL: [median(0), median(1)],
-    reviewedOn: peers[0].reviewedOn ?? null
+    region: `${COUNTRIES[countryKey]?.namePt ?? countryKey} (faixa do país, sem região específica)`,
+    localWeekBRL: week,
+    reviewedOn: COUNTRY_COSTS_REVIEWED_ON
   };
 }
 

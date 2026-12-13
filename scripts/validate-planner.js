@@ -784,3 +784,27 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
   assert.equal(tripIcs({ id: 't_abc', title: 'x', startDate: '2027-04-14', endDate: '2027-04-02' }), null);
   console.log('Planner: validade das fontes de preço e exportação .ics verificadas.');
 }
+
+// Todo país do catálogo tem custo no destino: perfil regional ou faixa do país.
+{
+  const { COUNTRIES } = await import('../js/countries.dataset.js');
+  const { DESTINATION_PROFILES } = await import('../js/destination.profiles.js');
+  const { COUNTRY_COSTS } = await import('../js/country.costs.js');
+  const { localCostRange } = await import('../js/planner/cost.model.js');
+  const profiled = new Set(DESTINATION_PROFILES.map(profile => profile.countryKey));
+  for (const key of Object.keys(COUNTRY_COSTS)) {
+    assert.ok(COUNTRIES[key], `country.costs: país desconhecido ${key}`);
+    assert.ok(!profiled.has(key), `country.costs: ${key} já tem perfil regional`);
+    const [low, high] = COUNTRY_COSTS[key];
+    assert.ok(Number.isInteger(low) && low >= 1000 && high > low && high <= 20000, `country.costs: faixa inválida em ${key}`);
+  }
+  const trip = { travelers: 1, lodging: 'simple', stay: 'hotel', style: 'balanced', transport: 'public', duration: 8, month: 3, lines: [] };
+  for (const key of Object.keys(COUNTRIES)) {
+    const total = changes => Math.round(Object.values(localCostRange(DESTINATION_PROFILES, { ...trip, ...changes, countryKey: key }).parts).reduce((sum, part) => sum + part.high, 0));
+    assert.ok(profiled.has(key) || COUNTRY_COSTS[key], `${key} sem custo no destino`);
+    assert.notEqual(total({ duration: 15 }), total({}), `${key}: custo não muda com a duração`);
+    assert.notEqual(total({ style: 'comfort' }), total({}), `${key}: custo não muda com o estilo`);
+    assert.notEqual(total({ lodging: 'superior' }), total({}), `${key}: custo não muda com a hospedagem`);
+  }
+  console.log(`Custo no destino: ${Object.keys(COUNTRIES).length} países (${Object.keys(COUNTRY_COSTS).length} pela faixa do país).`);
+}
