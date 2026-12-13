@@ -68,7 +68,10 @@ export const TRIP_DURATIONS = Object.freeze([
   { days: 10, label: '10 dias' },
   { days: 15, label: '2 semanas' },
   { days: 22, label: '3 semanas' },
-  { days: 30, label: '1 mês' }
+  { days: 30, label: '1 mês' },
+  // Só para quem vai sem volta (mudança, intercâmbio): período de gastos a calcular.
+  { days: 91, label: '3 meses', oneWay: true },
+  { days: 181, label: '6 meses', oneWay: true }
 ]);
 export const TRAVEL_GROUPS = Object.freeze({ solo: 'Sozinho', couple: 'Casal', family: 'Família', friends: 'Amigos' });
 export const PAY_OPTIONS = Object.freeze({ cash: 'Dinheiro', miles: 'Milhas', undecided: 'Ainda não sei' });
@@ -422,7 +425,8 @@ export function tripProgress(trip) {
   const lines = trip?.lines ?? [];
   const done = [
     Boolean(trip?.countryKey),
-    Boolean(trip?.startDate && trip?.endDate) || (Number.isInteger(trip?.month) && Boolean(trip?.duration)),
+    Boolean(trip?.startDate && trip?.endDate) || (Number.isInteger(trip?.month) && Boolean(trip?.duration))
+      || Boolean(trip?.oneWay && trip?.startDate && trip?.duration),
     Boolean(trip?.stay) || lines.some(line => line.category === 'lodging'),
     // Viagens antigas (gastos digitados) continuam contando como etapa feita.
     Boolean(trip?.payWith) || lines.some(line => line.category === 'flights') || Boolean(trip?.miles?.fareBRL),

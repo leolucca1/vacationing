@@ -27,6 +27,10 @@ export function whenLabel(trip) {
     const sameYear = trip.startDate.slice(0, 4) === trip.endDate.slice(0, 4);
     return `${shortDate(trip.startDate, { year: !sameYear })} – ${shortDate(trip.endDate)}`;
   }
+  if (trip.oneWay && trip.startDate) {
+    const period = trip.duration ? t('when.oneway.costs', { period: opt('duration', trip.duration).toLowerCase() }) : null;
+    return [t('when.oneway', { date: shortDate(trip.startDate) }), period].filter(Boolean).join(' · ');
+  }
   const month = tripMonth(trip);
   const duration = trip.duration ? opt('duration', trip.duration) : null;
   if (month === null && !duration) return t('when.tbd');

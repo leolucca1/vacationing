@@ -808,3 +808,18 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
   }
   console.log(`Custo no destino: ${Object.keys(COUNTRIES).length} países (${Object.keys(COUNTRY_COSTS).length} pela faixa do país).`);
 }
+
+// Só ida (mudança): data de ida + período de gastos conta como "Datas" feita; 3 e 6 meses calculam estadia longa.
+{
+  const { tripDays, tripProgress, createTrip, updateTrip } = await import('../js/planner/trip.model.js');
+  const { DESTINATION_PROFILES } = await import('../js/destination.profiles.js');
+  const { localCostRange } = await import('../js/planner/cost.model.js');
+  const moving = updateTrip(createTrip({ countryKey: 'Portugal', idFactory: () => 'mudanca' }), { oneWay: true, startDate: '2027-03-01', duration: 181 });
+  assert.equal(moving.oneWay, true);
+  assert.equal(tripDays(moving), 181, 'só ida usa o período escolhido');
+  assert.equal(tripProgress(moving).done[1], true, 'só ida com data e período conta como datas preenchidas');
+  const half = localCostRange(DESTINATION_PROFILES, { ...moving, duration: 91, lodging: 'simple', stay: 'rental' });
+  const full = localCostRange(DESTINATION_PROFILES, { ...moving, lodging: 'simple', stay: 'rental' });
+  assert.ok(full.high.total > half.high.total, '6 meses custa mais que 3');
+  console.log('Planner: só ida com período de gastos (mudança) verificado.');
+}
