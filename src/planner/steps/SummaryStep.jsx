@@ -1,7 +1,7 @@
 // Etapa 6: resumo da viagem.
 import { useState } from 'react';
 import { COUNTRIES } from '../../../js/countries.dataset.js';
-import { MAX_ITINERARY_TEXT, PLANNER_STEPS, tripDayList, tripProgress } from '../../../js/planner/trip.model.js';
+import { MAX_ITINERARY_TEXT, tripDayList, tripProgress, tripSteps } from '../../../js/planner/trip.model.js';
 import { showCountryFromPlanner, tripShareUrl } from '../../state/actions.js';
 import { useShare } from '../../components/ui.jsx';
 import { tripIcs } from '../../../js/planner/trip.export.js';
@@ -130,7 +130,7 @@ export function SummaryStep({ trip, onDelete }) {
       <div className="planner-card">
         <h4 className="planner-block-title">{t('sum.progress')}</h4>
         <ul className="planner-todo">
-          {PLANNER_STEPS.slice(0, -1).map((step, index) => (
+          {tripSteps(trip).slice(0, -1).map((step, index) => (
             <li className={progress.done[index] ? 'planner-todo--done' : ''} key={step.id}>
               <span className="planner-todo__mark" aria-hidden="true">{progress.done[index] ? '✓' : ''}</span>
               <span>{t(`step.${step.id}.label`)}</span>

@@ -31,7 +31,7 @@ export function useTripCost(trip) {
   const monthOffer = useRecentFare(trip, route, { monthOnly: true });
   const seenOffer = offer ?? monthOffer;
   const suggestion = route?.status === 'ready' ? flightSuggestion(route.estimate, { travelers: 1, brlPerUsd: usdRate()?.rate ?? null, oneWay: trip.oneWay }) : null;
-  const local = localCostRange(DESTINATION_PROFILES, trip, rates());
+  const local = trip.oneWay ? null : localCostRange(DESTINATION_PROFILES, trip, rates());
   const summary = tripCostSummary({
     trip, local,
     flight: suggestion ? { low: suggestion.roundTripLow, high: suggestion.roundTripHigh } : null,
@@ -71,7 +71,7 @@ function Content({ summary, local, route, trip, loading, onStep }) {
         </div>
       )}
       {summary.incomplete.length > 0 && <p className="planner-hint">{t('cost.incomplete', { head: loading ? t('cost.calc') : t('cost.noest'), list: summary.incomplete.join(', ').toLowerCase() })}</p>}
-      <p className="planner-hint">{costAssumptions(local)}</p>
+      <p className="planner-hint">{costAssumptions(local, trip)}</p>
     </>
   );
 }

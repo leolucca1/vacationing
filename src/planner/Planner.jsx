@@ -2,7 +2,7 @@
 // de sete etapas. As viagens ficam no navegador (trip.store); nada sai do aparelho.
 import { useEffect, useRef, useState } from 'react';
 import { COUNTRIES } from '../../js/countries.dataset.js';
-import { PLANNER_STEPS, tripProgress, tripStatus, updateTrip } from '../../js/planner/trip.model.js';
+import { PLANNER_STEPS, tripProgress, tripSteps, tripStatus, updateTrip } from '../../js/planner/trip.model.js';
 import { app, useApp, useExternal } from '../state/store.js';
 import { tripStore } from '../state/services.js';
 import { importSharedTrip, newTrip } from '../state/actions.js';
@@ -185,8 +185,8 @@ function TripItem({ trip, onDelete }) {
           <span className="planner-progress" aria-hidden="true"><span style={{ width: `${(progress.completed / progress.total * 100).toFixed(0)}%` }} /></span>
         </span>
         <span className="planner-trip-card__side">
-          <strong>{trip.style ? opt('style', trip.style) : '—'}</strong>
-          <small>{progress.next ? t('planner.nextStep', { n: progress.next, label: t(`step.${PLANNER_STEPS[progress.next - 1].id}.label`) }) : t('trip.ready')}</small>
+          <strong>{trip.oneWay ? t('flight.trip.oneway') : trip.style ? opt('style', trip.style) : '—'}</strong>
+          <small>{progress.next ? t('planner.nextStep', { n: progress.next, label: t(`step.${tripSteps(trip)[progress.next - 1].id}.label`) }) : t('trip.ready')}</small>
         </span>
       </button>
       <TripMenu trip={trip} onDelete={onDelete} />

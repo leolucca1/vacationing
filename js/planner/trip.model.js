@@ -19,8 +19,12 @@ export const PLANNER_STEPS = Object.freeze([
   { id: 'prep', label: 'Preparação', title: 'Está tudo pronto?' },
   { id: 'summary', label: 'Resumo', title: 'Sua viagem' }
 ]);
-/** Número (1…) da etapa com esse id. */
-export const stepNumber = id => PLANNER_STEPS.findIndex(step => step.id === id) + 1;
+// Só ida (mudança, intercâmbio): sem hospedagem nem estilo; a conta é só a passagem.
+export const ONE_WAY_STEP_IDS = Object.freeze(['destination', 'dates', 'flight', 'prep', 'summary']);
+/** Etapas desta viagem: as sete de sempre, ou as cinco do só ida. */
+export const tripSteps = trip => (trip?.oneWay ? PLANNER_STEPS.filter(step => ONE_WAY_STEP_IDS.includes(step.id)) : PLANNER_STEPS);
+/** Número (1…) da etapa com esse id nesta viagem (0 se ela não tem a etapa). */
+export const stepNumber = (id, trip = null) => tripSteps(trip).findIndex(step => step.id === id) + 1;
 export const MAX_TRAVELERS = 9;
 export const MAX_LINES = 60;
 // Importar (arquivo ou link) não pode encher o navegador de viagens.
@@ -68,10 +72,7 @@ export const TRIP_DURATIONS = Object.freeze([
   { days: 10, label: '10 dias' },
   { days: 15, label: '2 semanas' },
   { days: 22, label: '3 semanas' },
-  { days: 30, label: '1 mês' },
-  // Só para quem vai sem volta (mudança, intercâmbio): período de gastos a calcular.
-  { days: 91, label: '3 meses', oneWay: true },
-  { days: 181, label: '6 meses', oneWay: true }
+  { days: 30, label: '1 mês' }
 ]);
 export const TRAVEL_GROUPS = Object.freeze({ solo: 'Sozinho', couple: 'Casal', family: 'Família', friends: 'Amigos' });
 export const PAY_OPTIONS = Object.freeze({ cash: 'Dinheiro', miles: 'Milhas', undecided: 'Ainda não sei' });
@@ -340,7 +341,7 @@ export function normalizeTrip(raw, { countries = null, idFactory = randomId } = 
     travelers: clampTravelers(raw.travelers),
     budgetBRL: budget,
     lines,
-    step: clampStep(raw.step),
+    step: Math.min(clampStep(raw.step), tripSteps({ oneWay: raw.oneWay === true }).length),
     entryReviewed: raw.entryReviewed === true,
     checklist,
     itinerary: normalizeItinerary(raw.itinerary, { startDate, endDate }),
@@ -423,16 +424,18 @@ export function updateTrip(trip, changes, { now = new Date() } = {}) {
  */
 export function tripProgress(trip) {
   const lines = trip?.lines ?? [];
-  const done = [
-    Boolean(trip?.countryKey),
-    Boolean(trip?.startDate && trip?.endDate) || (Number.isInteger(trip?.month) && Boolean(trip?.duration))
-      || Boolean(trip?.oneWay && trip?.startDate && trip?.duration),
-    Boolean(trip?.stay) || lines.some(line => line.category === 'lodging'),
+  const byId = {
+    destination: Boolean(trip?.countryKey),
+    // Só ida: basta o mês ou a data do voo.
+    dates: trip?.oneWay ? Boolean(trip?.startDate) || Number.isInteger(trip?.month)
+      : Boolean(trip?.startDate && trip?.endDate) || (Number.isInteger(trip?.month) && Boolean(trip?.duration)),
+    stay: Boolean(trip?.stay) || lines.some(line => line.category === 'lodging'),
     // Viagens antigas (gastos digitados) continuam contando como etapa feita.
-    Boolean(trip?.payWith) || lines.some(line => line.category === 'flights') || Boolean(trip?.miles?.fareBRL),
-    Boolean(trip?.style) || trip?.budgetBRL !== null && trip?.budgetBRL !== undefined || lines.some(line => line.category !== 'flights'),
-    trip?.entryReviewed === true
-  ];
+    flight: Boolean(trip?.payWith) || lines.some(line => line.category === 'flights') || Boolean(trip?.miles?.fareBRL),
+    budget: Boolean(trip?.style) || trip?.budgetBRL !== null && trip?.budgetBRL !== undefined || lines.some(line => line.category !== 'flights'),
+    prep: trip?.entryReviewed === true
+  };
+  const done = tripSteps(trip).slice(0, -1).map(step => byId[step.id]);
   done.push(done.every(Boolean));
   const pending = done.findIndex(value => !value);
   return { done, completed: done.slice(0, -1).filter(Boolean).length, total: done.length - 1, next: pending < 0 ? null : pending + 1 };

@@ -185,8 +185,8 @@ export function tripCostSummary({ trip, flight = null, seen = null, local = null
     rows.push({ id, label, step, kind: 'quote', low: total, high: total, quotes });
   };
 
-  const flightStep = stepNumber('flight');
-  const stayStep = stepNumber('stay');
+  const flightStep = stepNumber('flight', trip);
+  const stayStep = stepNumber('stay', trip);
   const flightOffers = offers('flights');
   let reference = null;
   // O preço visto (Travelpayouts) é de classe econômica: não vale para outras cabines.
@@ -205,14 +205,17 @@ export function tripCostSummary({ trip, flight = null, seen = null, local = null
     reference = { label: 'Passagem vista para outras datas', amountBRL: Math.round(seen.amount), perPerson: true, oneWay: Boolean(seen.oneWay), departureAt: seen.departureAt ?? null, returnAt: seen.returnAt ?? null, foundOn: seen.foundOn ?? null };
   }
 
+  // Só ida: a conta é só a passagem; o tempo no destino fica com a pessoa.
   const lodgingOffers = offers('lodging');
-  if (lodgingOffers.length) quoted('lodging', 'Hospedagem', stayStep, lodgingOffers);
+  if (trip.oneWay) { /* sem hospedagem nem gastos no destino */ }
+  else if (lodgingOffers.length) quoted('lodging', 'Hospedagem', stayStep, lodgingOffers);
   else if (FREE_STAYS.includes(trip.stay)) rows.push({ id: 'lodging', label: 'Hospedagem', step: stayStep, kind: 'free', low: 0, high: 0, detail: STAY_TYPES[trip.stay] });
   else if (local) rows.push(localRow(local, 'lodging', trip.stay === 'rental' ? 'Hospedagem (aluguel)' : 'Hospedagem', stayStep));
   else incomplete.push('Hospedagem');
 
-  if (local) {
-    const budgetStep = stepNumber('budget');
+  if (trip.oneWay) { /* idem */ }
+  else if (local) {
+    const budgetStep = stepNumber('budget', trip);
     rows.push(localRow(local, 'food', 'Comida', budgetStep), localRow(local, 'transport', 'Transporte local', budgetStep), ...(local.parts?.transfer ? [localRow(local, 'transfer', 'Traslado do aeroporto', budgetStep)] : []), localRow(local, 'activities', 'Passeios', budgetStep));
   } else incomplete.push('Gastos no destino');
 
@@ -289,7 +292,8 @@ export const COST_EMPTY = 'Ainda não há estimativa de custo para este destino.
 const editorialIn = local => Boolean(local?.region) && Object.values(local.parts ?? { all: { basis: 'editorial' } }).some(part => part.basis === 'editorial');
 
 /** Frase com o que foi considerado na conta. */
-export function costAssumptions(local) {
+export function costAssumptions(local, trip = null) {
+  if (trip?.oneWay) return 'Só ida: a conta é só a passagem de ida. Hospedagem e gastos no destino ficam por sua conta.';
   return `${capitalize([
     local?.city ? `preços de ${local.city} com fonte e data onde indicado` : null,
     editorialIn(local) ? `faixa editorial: ${local.region}` : null,

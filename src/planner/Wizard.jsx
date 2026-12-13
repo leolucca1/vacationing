@@ -1,6 +1,6 @@
 // Passo a passo de uma viagem: cabeçalho, etapas e navegação.
 import { COUNTRIES } from '../../js/countries.dataset.js';
-import { PLANNER_STEPS, stepNumber, tripProgress, updateTrip } from '../../js/planner/trip.model.js';
+import { stepNumber, tripProgress, tripSteps, updateTrip } from '../../js/planner/trip.model.js';
 import { BUDGET_TEXT, costRange } from '../../js/planner/cost.model.js';
 import { formatBRL } from '../../js/planner/money.js';
 import { tripStore } from '../state/services.js';
@@ -21,6 +21,10 @@ import { useTripCost } from './sections/TripCost.jsx';
 
 const STEPS = { destination: DestinationStep, dates: DatesStep, stay: StayStep, flight: FlightStep, budget: StyleStep, prep: PrepStep, summary: SummaryStep };
 
+// Título e texto da etapa: o só ida tem os seus em Datas, Voo, Preparação e Resumo.
+const ONE_WAY_TEXTS = ['dates', 'flight', 'prep', 'summary'];
+export const stepKey = (trip, id, part) => (trip?.oneWay && ONE_WAY_TEXTS.includes(id) ? `step.oneway.${id}.${part}` : `step.${id}.${part}`);
+
 /** Salva mudanças na viagem. */
 export const save = (trip, changes) => tripStore.save(updateTrip(trip, changes));
 
@@ -33,8 +37,9 @@ export function goToStep(trip, step) {
 export function Wizard({ trip, onDelete }) {
   const t = useT();
   const country = COUNTRIES[trip.countryKey];
-  const step = PLANNER_STEPS[trip.step - 1];
-  const next = PLANNER_STEPS[trip.step];
+  const steps = tripSteps(trip);
+  const step = steps[Math.min(trip.step, steps.length) - 1];
+  const next = steps[trip.step];
   const Body = STEPS[step.id];
   const toList = () => {
     setView('home');
@@ -52,10 +57,10 @@ export function Wizard({ trip, onDelete }) {
       </div>
       <Stepper trip={trip} current={trip.step} />
       <section className="wizard__step" aria-labelledby="wizard-title" key={step.id}>
-        <span className="eyebrow">{t('planner.stepOf', { n: trip.step, total: PLANNER_STEPS.length })}</span>
-        <h3 className="wizard__title" id="wizard-title" tabIndex={-1} aria-describedby="wizard-step">{step.id === 'summary' ? countryName(trip) : t(`step.${step.id}.title`)}</h3>
-        <span className="sr-only" id="wizard-step">{t('planner.stepOfLabel', { n: trip.step, total: PLANNER_STEPS.length, label: t(`step.${step.id}.label`) })}</span>
-        <p className="wizard__lead">{t(`step.${step.id}.lead`)}</p>
+        <span className="eyebrow">{t('planner.stepOf', { n: trip.step, total: steps.length })}</span>
+        <h3 className="wizard__title" id="wizard-title" tabIndex={-1} aria-describedby="wizard-step">{step.id === 'summary' ? countryName(trip) : t(stepKey(trip, step.id, 'title'))}</h3>
+        <span className="sr-only" id="wizard-step">{t('planner.stepOfLabel', { n: trip.step, total: steps.length, label: t(`step.${step.id}.label`) })}</span>
+        <p className="wizard__lead">{t(stepKey(trip, step.id, 'lead'))}</p>
         <Body trip={trip} onDelete={onDelete} />
       </section>
       <footer className="wizard__nav">
@@ -79,7 +84,7 @@ function CostPeek({ trip }) {
   const perPerson = has && summary.perPersonHigh !== summary.high ? t('planner.cost.perPerson', { amount: costRange(summary.perPersonLow, summary.perPersonHigh) }) : null;
   const budget = summary.budget ? BUDGET_TEXT[summary.budget.status](formatBRL(summary.budget.amountBRL)) : null;
   return (
-    <button className={`wizard__cost ${summary.budget ? `wizard__cost--${summary.budget.status}` : ''}`} type="button" data-planner-action="cost" onClick={() => goToStep(trip, stepNumber('summary'))}>
+    <button className={`wizard__cost ${summary.budget ? `wizard__cost--${summary.budget.status}` : ''}`} type="button" data-planner-action="cost" onClick={() => goToStep(trip, stepNumber('summary', trip))}>
       <span className="wizard__cost-label">{t('planner.cost')}</span>
       <strong className="wizard__cost-total">{total}</strong>
       {(perPerson || budget) && <small className="wizard__cost-meta">{[perPerson, budget].filter(Boolean).join(' · ')}</small>}
@@ -90,11 +95,12 @@ function CostPeek({ trip }) {
 
 export function Stepper({ trip, current }) {
   const t = useT();
-  const done = trip ? tripProgress(trip).done : PLANNER_STEPS.map(() => false);
+  const steps = tripSteps(trip);
+  const done = trip ? tripProgress(trip).done : steps.map(() => false);
   return (
     <nav aria-label={t('planner.steps')}>
       <ol className="stepper">
-        {PLANNER_STEPS.map((step, index) => {
+        {steps.map((step, index) => {
           const number = index + 1;
           const isCurrent = number === current;
           return (

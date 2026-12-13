@@ -28,10 +28,10 @@ export function whenLabel(trip) {
     return `${shortDate(trip.startDate, { year: !sameYear })} – ${shortDate(trip.endDate)}`;
   }
   if (trip.oneWay && trip.startDate) {
-    const period = trip.duration ? t('when.oneway.costs', { period: opt('duration', trip.duration).toLowerCase() }) : null;
-    return [t('when.oneway', { date: shortDate(trip.startDate) }), period].filter(Boolean).join(' · ');
+    return t('when.oneway', { date: shortDate(trip.startDate) });
   }
   const month = tripMonth(trip);
+  if (trip.oneWay) return month === null ? t('when.tbd') : `${t('when.in', { month: monthName(month) })} · ${t('flight.trip.oneway').toLowerCase()}`;
   const duration = trip.duration ? opt('duration', trip.duration) : null;
   if (month === null && !duration) return t('when.tbd');
   return [month === null ? null : t('when.in', { month: monthName(month) }), duration?.toLowerCase()].filter(Boolean).join(' · ');
@@ -61,5 +61,5 @@ export function tripFacts(trip) {
     [t('fact.style'), trip.style ? opt('style', trip.style) : '—'],
     [t('fact.stay'), FREE_STAYS.includes(trip.stay) ? opt('stay', trip.stay) : trip.stay === 'rental' ? `${opt('stay', 'rental')} · ${t(`fact.rental.${rental}`)}` : opt('lodging', trip.lodging)],
     [t('fact.transport'), trip.transport ? opt('transport', trip.transport) : '—']
-  ];
+  ].filter(([label]) => !trip.oneWay || ![t('fact.style'), t('fact.stay'), t('fact.transport')].includes(label));
 }

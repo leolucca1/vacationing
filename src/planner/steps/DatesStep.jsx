@@ -22,11 +22,10 @@ export function DatesStep({ trip }) {
   const exact = exactOpen || Boolean(trip.startDate);
 
   const oneWay = Boolean(trip.oneWay);
-  const durations = TRIP_DURATIONS.filter(item => oneWay || !item.oneWay);
-  // Mês e duração substituem datas exatas. Só ida: a duração é o período de gastos e convive com a data de ida.
-  const pickDuration = value => save(trip, oneWay ? { duration: trip.duration === value ? null : value } : { duration: trip.duration === value ? null : value, startDate: null, endDate: null });
-  // Voltar para ida e volta tira os períodos só de mudança (3 e 6 meses).
-  const pickOneWay = value => save(trip, value ? { oneWay: true, endDate: null } : { oneWay: false, ...(TRIP_DURATIONS.find(item => item.days === trip.duration)?.oneWay ? { duration: null } : {}) });
+  // Mês e duração substituem datas exatas.
+  const pickDuration = value => save(trip, { duration: trip.duration === value ? null : value, startDate: null, endDate: null });
+  // Só ida tem outro passo a passo (sem hospedagem nem estilo) e não guarda volta nem duração.
+  const pickOneWay = value => save(trip, value ? { oneWay: true, endDate: null, duration: null } : { oneWay: false });
   const toggleExact = () => {
     setExactOpen(!exact);
     if (exact) save(trip, { startDate: null, endDate: null });
@@ -39,14 +38,16 @@ export function DatesStep({ trip }) {
   return (
     <>
       <Question title={t('dates.month.q')} note={country?.bestTime}><Months trip={trip} country={country} /></Question>
-      <Question title={t('flight.trip.q')}><Choices trip={trip} field="oneWay" label={t('flight.trip.q')} options={[[false, t('flight.trip.round')], [true, t('flight.trip.oneway')]]} selected={trip.oneWay} onPick={pickOneWay} /></Question>
-      <Question title={t(oneWay ? 'dates.duration.oneway.q' : 'dates.duration.q')} note={oneWay ? t('dates.duration.oneway.note') : undefined}>
-        <Choices trip={trip} field="duration" label={t('dates.duration.label')} columns={4} options={durations.map(item => [item.days, opt('duration', item.days)])} hints={durationHints()} selected={trip.startDate && !oneWay ? null : trip.duration} onPick={pickDuration} />
-      </Question>
+      <Question title={t('flight.trip.q')}><Choices trip={trip} field="oneWay" label={t('flight.trip.q')} options={[[false, t('flight.trip.round')], [true, t('flight.trip.oneway')]]} hints={{ false: t('flight.trip.round.hint'), true: t('flight.trip.oneway.hint') }} selected={trip.oneWay} onPick={pickOneWay} /></Question>
+      {!oneWay && (
+        <Question title={t('dates.duration.q')}>
+          <Choices trip={trip} field="duration" label={t('dates.duration.label')} columns={4} options={TRIP_DURATIONS.map(item => [item.days, opt('duration', item.days)])} hints={durationHints()} selected={trip.startDate ? null : trip.duration} onPick={pickDuration} />
+        </Question>
+      )}
       <div className="planner-exact">
-        <button className="planner-text-action" type="button" aria-expanded={exact} aria-controls="planner-exact-dates" onClick={toggleExact}>{t(exact ? 'dates.exact.off' : 'dates.exact.on')}</button>
+        <button className="planner-text-action" type="button" aria-expanded={exact} aria-controls="planner-exact-dates" onClick={toggleExact}>{t(exact ? (oneWay ? 'dates.exact.oneway.off' : 'dates.exact.off') : (oneWay ? 'dates.exact.oneway.on' : 'dates.exact.on'))}</button>
         <div className="form-grid" id="planner-exact-dates" hidden={!exact}>
-          <DateField id="planner-start" label={t('dates.start')} value={trip.startDate} onSave={startDate => save(trip, { startDate })} />
+          <DateField id="planner-start" label={t(oneWay ? 'dates.start.oneway' : 'dates.start')} value={trip.startDate} onSave={startDate => save(trip, { startDate })} />
           {!oneWay && <DateField id="planner-end" label={t('dates.end')} value={trip.endDate} min={trip.startDate} onSave={endDate => save(trip, { endDate })} />}
           {!oneWay && tripDays(trip) !== null && trip.startDate && trip.endDate && <p className="planner-hint planner-stay-length" role="status">{stayLength(tripDays(trip))}</p>}
         </div>

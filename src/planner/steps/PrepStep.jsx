@@ -19,6 +19,7 @@ export function PrepStep({ trip }) {
   return (
     <>
       <div id="planner-prep">
+        {trip.oneWay && <Moving />}
         <h4 className="planner-block-title">{t('prep.docs')}</h4>
         <div className="planner-card" id="planner-prep-entry"><Entry country={country} /></div>
         <Fees trip={trip} country={country} />
@@ -33,6 +34,20 @@ export function PrepStep({ trip }) {
         <div className="planner-card" id="planner-prep-checklist"><Checklist trip={trip} country={country} /></div>
       </div>
     </>
+  );
+}
+
+// Só ida: o que muda para quem vai sem passagem de volta.
+function Moving() {
+  useT();
+  return (
+    <div className="planner-card" id="planner-prep-moving">
+      <strong>{t('prep.moving.title')}</strong>
+      <ul className="entry-list">
+        {['onward', 'visa', 'docs', 'exit', 'health'].map(id => <li key={id}>{t(`prep.moving.${id}`)}</li>)}
+      </ul>
+      <p className="planner-hint">{t('prep.moving.note')}</p>
+    </div>
   );
 }
 

@@ -809,17 +809,20 @@ console.log('Planner: modelo, totais, normalização, armazenamento, sugestões 
   console.log(`Custo no destino: ${Object.keys(COUNTRIES).length} países (${Object.keys(COUNTRY_COSTS).length} pela faixa do país).`);
 }
 
-// Só ida (mudança): data de ida + período de gastos conta como "Datas" feita; 3 e 6 meses calculam estadia longa.
+// Só ida (mudança, intercâmbio): passo a passo próprio e a conta é só a passagem de ida.
 {
-  const { tripDays, tripProgress, createTrip, updateTrip } = await import('../js/planner/trip.model.js');
-  const { DESTINATION_PROFILES } = await import('../js/destination.profiles.js');
-  const { localCostRange } = await import('../js/planner/cost.model.js');
-  const moving = updateTrip(createTrip({ countryKey: 'Portugal', idFactory: () => 'mudanca' }), { oneWay: true, startDate: '2027-03-01', duration: 181 });
-  assert.equal(moving.oneWay, true);
-  assert.equal(tripDays(moving), 181, 'só ida usa o período escolhido');
-  assert.equal(tripProgress(moving).done[1], true, 'só ida com data e período conta como datas preenchidas');
-  const half = localCostRange(DESTINATION_PROFILES, { ...moving, duration: 91, lodging: 'simple', stay: 'rental' });
-  const full = localCostRange(DESTINATION_PROFILES, { ...moving, lodging: 'simple', stay: 'rental' });
-  assert.ok(full.high.total > half.high.total, '6 meses custa mais que 3');
-  console.log('Planner: só ida com período de gastos (mudança) verificado.');
+  const { tripProgress, tripSteps, stepNumber, createTrip, updateTrip, normalizeTrip } = await import('../js/planner/trip.model.js');
+  const { tripCostSummary } = await import('../js/planner/cost.model.js');
+  const moving = updateTrip(createTrip({ countryKey: 'Portugal', idFactory: () => 'mudanca' }), { oneWay: true, startDate: '2027-03-01', travelers: 2 });
+  assert.deepEqual(tripSteps(moving).map(step => step.id), ['destination', 'dates', 'flight', 'prep', 'summary']);
+  assert.equal(stepNumber('summary', moving), 5);
+  assert.equal(stepNumber('stay', moving), 0);
+  assert.equal(tripProgress(moving).done.length, 5);
+  assert.equal(tripProgress(moving).done[1], true, 'só ida: data do voo basta');
+  assert.equal(normalizeTrip({ ...moving, step: 7 }).step, 5, 'só ida não passa da etapa 5');
+  const cost = tripCostSummary({ trip: { ...moving, stay: 'hotel' }, flight: { low: 3000, high: 4000 }, local: null });
+  assert.deepEqual(cost.rows.map(row => row.id), ['flights'], 'só ida: só a passagem entra na conta');
+  assert.equal(cost.high, 8000);
+  assert.deepEqual(cost.incomplete, []);
+  console.log('Planner: só ida com passo a passo próprio e conta só da passagem verificado.');
 }
