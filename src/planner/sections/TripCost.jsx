@@ -30,7 +30,7 @@ export function useTripCost(trip) {
   // Com datas exatas sem preço observado para elas, a tarifa do mês fica como referência.
   const monthOffer = useRecentFare(trip, route, { monthOnly: true });
   const seenOffer = offer ?? monthOffer;
-  const suggestion = route?.status === 'ready' ? flightSuggestion(route.estimate, { travelers: 1, brlPerUsd: usdRate()?.rate ?? null }) : null;
+  const suggestion = route?.status === 'ready' ? flightSuggestion(route.estimate, { travelers: 1, brlPerUsd: usdRate()?.rate ?? null, oneWay: trip.oneWay }) : null;
   const local = localCostRange(DESTINATION_PROFILES, trip, rates());
   const summary = tripCostSummary({
     trip, local,

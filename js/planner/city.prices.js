@@ -224,7 +224,7 @@ function roomFormula(roomNight, plan, nights) {
  * editorial. Valores em reais, faixa baixa e alta.
  * @returns {{ city: string, parts: Record<string, { low: number, high: number, sources: object[], formula: string }> } | null}
  */
-export function cityCostParts(entry, { days, nights, travelers = 1, lodging = 'simple', stay = null, style = null, transport = null }, rates) {
+export function cityCostParts(entry, { days, nights, travelers = 1, lodging = 'simple', stay = null, style = null, transport = null, oneWay = false }, rates) {
   if (!entry || !rates || days > 28) return null;
   const count = Math.max(1, travelers);
   const { items, perDay } = entry;
@@ -255,8 +255,9 @@ export function cityCostParts(entry, { days, nights, travelers = 1, lodging = 's
   }
   // Traslado do aeroporto: tarifa oficial do transporte público, ida e volta (2 trechos) por pessoa, uma vez na viagem.
   if (items.airport) {
-    const value = range(items.airport, 2 * count);
-    if (value) parts.transfer = { ...value, sources: priceSources(items.airport, rates), covers: items.airport.covers, formula: `${count} × 2 trechos (ida e volta) × ${amountRange(items.airport)}` };
+    const legs = oneWay ? 1 : 2;
+    const value = range(items.airport, legs * count);
+    if (value) parts.transfer = { ...value, sources: priceSources(items.airport, rates), covers: oneWay ? 'traslado só na chegada' : items.airport.covers, formula: `${count} × ${oneWay ? '1 trecho (só ida)' : '2 trechos (ida e volta)'} × ${amountRange(items.airport)}` };
   }
   if (items.attraction) {
     const value = range(items.attraction, perDay.attractions * days * count * styled.activities);

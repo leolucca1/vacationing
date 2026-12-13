@@ -105,7 +105,7 @@ export function localCostBreakdown(weekPerPersonBRL, { days, nights, travelers =
 }
 
 /** Opções do perfil de custo que vêm da viagem. */
-export const tripCostOptions = trip => ({ travelers: trip.travelers, lodging: trip.lodging, stay: trip.stay ?? null, style: trip.style ?? null, transport: trip.transport ?? null });
+export const tripCostOptions = trip => ({ travelers: trip.travelers, lodging: trip.lodging, stay: trip.stay ?? null, style: trip.style ?? null, transport: trip.transport ?? null, oneWay: Boolean(trip.oneWay) });
 
 // Sem datas, usa a referência de "1 semana": 7 noites (8 dias), a mesma opção do passo a passo.
 function stayLength(trip) {
@@ -181,7 +181,9 @@ export function localLine(basis, trip) {
 export const ROUND_TRIP_FACTOR = 1.2;
 
 /** Ida e volta por pessoa, a partir da faixa de um trecho. */
-export const roundTripFare = perLeg => ({ low: roundTo(perLeg.low * ROUND_TRIP_FACTOR, 10), high: roundTo(perLeg.high * ROUND_TRIP_FACTOR, 10) });
+export const fareFactor = oneWay => (oneWay ? 1 : ROUND_TRIP_FACTOR);
+/** Passagem da viagem por pessoa (ida e volta, ou só ida) a partir de um trecho. */
+export const roundTripFare = (perLeg, oneWay = false) => ({ low: roundTo(perLeg.low * fareFactor(oneWay), 10), high: roundTo(perLeg.high * fareFactor(oneWay), 10) });
 
 /**
  * Passagem sugerida a partir de uma estimativa de trecho (pricing.engine):
@@ -189,14 +191,14 @@ export const roundTripFare = perLeg => ({ low: roundTo(perLeg.low * ROUND_TRIP_F
  * para reais é feita uma vez, a partir do valor em dólar.
  * @returns {{ amountBRL: number, perLegLow: number, perLegHigh: number, roundTripLow: number, roundTripHigh: number, basis: object } | null}
  */
-export function flightSuggestion(estimate, { travelers = 1, brlPerUsd = null } = {}) {
+export function flightSuggestion(estimate, { travelers = 1, brlPerUsd = null, oneWay = false } = {}) {
   const usd = estimate?.cash?.usd;
   const brl = estimate?.cash?.brl;
   const rate = Number.isFinite(brlPerUsd) && brlPerUsd > 0 ? brlPerUsd : null;
   const build = (low, high, basis) => {
-    const roundTrip = roundTripFare({ low, high });
+    const roundTrip = roundTripFare({ low, high }, oneWay);
     return {
-      amountBRL: roundTo(((low + high) / 2) * ROUND_TRIP_FACTOR * Math.max(1, travelers), 10),
+      amountBRL: roundTo(((low + high) / 2) * fareFactor(oneWay) * Math.max(1, travelers), 10),
       perLegLow: roundTo(low, 10),
       perLegHigh: roundTo(high, 10),
       roundTripLow: roundTrip.low,
@@ -228,13 +230,13 @@ export function flightLine(basis, trip, usd) {
   const fxText = fromUsd ? `${usd.label}${usd.date ? ` ${usd.date}` : ''}` : null;
   return {
     category: 'flights',
-    amountBRL: roundTo(((perLeg.low + perLeg.high) / 2) * ROUND_TRIP_FACTOR * Math.max(1, trip.travelers), 10),
+    amountBRL: roundTo(((perLeg.low + perLeg.high) / 2) * fareFactor(trip.oneWay) * Math.max(1, trip.travelers), 10),
     status: 'estimate',
     note: `${basis.route ? `${basis.route} · ` : ''}${cabin} · ${people(trip.travelers)}`,
     source: {
       kind: 'traveling-estimate',
       model: 'pricing.engine',
-      detail: `ida e volta; faixa de ${formatBRL(roundTo(perLeg.low, 10))}–${formatBRL(roundTo(perLeg.high, 10))} por trecho e pessoa${fromUsd ? `; câmbio ${usd.label}${usd.date ? ` de ${formatProvenanceDate(usd.date)}` : ''}` : ''}`,
+      detail: `${trip.oneWay ? 'só ida' : 'ida e volta'}; faixa de ${formatBRL(roundTo(perLeg.low, 10))}–${formatBRL(roundTo(perLeg.high, 10))} por trecho e pessoa${fromUsd ? `; câmbio ${usd.label}${usd.date ? ` de ${formatProvenanceDate(usd.date)}` : ''}` : ''}`,
       ...(fxText ? { fx: fxText } : {}),
       basis
     }
@@ -360,13 +362,13 @@ export function awardFeesUsdPerLeg({ distanceKm, domestic = false, cabin = 'econ
  * @param {number|null} [options.cashBRL]   Preço em dinheiro que o usuário cotou (total); sem ele, a estimativa.
  * @param {number|null} [options.myCostPer1000BRL] Custo do milheiro do usuário, para todos os programas.
  */
-export function awardComparison({ estimate, travelers = 1, brlPerUsd, domestic = false, cabin = 'economy', cashBRL = null, myCostPer1000BRL = null }) {
+export function awardComparison({ estimate, travelers = 1, brlPerUsd, domestic = false, cabin = 'economy', cashBRL = null, myCostPer1000BRL = null, oneWay = false }) {
   const rate = Number.isFinite(brlPerUsd) && brlPerUsd > 0 ? brlPerUsd : null;
   if (!estimate?.awards || !rate) return null;
-  const legs = 2 * Math.max(1, travelers);
+  const legs = (oneWay ? 1 : 2) * Math.max(1, travelers);
   const usd = estimate.cash?.usd;
   // Dinheiro: bilhete de ida e volta. Milhas e taxas: cobradas por trecho (legs).
-  const estimatedCash = usd ? roundTo(((usd.low + usd.high) / 2) * rate * ROUND_TRIP_FACTOR * Math.max(1, travelers), 10) : null;
+  const estimatedCash = usd ? roundTo(((usd.low + usd.high) / 2) * rate * fareFactor(oneWay) * Math.max(1, travelers), 10) : null;
   const quoted = Number.isFinite(cashBRL) && cashBRL > 0 ? cashBRL : null;
   const cash = quoted ?? estimatedCash;
   if (!cash) return null;

@@ -28,7 +28,8 @@ const prices = new Map();
 export function useRecentFare(trip, route, { monthOnly = false } = {}) {
   const [, refresh] = useReducer(value => value + 1, 0);
   const exact = pricePeriod(trip);
-  const period = monthOnly ? (trip.startDate ? { departure: trip.startDate.slice(0, 7), return: trip.startDate.slice(0, 7) } : null) : exact;
+  const found = monthOnly ? (trip.startDate ? { departure: trip.startDate.slice(0, 7), return: trip.startDate.slice(0, 7) } : null) : exact;
+  const period = found && trip.oneWay ? { ...found, return: null } : found;
   const key = route?.status === 'ready' && period ? [trip.origin, route.destination.iata, period.departure, period.return ?? ''].join('|') : null;
   useEffect(() => {
     if (!key) return undefined;

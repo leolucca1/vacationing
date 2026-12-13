@@ -346,6 +346,7 @@ export function normalizeTrip(raw, { countries = null, idFactory = randomId } = 
     group: choice(TRAVEL_GROUPS, raw.group),
     payWith: choice(PAY_OPTIONS, raw.payWith),
     flightPreference: choice(FLIGHT_PREFERENCES, raw.flightPreference),
+    oneWay: raw.oneWay === true,
     style: choice(TRAVEL_STYLES, raw.style),
     transport: choice(LOCAL_TRANSPORT, raw.transport),
     interests: [...new Set(Array.isArray(raw.interests) ? raw.interests : [])].filter(id => Object.hasOwn(INTERESTS, id)),

@@ -60,7 +60,7 @@ export function aviasalesUrl(trip, { origin = null, destination = null } = {}) {
   if (!IATA.test(origin ?? '') || !IATA.test(destination ?? '') || origin === destination || !/^\d{4}-\d{2}-\d{2}$/.test(start ?? '')) {
     return PARTNERS.aviasales.home;
   }
-  const back = /^\d{4}-\d{2}-\d{2}$/.test(end ?? '') && end > start ? ddmm(end) : '';
+  const back = !trip.oneWay && /^\d{4}-\d{2}-\d{2}$/.test(end ?? '') && end > start ? ddmm(end) : '';
   const path = `${origin}${ddmm(start)}${destination}${back}${passengers}`;
   return `https://www.aviasales.com/search/${path}?marker=${PARTNER_MARKER}`;
 }

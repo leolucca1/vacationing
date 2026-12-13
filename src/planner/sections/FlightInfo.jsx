@@ -38,16 +38,16 @@ function Info({ trip, route }) {
   if (!route || route.status === 'loading') return <p className="planner-hint">{t('flightinfo.calc')}</p>;
   if (route.status === 'error') return <p className="planner-hint">{route.message}</p>;
   const brlPerUsd = usdRate()?.rate ?? null;
-  const suggestion = flightSuggestion(route.estimate, { travelers: 1, brlPerUsd });
+  const suggestion = flightSuggestion(route.estimate, { travelers: 1, brlPerUsd, oneWay: trip.oneWay });
   if (!suggestion) return <p className="planner-hint">{t('flightinfo.nofx')}</p>;
   const domestic = Boolean(route.origin.country) && route.origin.country === route.destination.country;
-  const comparison = trip.payWith === 'cash' ? null : awardComparison({ estimate: route.estimate, travelers: 1, brlPerUsd, domestic, cabin: trip.cabin });
+  const comparison = trip.payWith === 'cash' ? null : awardComparison({ estimate: route.estimate, travelers: 1, brlPerUsd, domestic, cabin: trip.cabin, oneWay: trip.oneWay });
   return (
     <>
       <div className="planner-fare">
-        <span className="planner-fare__label">{t('flightinfo.fare')}</span>
+        <span className="planner-fare__label">{t(trip.oneWay ? 'flightinfo.fare.oneway' : 'flightinfo.fare')}</span>
         <strong className="planner-fare__value">{formatBRL(suggestion.roundTripLow)} – {formatBRL(suggestion.roundTripHigh)}</strong>
-        <small>{codeOf(route.origin)} ⇄ {codeOf(route.destination)} · {opt('cabin', trip.cabin)}{trip.city && t('flightinfo.airport', { name: trip.city.name })}</small>
+        <small>{codeOf(route.origin)} {trip.oneWay ? '→' : '⇄'} {codeOf(route.destination)} · {opt('cabin', trip.cabin)}{trip.city && t('flightinfo.airport', { name: trip.city.name })}</small>
       </div>
       {comparison && (
         <>

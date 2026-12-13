@@ -6,6 +6,7 @@
 // é src/planner/sections/TripCost.jsx.
 import { LOCAL_SHARES, localCostBreakdown, lodgingPerNight, ROUND_TRIP_FACTOR, tripCostOptions } from './planner.estimates.js';
 import { fareSeen } from '../fare.date.js';
+import { COUNTRIES } from '../countries.dataset.js';
 import { ONE_WEEK_STAY, tripDays, tripNights, tripMonth, stepNumber, BUDGET_CATEGORIES, FREE_STAYS, STAY_TYPES } from './trip.model.js';
 import { cityCostParts, cityPricesFor } from './city.prices.js';
 import { formatBRL } from './money.js';
@@ -29,7 +30,7 @@ export function costProfile(profiles, trip) {
   const usable = (profiles ?? []).filter(profile => profile?.countryKey === trip.countryKey
     && Array.isArray(profile.localWeekBRL) && profile.localWeekBRL.length === 2
     && profile.localWeekBRL.every(value => Number.isFinite(value) && value > 0));
-  if (!usable.length) return null;
+  if (!usable.length) return continentAverage(profiles, trip.countryKey);
   const chosen = usable.find(profile => profile.id === trip.profileId);
   if (chosen) return chosen;
   const month = tripMonth(trip);
@@ -46,6 +47,24 @@ export function costProfile(profiles, trip) {
     if (match) return match;
   }
   return pool[0];
+}
+
+const CONTINENTS = { AF: 'da África', AS: 'da Ásia', EU: 'da Europa', NA: 'das Américas do Norte e Central', SA: 'da América do Sul', OC: 'da Oceania' };
+
+// País sem perfil revisado: mediana dos perfis do mesmo continente, identificada
+// como média (senão o total teria só a passagem e não mudaria com as escolhas).
+function continentAverage(profiles, countryKey) {
+  const continent = COUNTRIES[countryKey]?.continent;
+  const peers = (profiles ?? []).filter(profile => continent && COUNTRIES[profile.countryKey]?.continent === continent && profile.localWeekBRL?.every(value => value > 0));
+  if (!peers.length) return null;
+  const median = side => peers.map(profile => profile.localWeekBRL[side]).sort((a, b) => a - b)[Math.floor(peers.length / 2)];
+  return {
+    id: `average-${continent}`,
+    countryKey,
+    region: `média dos destinos ${CONTINENTS[continent] ?? 'do continente'} (país ainda sem perfil próprio; confira os preços locais)`,
+    localWeekBRL: [median(0), median(1)],
+    reviewedOn: peers[0].reviewedOn ?? null
+  };
 }
 
 /** Partes do custo no destino (faixa baixa e alta) para a viagem, ou null sem perfil revisado. */
@@ -128,6 +147,7 @@ const isoDay = value => String(value ?? '').slice(0, 10);
  * Fora disso vira referência, mostrada à parte e fora do total.
  */
 export function seenFitsTrip(seen, trip) {
+  if (trip.oneWay) return Boolean(seen.oneWay) && (!trip.startDate || isoDay(seen.departureAt) === trip.startDate);
   if (seen.oneWay) return false;
   if (trip.startDate && trip.endDate) return isoDay(seen.departureAt) === trip.startDate && isoDay(seen.returnAt) === trip.endDate;
   if (!seen.departureAt || !seen.returnAt) return true;
@@ -152,7 +172,7 @@ function quoteState(line, now) {
  * Custo da viagem por partes, sem efeitos colaterais.
  * @param {object} input
  * @param {object} input.trip
- * @param {{ low: number, high: number } | null} input.flight Passagem ida e volta por pessoa, em reais.
+ * @param {{ low: number, high: number } | null} input.flight Passagem por pessoa (ida e volta, ou só ida), em reais.
  * @param {ReturnType<typeof localCostRange>} input.local
  * @param {Date} [input.now]
  * @returns {{ rows: object[], low: number, high: number, perPersonLow: number, perPersonHigh: number, incomplete: string[], budget: object | null }}
@@ -180,7 +200,7 @@ export function tripCostSummary({ trip, flight = null, seen = null, local = null
   else if (seenFits && seenFitsTrip(seen, trip)) {
     // Preço observado (Travelpayouts) para estas datas ou esta duração.
     const total = roundTo(seen.amount * travelers, 1);
-    rows.push({ id: 'flights', label: 'Passagens', step: flightStep, kind: 'seen', low: total, high: total, foundOn: seen.foundOn ?? null, departureAt: seen.departureAt ?? null, returnAt: seen.returnAt ?? null, formula: `${travelers} × preço observado ida e volta` });
+    rows.push({ id: 'flights', label: 'Passagens', step: flightStep, kind: 'seen', low: total, high: total, foundOn: seen.foundOn ?? null, departureAt: seen.departureAt ?? null, returnAt: seen.returnAt ?? null, formula: `${travelers} × preço observado ${trip.oneWay ? 'só ida' : 'ida e volta'}` });
   } else if (flightEstimate) {
     rows.push({ id: 'flights', label: 'Passagens', step: flightStep, kind: 'estimate', ...flightEstimate, formula: 'por distância, mês e cabine (não é cotação)' });
   } else incomplete.push('Passagens');

@@ -28,7 +28,7 @@ async function tripAirports(trip) {
 }
 
 export function LiveFlights({ trip }) {
-  const tripKey = [trip.id, trip.origin, trip.countryKey, trip.city?.id ?? '', trip.startDate, trip.endDate, trip.travelers, trip.cabin].join('|');
+  const tripKey = [trip.id, trip.origin, trip.countryKey, trip.city?.id ?? '', trip.startDate, trip.endDate, trip.travelers, trip.cabin, trip.oneWay].join('|');
   // Mudou origem, datas, viajantes ou cabine: resultados antigos não valem mais.
   return <Search trip={trip} key={tripKey} />;
 }

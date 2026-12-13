@@ -40,7 +40,7 @@ export function flightSearchFromTrip(trip, { origin, destination } = {}) {
       origin,
       destination,
       departureDate: trip.startDate,
-      ...(trip.endDate && trip.endDate !== trip.startDate ? { returnDate: trip.endDate } : {}),
+      ...(!trip.oneWay && trip.endDate && trip.endDate !== trip.startDate ? { returnDate: trip.endDate } : {}),
       // O Planner não distingue idades: todos contam como adultos.
       passengers: { adults: Math.min(9, Math.max(1, trip.travelers ?? 1)) },
       cabin: CABIN_MAP[trip.cabin] ?? 'economy',
