@@ -1,5 +1,6 @@
 // Links de parceiros no planejador (só links, nenhum script de terceiros).
 import { COUNTRIES } from '../../../js/countries.dataset.js';
+import { inCountry } from '../../../js/country.grammar.js';
 import { PARTNERS, aviasalesUrl, esimOffer, monthFareReference, klookUrl, tagPartnerUrl } from '../../../js/planner/partners.js';
 import { useRecentFare, useRoute } from '../../hooks/useRoute.js';
 import { ExternalLink, Provenance } from '../../components/ui.jsx';
@@ -12,7 +13,7 @@ import { t, useT } from '../../state/i18n.js';
 const PartnerLink = ({ href, from, children }) => <ExternalLink className="secondary-button" href={tagPartnerUrl(href, `planejador_${from}`)} sponsored>{children} ↗</ExternalLink>;
 const Note = () => <PartnerNote plural={false} className="" />;
 
-export function PartnerFlight({ trip }) {
+function FlightLinks({ trip }) {
   useT();
   const route = useRoute(trip);
   const offer = useRecentFare(trip, route);
@@ -22,8 +23,8 @@ export function PartnerFlight({ trip }) {
   const url = aviasalesUrl(trip, ready ? { origin: route.origin.iata, destination: route.destination.iata } : {});
   const filled = url !== PARTNERS.aviasales.home;
   return (
-    <section className="planner-card" aria-label={t('partner.compare')}>
-      <h4 className="planner-block-title">{t('partner.compare')}</h4>
+    <>
+      <h5 className="trip-links__group">{t('partner.compare')}</h5>
       {offer && <RecentFare offer={offer} />}
       {reference && (
         <>
@@ -36,11 +37,10 @@ export function PartnerFlight({ trip }) {
       )}
       <p className="live-hotel__external">
         <PartnerLink href={url} from="voo">{filled ? t('partner.seeflights', { from: route.origin.iata, to: route.destination.iata }) : t('partner.searchflights')}</PartnerLink>
-        <small>{t(filled ? 'partner.filled' : 'partner.notfilled')}</small>
-        <Note />
+        <small>{t(filled ? (trip.oneWay ? 'links.filled.oneway' : 'partner.filled') : 'partner.notfilled')}</small>
       </p>
       <FlightProtection trip={trip} offer={offer} />
-    </section>
+    </>
   );
 }
 
@@ -79,38 +79,31 @@ function RecentFare({ offer }) {
   );
 }
 
-export function PartnerStyle({ trip }) {
+// Resumo: todos os links de parceiro da viagem num lugar só, escolhidos pelo que
+// a pessoa respondeu e já abrindo no que ela procura (busca preenchida, cidade).
+export function TripLinks({ trip }) {
   useT();
-  const car = trip.transport === 'car' || trip.transport === 'mixed';
   const place = trip.city?.name || COUNTRIES[trip.countryKey]?.namePt;
-  return (
-    <section className="planner-card" aria-label={t('partner.trip')}>
-      <h4 className="planner-block-title">{t('partner.trip')}</h4>
-      <div className="partner-links">
-        {car && <PartnerLink href={PARTNERS.getrentacar.home} from="carro">{t('partner.car')}</PartnerLink>}
-        <PartnerLink href={klookUrl(place)} from="passeios">{place ? t('partner.tours.in', { place }) : t('partner.tours')}</PartnerLink>
-      </div>
-      <details className="partner-more">
-        <summary>{t('partner.more')}</summary>
-        <div className="partner-links">
-          <PartnerLink href={PARTNERS.tiqets.home} from="ingressos">{t('partner.tiqets')}</PartnerLink>
-          <PartnerLink href={PARTNERS.gocity.home} from="passes">{t('partner.gocity')}</PartnerLink>
-          <PartnerLink href={PARTNERS.kiwitaxi.home} from="transfer">{t('partner.kiwitaxi')}</PartnerLink>
-        </div>
-      </details>
-      <p className="live-hotel__external">{!car && <small>{t('partner.carhint')}</small>}<Note /></p>
-    </section>
-  );
-}
-
-export function PartnerEsim() {
-  useT();
+  const car = !trip.oneWay && (trip.transport === 'car' || trip.transport === 'mixed');
+  const tours = !trip.oneWay && trip.transport !== 'car';
+  const culture = !trip.oneWay && trip.interests.includes('cultura');
+  const city = !trip.oneWay && trip.interests.includes('cidade');
   const offer = esimOffer();
   return (
-    <section className="planner-card" aria-label={t('partner.esim')}>
-      <h4 className="planner-block-title">{t('partner.esim')}</h4>
-      <p className="planner-hint">{t('partner.esim.text')}</p>
-      <p className="live-hotel__external"><PartnerLink href={offer.url} from="esim">{offer.label}</PartnerLink>{offer.note && <small>{offer.note}</small>}<Note /></p>
+    <section className="planner-card trip-links" aria-labelledby="trip-links-title">
+      <h4 className="planner-block-title" id="trip-links-title">{t('links.title')}</h4>
+      <p className="planner-hint">{t(trip.oneWay ? 'links.lead.oneway' : 'links.lead')}</p>
+      <FlightLinks trip={trip} />
+      <h5 className="trip-links__group">{t('links.arrival')}</h5>
+      <p className="live-hotel__external"><PartnerLink href={PARTNERS.kiwitaxi.home} from="transfer">{t('partner.kiwitaxi')}</PartnerLink><small>{t('links.transfer.note')}</small></p>
+      {car && <p className="live-hotel__external"><PartnerLink href={PARTNERS.getrentacar.home} from="carro">{t('partner.car')}</PartnerLink><small>{t('links.car.note')}</small></p>}
+      {trip.oneWay && <p className="live-hotel__external"><PartnerLink href={PARTNERS.radicalstorage.home} from="bagagem">{t('links.storage')}</PartnerLink><small>{t('links.storage.note')}</small></p>}
+      <p className="live-hotel__external"><PartnerLink href={offer.url} from="esim">{offer.label}</PartnerLink><small>{[t('partner.esim.text'), offer.note].filter(Boolean).join(' ')}</small></p>
+      {(tours || culture || city) && <h5 className="trip-links__group">{t('links.fun')}</h5>}
+      {tours && <p className="live-hotel__external"><PartnerLink href={klookUrl(place)} from="passeios">{place ? t('partner.tours.in', { in: inCountry(place), place }) : t('partner.tours')}</PartnerLink><small>{t('links.tours.note')}</small></p>}
+      {culture && <p className="live-hotel__external"><PartnerLink href={PARTNERS.tiqets.home} from="ingressos">{t('partner.tiqets')}</PartnerLink><small>{t('links.tiqets.note')}</small></p>}
+      {city && <p className="live-hotel__external"><PartnerLink href={PARTNERS.gocity.home} from="passes">{t('partner.gocity')}</PartnerLink><small>{t('links.gocity.note')}</small></p>}
+      <Note />
     </section>
   );
 }

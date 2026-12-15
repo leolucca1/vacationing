@@ -4140,3 +4140,6 @@ h3.section-heading, h4.section-heading { margin-top: 0; }
 .miles-divergent ul { margin: 0 0 .25rem; padding-left: 1.1rem; }
 .miles-divergent__note { display: block; margin-top: .25rem; }
 .miles-lounge-types { margin-top: 1.5rem; }
+
+/* Resumo: links da viagem agrupados */
+.trip-links__group { margin: 16px 0 4px; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }

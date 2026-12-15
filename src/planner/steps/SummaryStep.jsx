@@ -10,7 +10,7 @@ import { goToStep, save } from '../Wizard.jsx';
 import { t, useT } from '../../state/i18n.js';
 import { SavedNote } from '../Planner.jsx';
 import { TripCost, useTripCost } from '../sections/TripCost.jsx';
-import { PartnerEsim } from '../sections/Partners.jsx';
+import { TripLinks } from '../sections/Partners.jsx';
 import { costSummaryText } from '../../../js/planner/cost.model.js';
 
 const shortDay = iso => iso.split('-').reverse().slice(0, 2).join('/');
@@ -119,7 +119,7 @@ export function SummaryStep({ trip, onDelete }) {
         <dl className="planner-recap__facts">{tripFacts(trip).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       </div>
       <TripCost trip={trip} cost={cost} onStep={step => goToStep(trip, step)} />
-      <PartnerEsim />
+      <TripLinks trip={trip} />
       <Itinerary trip={trip} />
       {trip.interests.length > 0 && (
         <div className="planner-card">

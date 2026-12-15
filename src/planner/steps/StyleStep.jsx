@@ -4,7 +4,6 @@ import { INTERESTS, LOCAL_TRANSPORT, TRAVEL_STYLES } from '../../../js/planner/t
 import { dailyPrices } from '../../../js/planner/cost.model.js';
 import { formatBRL } from '../../../js/planner/money.js';
 import { Choices, Question, save } from '../Wizard.jsx';
-import { PartnerStyle } from '../sections/Partners.jsx';
 import { t, useT } from '../../state/i18n.js';
 import { optEntries } from '../labels.js';
 import { rates } from '../../state/services.js';
@@ -31,7 +30,6 @@ export function StyleStep({ trip }) {
           onPick={value => save(trip, { budgetBRL: trip.budgetBRL === value ? null : value })} />
       </Question>
       <Question title={t('style.interests.q')} note={t('style.interests.note')}><Choices trip={trip} field="interests" label={t('style.interests.label')} options={optEntries('interest', INTERESTS)} multi /></Question>
-      <PartnerStyle trip={trip} />
     </>
   );
 }

@@ -7,7 +7,6 @@ import { isEnabled } from '../../../js/api/travel.client.js';
 import { Choices, Question } from '../Wizard.jsx';
 import { FlightInfo } from '../sections/FlightInfo.jsx';
 import { LiveFlights } from '../sections/LiveFlights.jsx';
-import { PartnerFlight } from '../sections/Partners.jsx';
 
 const hints = ids => Object.fromEntries(ids.map(id => [id, t(`flight.hint.${id}`)]));
 
@@ -21,7 +20,7 @@ export function FlightStep({ trip }) {
       <FlightInfo trip={trip} />
       {/* Busca de voos reais (fase 3.3): só com o backend ligado (meta traveling-api). */}
       {isEnabled() && <LiveFlights trip={trip} />}
-      <PartnerFlight trip={trip} />
+      <p className="planner-hint">{t('links.later')}</p>
     </>
   );
 }
