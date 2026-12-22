@@ -25,12 +25,15 @@ export function Globe() {
   const countryOpen = useApp(state => state.countryOpen);
   const placesOpen = useApp(state => state.hub === 'places');
   const [hint, dismissHint] = useHint();
+  const [deferred, setDeferred] = useState(false);
+  const loadNow = () => { setDeferred(false); startMap(stage.current, () => false); };
 
   useEffect(() => {
     const starfield = new StarfieldEngine(stars.current);
     stars.current.engine = starfield;
     let cancelled = false;
-    startMap(stage.current, () => cancelled);
+    if (lightGlobe()) setDeferred(true);
+    else afterFirstPaint(() => { if (!cancelled) startMap(stage.current, () => cancelled); });
     return () => {
       cancelled = true;
       starfield.destroy();
@@ -57,8 +60,9 @@ export function Globe() {
       <div className="globe__visual-overlay" aria-hidden="true" />
       <p className="globe-keys" aria-hidden="true"><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> {t('globe.keys.rotate')} · <kbd>+</kbd><kbd>−</kbd> {t('globe.keys.zoom')} · <kbd>Enter</kbd> {t('globe.keys.choose')}</p>
       <div className={`globe__status${ready || failed ? ' globe__status--hidden' : ''}`} id="globe-status">
-        <span className="globe__spinner" aria-hidden="true" />
-        <span>{status}</span>
+        {deferred
+          ? <button className="secondary-button globe__load" type="button" onClick={loadNow}>{t('globe.load')}</button>
+          : <><span className="globe__spinner" aria-hidden="true" /><span>{status}</span></>}
       </div>
       <CityCard />
       <div className="globe-zoom" role="group" aria-label={t('globe.controls')}>
@@ -72,6 +76,17 @@ export function Globe() {
       </div>
     </main>
   );
+}
+
+// Globo leve: no navegador interno do Instagram/Facebook, com economia de dados
+// ou em 2G, o globo 3D (three.js + mapa) só baixa quando a pessoa pede.
+function lightGlobe() {
+  const connection = navigator.connection ?? {};
+  return /Instagram|FBAN|FBAV|FB_IAB|FBIOS/i.test(navigator.userAgent) || connection.saveData === true || /(^|-)2g$/.test(connection.effectiveType ?? '');
+}
+// Primeiro a interface (busca, navegação, guia); o globo começa logo depois.
+function afterFirstPaint(run) {
+  requestAnimationFrame(() => (window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 1200 }) : setTimeout(run, 200)));
 }
 
 function useHint() {
@@ -97,6 +112,9 @@ async function startMap(stage, isCancelled) {
       onProgress: message => app.set({ mapStatus: message }),
       onReady: () => {
         app.set({ mapReady: true });
+        // O guia pode ter aberto antes do globo (link direto): marca o país nele.
+        const opened = app.get().countryKey;
+        if (opened && app.get().countryOpen) globe.map.selectCountry(opened);
         openFromHash();
         // Primeira visita, sem link de país ou cidade: tour curto.
         if (!location.hash && !tourSeen()) setTimeout(() => { if (!app.get().countryKey && !app.get().hub) app.set({ tourOpen: true }); }, 900);

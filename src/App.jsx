@@ -61,6 +61,8 @@ export function App({ onReady }) {
     const onHash = () => openFromHash();
     const query = window.matchMedia('(max-width: 1199px)');
     const onNarrow = event => { if (event.matches && app.get().hub && app.get().countryOpen) closeCountry(); };
+    // Link direto (/#/FR): o guia abre já, sem esperar o globo 3D.
+    openFromHash();
     window.addEventListener('hashchange', onHash);
     query.addEventListener('change', onNarrow);
     return () => {

@@ -13,6 +13,7 @@ import { CloseButton, Icon, Indicator, SaveButton, tabKeys, useShare } from '../
 import { Overview } from './Overview.jsx';
 import { Culture } from './Culture.jsx';
 import { History } from './History.jsx';
+import { BookHere } from '../planner/sections/Partners.jsx';
 
 const TABS = [['overview', Overview], ['culture', Culture], ['history', History]];
 const KEYS = TABS.map(([key]) => key);
@@ -89,6 +90,7 @@ function Guide({ countryKey, country }) {
           <p className="country-explore-status" id="country-explore-status" role="status" aria-live="polite">{status}</p>
         </div>
       </div>
+      <BookHere country={country} />
 
       <div className="country-tabs has-indicator" role="tablist" aria-label={t('country.tabs.aria')} onKeyDown={tabKeys(KEYS, tab, select)}>
         <Indicator active=".country-tabs__button--active" mode="underline" dependency={tab} />

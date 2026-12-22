@@ -53,16 +53,40 @@ const ddmm = iso => `${iso.slice(8, 10)}${iso.slice(5, 7)}`;
  * da ida, destino, dia e mês da volta, passageiros). Sem aeroportos ou datas
  * exatas, a página inicial com o marcador.
  */
-export function aviasalesUrl(trip, { origin = null, destination = null } = {}) {
+export function aviasalesUrl(trip, { origin = null, destination = null, now = new Date() } = {}) {
   const passengers = Math.min(9, Math.max(1, trip?.travelers || 1));
-  const start = trip?.startDate;
-  const end = trip?.endDate;
+  // Só o mês escolhido: dia 15 desse mês (no próximo ano em que ele ocorre) e a duração escolhida.
+  const approx = !trip?.startDate && Number.isInteger(trip?.month) ? monthDates(trip, now) : null;
+  const start = trip?.startDate ?? approx?.start;
+  const end = trip?.startDate ? trip?.endDate : approx?.end;
   if (!IATA.test(origin ?? '') || !IATA.test(destination ?? '') || origin === destination || !/^\d{4}-\d{2}-\d{2}$/.test(start ?? '')) {
     return PARTNERS.aviasales.home;
   }
   const back = !trip.oneWay && /^\d{4}-\d{2}-\d{2}$/.test(end ?? '') && end > start ? ddmm(end) : '';
   const path = `${origin}${ddmm(start)}${destination}${back}${passengers}`;
   return `https://www.aviasales.com/search/${path}?marker=${PARTNER_MARKER}`;
+}
+
+const isoPlus = (date, days) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + days)).toISOString().slice(0, 10);
+
+/** Datas aproximadas para uma viagem com só o mês: { start, end } (end null no só ida). */
+export function monthDates(trip, now = new Date()) {
+  const year = trip.month > now.getMonth() || (trip.month === now.getMonth() && now.getDate() < 15) ? now.getFullYear() : now.getFullYear() + 1;
+  const first = new Date(Date.UTC(year, trip.month, 15));
+  return { start: isoPlus(first, 0), end: trip.oneWay ? null : isoPlus(first, Math.max(1, (trip.duration || 8) - 1)) };
+}
+
+/**
+ * Busca do Aviasales para um país, sem viagem montada: São Paulo (GRU) → aeroporto
+ * principal, ida daqui a 30 dias e volta 7 dias depois (datas de exemplo, a
+ * pessoa troca na página). Sem aeroporto, a página inicial com o marcador.
+ */
+export function countryFlightUrl(country, now = new Date()) {
+  const airport = country?.airport;
+  if (!IATA.test(airport ?? '') || airport === 'GRU') return PARTNERS.aviasales.home;
+  const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  const start = isoPlus(today, 30);
+  return `https://www.aviasales.com/search/GRU${ddmm(start)}${airport}${ddmm(isoPlus(today, 37))}1?marker=${PARTNER_MARKER}`;
 }
 
 /**

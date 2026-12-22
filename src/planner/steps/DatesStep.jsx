@@ -6,6 +6,7 @@ import { announce } from '../../state/focus.js';
 import { monthName, monthShort, opt, people } from '../labels.js';
 import { t, useT } from '../../state/i18n.js';
 import { Choices, Question, save } from '../Wizard.jsx';
+import { QuickFlight } from '../sections/Partners.jsx';
 
 // Dias contam ida e volta; noites de hospedagem são um a menos.
 const nights = n => t(n === 1 ? 'stay.night.one' : 'stay.night.many', { n });
@@ -60,6 +61,7 @@ export function DatesStep({ trip }) {
         </div>
       </Question>
       <Question title={t('dates.origin.q')}><Origin trip={trip} /></Question>
+      <QuickFlight trip={trip} />
     </>
   );
 }

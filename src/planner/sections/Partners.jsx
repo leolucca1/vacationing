@@ -1,7 +1,7 @@
 // Links de parceiros no planejador (só links, nenhum script de terceiros).
 import { COUNTRIES } from '../../../js/countries.dataset.js';
 import { inCountry } from '../../../js/country.grammar.js';
-import { PARTNERS, aviasalesUrl, esimOffer, monthFareReference, klookUrl, tagPartnerUrl } from '../../../js/planner/partners.js';
+import { PARTNERS, activePromo, aviasalesUrl, countryFlightUrl, esimOffer, monthFareReference, klookUrl, tagPartnerUrl } from '../../../js/planner/partners.js';
 import { useRecentFare, useRoute } from '../../hooks/useRoute.js';
 import { ExternalLink, Provenance } from '../../components/ui.jsx';
 import { PartnerNote } from '../../components/PartnerNote.jsx';
@@ -107,3 +107,40 @@ export function TripLinks({ trip }) {
     </section>
   );
 }
+
+// Etapa Datas: assim que há destino e mês (ou dia do voo), já dá para buscar a passagem.
+export function QuickFlight({ trip }) {
+  useT();
+  const route = useRoute(trip);
+  if (!trip.startDate && !Number.isInteger(trip.month)) return null;
+  const ready = route?.status === 'ready';
+  const url = aviasalesUrl(trip, ready ? { origin: route.origin.iata, destination: route.destination.iata } : {});
+  if (url === PARTNERS.aviasales.home) return null;
+  return (
+    <p className="live-hotel__external quick-flight">
+      <PartnerLink href={url} from="datas_voo">{t('partner.seeflights', { from: route.origin.iata, to: route.destination.iata })}</PartnerLink>
+      <small>{t(trip.startDate ? (trip.oneWay ? 'links.filled.oneway' : 'partner.filled') : 'links.filled.month')}</small>
+    </p>
+  );
+}
+
+// Guia do país: reservar direto, sem montar viagem. Logo abaixo de "Planejar viagem".
+export function BookHere({ country }) {
+  useT();
+  const offer = esimOffer();
+  const tag = (url, from) => tagPartnerUrl(url, `pais_reservar_${from}`);
+  const flights = countryFlightUrl(country);
+  return (
+    <section className="book-here" aria-labelledby="book-here-title">
+      <h3 className="book-here__title" id="book-here-title">{t('book.title')}</h3>
+      <div className="book-here__links">
+        <ExternalLink className="book-here__link" href={tag(flights, 'voos')} sponsored>{t('book.flights')} ↗</ExternalLink>
+        <ExternalLink className="book-here__link" href={tag(PARTNERS.kiwitaxi.home, 'transfer')} sponsored>{t('book.transfer')} ↗</ExternalLink>
+        <ExternalLink className="book-here__link" href={tag(PARTNERS.radicalstorage.home, 'bagagem')} sponsored>{t('book.storage')} ↗</ExternalLink>
+        <ExternalLink className="book-here__link" href={tag(offer.url, 'esim')} sponsored>{offer.note ? t('book.esim.promo', { discount: activeDiscount() }) : t('book.esim')} ↗</ExternalLink>
+      </div>
+      <small className="book-here__note">{flights === PARTNERS.aviasales.home ? t('book.flights.home') : t('book.flights.note')} <PartnerNote plural className="" /></small>
+    </section>
+  );
+}
+const activeDiscount = () => activePromo('yesim')?.discount ?? '';

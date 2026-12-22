@@ -20,7 +20,6 @@ export function FlightStep({ trip }) {
       <FlightInfo trip={trip} />
       {/* Busca de voos reais (fase 3.3): só com o backend ligado (meta traveling-api). */}
       {isEnabled() && <LiveFlights trip={trip} />}
-      <p className="planner-hint">{t('links.later')}</p>
     </>
   );
 }
