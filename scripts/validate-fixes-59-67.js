@@ -25,7 +25,8 @@ assert.ok(!/'recentemente '/.test(pagesScript), 'guia estático nunca mostra "vi
 
 // #67: preposição + artigo corretos para os 196 países.
 import { COUNTRY_ARTICLES, inCountry, ofCountry, toCountry } from '../js/country.grammar.js';
-import { DICTIONARIES } from '../js/i18n/index.js';
+import { DICTIONARIES, loadAllLangs } from '../js/i18n/index.js';
+await loadAllLangs();
 import { t } from '../js/i18n/index.js';
 const names = Object.values(COUNTRIES).map(country => country.namePt);
 assert.equal(names.length, 196);

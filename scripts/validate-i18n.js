@@ -2,8 +2,9 @@
 // do português, com os mesmos {parâmetros}, e o padrão continua sendo pt-BR.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { DICTIONARIES, LANGUAGES, applyLang, normalizeLang, t } from '../js/i18n/index.js';
+import { DICTIONARIES, LANGUAGES, applyLang, loadAllLangs, normalizeLang, t } from '../js/i18n/index.js';
 
+await loadAllLangs();
 const { pt, en, es } = DICTIONARIES;
 // {in}/{of}/{to} (pt, #67) são derivados de {name}/{place}/{city}: contam como esse mesmo parâmetro.
 const GRAMMAR = new Set(['in', 'of', 'to', 'name', 'place', 'city']);

@@ -35,3 +35,12 @@ assert.match(html, /<script type="module" src="app\/main\.js\?v=/, 'index.html c
 for (const problem of problems) console.error(`ERRO ${problem}`);
 console.log(`React: ${files.length} arquivos em src/, app/ ${problems.length ? 'com problemas' : 'em dia'}; problemas: ${problems.length}.`);
 if (problems.length) process.exitCode = 1;
+
+// index.html pré-carrega exatamente os módulos estáticos da abertura (scripts/preload.js).
+{
+  const { withPreloads } = await import('./preload.js');
+  const { readFile: read } = await import('node:fs/promises');
+  const html = await read(new URL('../index.html', import.meta.url), 'utf8');
+  if (await withPreloads(html) !== html) { console.error('index.html: lista de modulepreload desatualizada; rode npm run build'); process.exit(1); }
+  console.log('modulepreload do index.html em dia.');
+}

@@ -11,6 +11,7 @@ import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { outputHash, sourceHash } from './app-hash.js';
+import { withPreloads } from './preload.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'app');
@@ -64,6 +65,11 @@ export async function buildApp() {
   const sw = await readFile(swPath, 'utf8');
   const next = sw.replace(/^const CACHE = 'traveling-[\w.-]+';/m, `const CACHE = 'traveling-${hashes.output.slice(0, 12)}';`);
   if (next !== sw) await writeFile(swPath, next);
+  // Módulos da abertura em paralelo (ver scripts/preload.js).
+  const indexPath = path.join(ROOT, 'index.html');
+  const index = await readFile(indexPath, 'utf8');
+  const preloaded = await withPreloads(index);
+  if (preloaded !== index) await writeFile(indexPath, preloaded);
   return { files: outputFiles.length, kb: Math.round(outputFiles.reduce((sum, file) => sum + file.contents.length, 0) / 1024) };
 }
 
